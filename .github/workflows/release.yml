@@ -130,6 +130,8 @@ jobs:
             printf '\n### Instalace\n'
             printf 'Stáhněte `Distanto-%s.zip`, poklepáním ho rozbalte a přetáhněte Distanto do složky Aplikace. ' "$VERSION"
             printf 'Postup při prvním spuštění je v [návodu](https://github.com/JK-SW/Distanto/blob/main/docs/navod.cs.md).\n'
+            # The transitional update is only for Sparkle in installations under the former name.
+            printf '`Distanto-from-CardGate-%s.zip` je jen pro automatickou aktualizaci z CardGate – ručně ho nestahujte.\n' "$VERSION"
             # The checksum only in the notes: GitHub shows each file's SHA-256 too.
             printf '\n### Kontrolní součet SHA-256\n```\n'; shasum -a 256 "Distanto-$VERSION.zip"; printf '```\n'
           } > notes.md
