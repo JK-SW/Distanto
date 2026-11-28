@@ -1,12 +1,16 @@
-# CardGate preferences
+# Distanto preferences
 
 For administrators. These preferences are read from the app's user defaults (domain
-`io.github.jk-sw.cardgate`). Set them on one Mac with `defaults write` in Terminal, or on many Macs
-with a configuration profile (MDM) for that domain. Quit and reopen CardGate after a change.
+`io.github.jk-sw.distanto`). Set them on one Mac with `defaults write` in Terminal, or on many Macs
+with a configuration profile (MDM) for that domain. Quit and reopen Distanto after a change.
+
+Up to version 0.7.4 the app was called CardGate and used the domain `io.github.jk-sw.cardgate`.
+Distanto takes over that domain's values once, at its first start; a configuration profile for the
+former domain must be changed to the new one.
 
 ## Settings window
 
-The switches in **CardGate → Settings…**. All are on unless set to `NO`.
+The switches in **Distanto → Settings…**. All are on unless set to `NO`.
 
 | Key | Type | Effect |
 |---|---|---|
@@ -15,14 +19,14 @@ The switches in **CardGate → Settings…**. All are on unless set to `NO`.
 | `ConfirmDisconnect` | Bool | Closing the remote desktop window (or ⌘Q in it) asks first. |
 
 ```sh
-defaults write io.github.jk-sw.cardgate ConfirmDisconnect -bool NO
+defaults write io.github.jk-sw.distanto ConfirmDisconnect -bool NO
 ```
 
 ## Not in the Settings window
 
 | Key | Type | Effect |
 |---|---|---|
-| `DonationPromptDisabled` | Bool | `YES`: CardGate never offers to support the project. |
+| `DonationPromptDisabled` | Bool | `YES`: Distanto never offers to support the project. |
 | `SUEnableAutomaticChecks` | Bool | `NO`: no automatic check for updates (Sparkle). **Check for Updates…** still works. |
 | `AllowKeepSessionActive` | Bool | `YES`: the connection settings offer **Keep the session active when idle** (see below). |
 | `LogImportantMessagesOnly` | Bool | `NO`: the connection log opens with **Details** (the window remembers the last choice). |
@@ -32,22 +36,22 @@ defaults write io.github.jk-sw.cardgate ConfirmDisconnect -bool NO
 Off and not shown unless `AllowKeepSessionActive` is `YES`:
 
 ```sh
-defaults write io.github.jk-sw.cardgate AllowKeepSessionActive -bool YES
+defaults write io.github.jk-sw.distanto AllowKeepSessionActive -bool YES
 ```
 
 The switch then appears in each connection's settings under **Advanced**, off until turned on there.
-For a connection where it is on, CardGate taps F15 (a key no app reacts to) in Windows after 30 s
+For a connection where it is on, Distanto taps F15 (a key no app reacts to) in Windows after 30 s
 without input (only after signing in to Windows). Windows then neither disconnects nor locks the
 session for being idle. **This bypasses the idle limits of the computer** (Remote Desktop Services
 time limits, screen lock): use it only where it is necessary and allowed. Removing the key turns it
 off for every connection, also where the switch is on:
 
 ```sh
-defaults delete io.github.jk-sw.cardgate AllowKeepSessionActive
+defaults delete io.github.jk-sw.distanto AllowKeepSessionActive
 ```
 
-## Saved by CardGate
+## Saved by Distanto
 
-CardGate keeps its own state in these keys; do not set them: `RememberedSecurity`, `PKINITAnchors`,
+Distanto keeps its own state in these keys; do not set them: `RememberedSecurity`, `PKINITAnchors`,
 `ApprovedPKCS11Modules` (smart card modules approved in the app; only approvals saved by the app
 count, not values from a configuration profile or the command line).

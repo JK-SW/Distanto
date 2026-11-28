@@ -1,0 +1,5616 @@
+{
+  "sourceLanguage": "en",
+  "strings": {
+    "%@ (not connected)": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ (nepřipojený)"
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ (nepripojený)"
+          }
+        }
+      }
+    },
+    "%@ – valid until %@": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ – platný do %2$@"
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ – platný do %2$@"
+          }
+        }
+      }
+    },
+    "A reconnection attempt failed: %@": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pokus o obnovení se nezdařil: %@"
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pokus o obnovenie zlyhal: %@"
+          }
+        }
+      }
+    },
+    "A renewed certificate is on the card: choose it in the connection settings (section Advanced).": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Na kartě je obnovený certifikát: vyberte ho v nastavení připojení (část Pokročilé)."
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Na karte je obnovený certifikát: vyberte ho v nastaveniach pripojenia (časť Pokročilé)."
+          }
+        }
+      }
+    },
+    "A wrong PIN was entered before. Only a few attempts remain.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Už byl zadán chybný PIN. Zbývá jen několik pokusů."
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Už bol zadaný chybný PIN. Zostáva len niekoľko pokusov."
+          }
+        }
+      }
+    },
+    "About Distanto": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O aplikaci Distanto"
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O aplikácii Distanto"
+          }
+        }
+      }
+    },
+    "Advanced": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pokročilé"
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pokročilé"
+          }
+        }
+      }
+    },
+    "After a short network outage Distanto tries to connect again without you having to enter the PIN.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Po krátkém výpadku sítě se Distanto pokusí připojit znovu bez nutnosti zadávat PIN."
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Po krátkom výpadku siete sa Distanto pokúsi pripojiť znova bez nutnosti zadávať PIN."
+          }
+        }
+      }
+    },
+    "All other key combinations are sent to Windows.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Všechny ostatní kombinace kláves se posílají do Windows."
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Všetky ostatné kombinácie kláves sa posielajú do Windows."
+          }
+        }
+      }
+    },
+    "Allow or prevent resizing the window": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Povolit nebo zakázat změnu velikosti okna"
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Povoliť alebo zakázať zmenu veľkosti okna"
+          }
+        }
+      }
+    },
+    "An administrator or the computer itself disconnected you (for example before a restart). Try again later or contact your IT department.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Odpojil vás správce nebo sám počítač (např. před restartem). Zkuste to později nebo kontaktujte IT oddělení."
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Odpojil vás správca alebo samotný počítač (napr. pred reštartom). Skúste to neskôr alebo kontaktujte IT oddelenie."
+          }
+        }
+      }
+    },
+    "An error in Windows ended the session": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ve Windows došlo k chybě a relace skončila"
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vo Windows došlo k chybe a relácia skončila"
+          }
+        }
+      }
+    },
+    "Another connection took over the session": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Relaci převzalo jiné připojení"
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reláciu prevzalo iné pripojenie"
+          }
+        }
+      }
+    },
+    "Ask before disconnecting": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ptát se před odpojením"
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pýtať sa pred odpojením"
+          }
+        }
+      }
+    },
+    "Ask your IT department to renew it in time.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Požádejte IT oddělení o včasnou obnovu."
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Požiadajte IT oddelenie o včasnú obnovu."
+          }
+        }
+      }
+    },
+    "Author: %@": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Autor: %@"
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Autor: %@"
+          }
+        }
+      }
+    },
+    "Automatic": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Automaticky"
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Automaticky"
+          }
+        }
+      }
+    },
+    "Automatic (%@ of the screen)": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Automaticky (%@ obrazovky)"
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Automaticky (%@ obrazovky)"
+          }
+        }
+      }
+    },
+    "Automatic (%@)": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Automaticky (%@)"
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Automaticky (%@)"
+          }
+        }
+      }
+    },
+    "Automatic (newest valid)": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Automaticky (nejnovější platný)"
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Automaticky (najnovší platný)"
+          }
+        }
+      }
+    },
+    "Automatic uses the strongest security the computer accepts and remembers it.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Automaticky použije nejsilnější zabezpečení, které počítač přijme, a zapamatuje si ho."
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Automaticky použije najsilnejšie zabezpečenie, ktoré počítač prijme, a zapamätá si ho."
+          }
+        }
+      }
+    },
+    "Bypasses the idle limits set in Windows: the session is neither disconnected nor locked while you are away. Turn it on only where it is necessary and your IT department allows it. Lock your Mac when you leave.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Obchází limity nečinnosti nastavené ve Windows: relace se neodpojí ani nezamkne, ani když u počítače nejste. Zapněte jen tam, kde je to nezbytné a vaše IT oddělení to dovolí. Když odcházíte, zamkněte Mac."
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Obchádza limity nečinnosti nastavené vo Windows: relácia sa neodpojí ani nezamkne, ani keď pri počítači nie ste. Zapnite len tam, kde je to nevyhnutné a vaše IT oddelenie to dovolí. Keď odchádzate, zamknite Mac."
+          }
+        }
+      }
+    },
+    "Cancel": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zrušit"
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zrušiť"
+          }
+        }
+      }
+    },
+    "Cancelling…": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ruším…"
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ruším…"
+          }
+        }
+      }
+    },
+    "Capture keyboard and mouse (system shortcuts go to Windows)": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zachytit klávesnici a myš (systémové zkratky jdou do Windows)"
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zachytiť klávesnicu a myš (systémové skratky idú do Windows)"
+          }
+        }
+      }
+    },
+    "Card": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Karta"
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Karta"
+          }
+        }
+      }
+    },
+    "Card PIN": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "PIN ke kartě"
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "PIN ku karte"
+          }
+        }
+      }
+    },
+    "Card module cannot be used": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Modul karty nelze použít"
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Modul karty nemožno použiť"
+          }
+        }
+      }
+    },
+    "Card module needs approval": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Modul karty čeká na potvrzení"
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Modul karty čaká na potvrdenie"
+          }
+        }
+      }
+    },
+    "Card module not found": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Modul karty nenalezen"
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Modul karty sa nenašiel"
+          }
+        }
+      }
+    },
+    "Card ready": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Karta připravena"
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Karta pripravená"
+          }
+        }
+      }
+    },
+    "Card ready: %@": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Karta připravena: %@"
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Karta pripravená: %@"
+          }
+        }
+      }
+    },
+    "Card software missing": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chybí software ke kartě"
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chýba softvér ku karte"
+          }
+        }
+      }
+    },
+    "CardGate is now Distanto": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "CardGate se teď jmenuje Distanto"
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "CardGate sa teraz volá Distanto"
+          }
+        }
+      }
+    },
+    "Certificate": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Certifikát"
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Certifikát"
+          }
+        }
+      }
+    },
+    "Certificate expired": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Certifikát vypršel"
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Certifikát vypršal"
+          }
+        }
+      }
+    },
+    "Certificate expires soon": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Certifikát brzy vyprší"
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Certifikát čoskoro vyprší"
+          }
+        }
+      }
+    },
+    "Certificate not on the inserted card": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Certifikát není na vložené kartě"
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Certifikát nie je na vloženej karte"
+          }
+        }
+      }
+    },
+    "Certificate valid until %@": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Certifikát platný do %@"
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Certifikát platný do %@"
+          }
+        }
+      }
+    },
+    "Change these only if you need to or your IT department tells you so.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Měňte jen v případě potřeby nebo na pokyn IT oddělení."
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Meňte len v prípade potreby alebo na pokyn IT oddelenia."
+          }
+        }
+      }
+    },
+    "Changes apply to the next connection.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Změny platí pro příští připojení."
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zmeny platia pre ďalšie pripojenie."
+          }
+        }
+      }
+    },
+    "Changes you make now will not be saved. Update Distanto to keep your connections up to date.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Změny, které teď uděláte, se neuloží. Aktualizujte Distanto, aby se vaše připojení dala upravovat."
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zmeny, ktoré teraz urobíte, sa neuložia. Aktualizujte Distanto, aby sa vaše pripojenia dali upravovať."
+          }
+        }
+      }
+    },
+    "Check for Updates…": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zkontrolovat aktualizace…"
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Skontrolovať aktualizácie…"
+          }
+        }
+      }
+    },
+    "Check for updates automatically": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Automaticky vyhledávat aktualizace"
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Automaticky kontrolovať aktualizácie"
+          }
+        }
+      }
+    },
+    "Check that the connection settings have the computer's full name with its domain (for example pc01.example.com). Connect again: Distanto now connects without NLA.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zkontrolujte, že je v nastavení připojení celé jméno počítače s doménou (např. pc01.example.com). Připojte se znovu: Distanto se teď připojí bez NLA."
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Skontrolujte, či je v nastaveniach pripojenia celé meno počítača s doménou (napr. pc01.example.com). Pripojte sa znova: Distanto sa teraz pripojí bez NLA."
+          }
+        }
+      }
+    },
+    "Check that the file exists and that you may read it, or install the card software again. A module set in the connection can be changed in its settings.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zkontrolujte, že soubor existuje a máte právo ho číst, nebo nainstalujte software ke kartě znovu. Modul nastavený v připojení lze změnit v jeho nastavení."
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Skontrolujte, či súbor existuje a máte právo ho čítať, alebo nainštalujte softvér ku karte znova. Modul nastavený v pripojení je možné zmeniť v jeho nastaveniach."
+          }
+        }
+      }
+    },
+    "Check the computer's full name in the connection settings (for example pc01.example.com). If it is correct, contact your IT department.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zkontrolujte v nastavení připojení celé jméno počítače (např. pc01.example.com). Pokud je správné, kontaktujte IT oddělení."
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Skontrolujte v nastaveniach pripojenia celé meno počítača (napr. pc01.example.com). Ak je správne, kontaktujte IT oddelenie."
+          }
+        }
+      }
+    },
+    "Check the date and time in System Settings → General → Date & Time, then connect again.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zkontrolujte datum a čas v Nastavení systému → Obecné → Datum a čas a připojte se znovu."
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Skontrolujte dátum a čas v Nastaveniach systému → Všeobecné → Dátum a čas a pripojte sa znova."
+          }
+        }
+      }
+    },
+    "Check the date and time in System Settings → General → Date & Time. Connect again: Distanto now connects without NLA.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zkontrolujte datum a čas v Nastavení systému → Obecné → Datum a čas. Připojte se znovu: Distanto se teď připojí bez NLA."
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Skontrolujte dátum a čas v Nastaveniach systému → Všeobecné → Dátum a čas. Pripojte sa znova: Distanto sa teraz pripojí bez NLA."
+          }
+        }
+      }
+    },
+    "Check the gateway address in the connection settings. If it is correct, contact your IT department.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zkontrolujte adresu brány v nastavení připojení. Pokud je správná, kontaktujte IT oddělení."
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Skontrolujte adresu brány v nastaveniach pripojenia. Ak je správna, kontaktujte IT oddelenie."
+          }
+        }
+      }
+    },
+    "Check the imported connection": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zkontrolujte importované připojení"
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Skontrolujte importované pripojenie"
+          }
+        }
+      }
+    },
+    "Check the module path in the connection settings (section Advanced), or leave it empty.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zkontrolujte cestu k modulu v nastavení připojení (část Pokročilé), nebo ji nechte prázdnou."
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Skontrolujte cestu k modulu v nastaveniach pripojenia (časť Pokročilé), alebo ju nechajte prázdnu."
+          }
+        }
+      }
+    },
+    "Check your internet connection and connect again.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zkontrolujte připojení k internetu a připojte se znovu."
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Skontrolujte pripojenie k internetu a pripojte sa znova."
+          }
+        }
+      }
+    },
+    "Check your internet connection and the gateway address in the connection settings.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zkontrolujte připojení k internetu a adresu brány v nastavení připojení."
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Skontrolujte pripojenie k internetu a adresu brány v nastaveniach pripojenia."
+          }
+        }
+      }
+    },
+    "Checking the card…": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ověřuji kartu…"
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Overujem kartu…"
+          }
+        }
+      }
+    },
+    "Choose a certificate only if your card holds several valid sign-in certificates.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Certifikát vybírejte jen tehdy, když má karta několik platných přihlašovacích certifikátů."
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Certifikát vyberajte len vtedy, keď má karta niekoľko platných prihlasovacích certifikátov."
+          }
+        }
+      }
+    },
+    "Choose the certificate to sign in with: Edit Connection, section Advanced. If you do not know which one, contact your IT department.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vyberte certifikát pro přihlášení: Upravit připojení, část Pokročilé. Pokud nevíte který, kontaktujte IT oddělení."
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vyberte certifikát na prihlásenie: Upraviť pripojenie, časť Pokročilé. Ak neviete ktorý, kontaktujte IT oddelenie."
+          }
+        }
+      }
+    },
+    "Choose user name and password if Windows on this computer does not accept the card. The card still signs you in to the gateway.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jméno a heslo zvolte, pokud Windows na tomto počítači kartu nepřijme. K bráně vás karta přihlásí i tak."
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Meno a heslo zvoľte, ak Windows na tomto počítači kartu neprijme. K bráne vás karta prihlási aj tak."
+          }
+        }
+      }
+    },
+    "Clipboard": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Schránka"
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Schránka"
+          }
+        }
+      }
+    },
+    "Close": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zavřít"
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zavrieť"
+          }
+        }
+      }
+    },
+    "Close and do not show again": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zavřít a už nezobrazovat"
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zavrieť a už nezobrazovať"
+          }
+        }
+      }
+    },
+    "Component Licenses": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Licence komponent"
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Licencie komponentov"
+          }
+        }
+      }
+    },
+    "Computer": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Počítač"
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Počítač"
+          }
+        }
+      }
+    },
+    "Connect": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Připojit"
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pripojiť"
+          }
+        }
+      }
+    },
+    "Connect again.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Připojte se znovu."
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pripojte sa znova."
+          }
+        }
+      }
+    },
+    "Connect again. If it happens again, contact your IT department.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Připojte se znovu. Pokud se to bude opakovat, kontaktujte IT oddělení."
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pripojte sa znova. Ak sa to bude opakovať, kontaktujte IT oddelenie."
+          }
+        }
+      }
+    },
+    "Connect again: Distanto now connects without NLA. If it fails, contact your IT department.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Připojte se znovu: Distanto se teď připojí bez NLA. Pokud se to nepovede, kontaktujte IT oddělení."
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pripojte sa znova: Distanto sa teraz pripojí bez NLA. Ak sa to nepodarí, kontaktujte IT oddelenie."
+          }
+        }
+      }
+    },
+    "Connect only to addresses you got from your IT department. While connected, the remote computer can use your smart card.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Připojujte se jen k adresám, které máte od svého IT oddělení. Vzdálený počítač může po dobu připojení používat vaši čipovou kartu."
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pripájajte sa len k adresám, ktoré máte od svojho IT oddelenia. Vzdialený počítač môže počas pripojenia používať vašu čipovú kartu."
+          }
+        }
+      }
+    },
+    "Connect to the computer": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Připojení k počítači"
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pripojenie k počítaču"
+          }
+        }
+      }
+    },
+    "Connect to your work computer with your smart card.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Připojte se ke svému pracovnímu počítači pomocí čipové karty."
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pripojte sa k svojmu pracovnému počítaču pomocou čipovej karty."
+          }
+        }
+      }
+    },
+    "Connect with Weaker Security": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Připojit se slabším zabezpečením"
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pripojiť sa slabším zabezpečením"
+          }
+        }
+      }
+    },
+    "Connected": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Připojeno"
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pripojené"
+          }
+        }
+      }
+    },
+    "Connecting…": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Připojuji…"
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pripájam…"
+          }
+        }
+      }
+    },
+    "Connection": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Připojení"
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pripojenie"
+          }
+        }
+      }
+    },
+    "Connection Log": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Log připojení"
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Log pripojenia"
+          }
+        }
+      }
+    },
+    "Connections": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Připojení"
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pripojenia"
+          }
+        }
+      }
+    },
+    "Connections could not be saved": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Připojení se nepodařilo uložit"
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pripojenia sa nepodarilo uložiť"
+          }
+        }
+      }
+    },
+    "Connections that could not be read are not shown (%lld). The file as it was is kept as %@.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Připojení, která nejde načíst, se nezobrazují (počet: %lld). Původní soubor je uložený jako %@."
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pripojenia, ktoré sa nedajú načítať, sa nezobrazujú (počet: %lld). Pôvodný súbor je uložený ako %@."
+          }
+        }
+      }
+    },
+    "Connections were saved by a newer Distanto": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Připojení uložila novější verze Distanto"
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pripojenia uložila novšia verzia Distanto"
+          }
+        }
+      }
+    },
+    "Contact your IT department to renew it.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pro obnovení kontaktujte IT oddělení."
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pre obnovenie kontaktujte IT oddelenie."
+          }
+        }
+      }
+    },
+    "Contact your IT department.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kontaktujte IT oddělení."
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kontaktujte IT oddelenie."
+          }
+        }
+      }
+    },
+    "Copy Log": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kopírovat log"
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kopírovať log"
+          }
+        }
+      }
+    },
+    "Copy what the window shows: the important messages, or every line of the log": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zkopíruje, co okno ukazuje: důležité zprávy, nebo všechny řádky logu"
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Skopíruje, čo okno ukazuje: dôležité správy, alebo všetky riadky logu"
+          }
+        }
+      }
+    },
+    "Delete": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Smazat"
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vymazať"
+          }
+        }
+      }
+    },
+    "Delete Connection…": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Smazat připojení…"
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vymazať pripojenie…"
+          }
+        }
+      }
+    },
+    "Delete this connection?": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Smazat toto připojení?"
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vymazať toto pripojenie?"
+          }
+        }
+      }
+    },
+    "Details": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Podrobnosti"
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Podrobnosti"
+          }
+        }
+      }
+    },
+    "Details are in the connection log (%@).": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Podrobnosti jsou v logu připojení (%@)."
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Podrobnosti sú v logu pripojenia (%@)."
+          }
+        }
+      }
+    },
+    "Disconnect": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Odpojit"
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Odpojiť"
+          }
+        }
+      }
+    },
+    "Disconnect from the remote desktop?": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Odpojit od vzdálené plochy?"
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Odpojiť od vzdialenej plochy?"
+          }
+        }
+      }
+    },
+    "Disconnected after a period of inactivity": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Odpojeno kvůli nečinnosti"
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Odpojené pre nečinnosť"
+          }
+        }
+      }
+    },
+    "Disconnected.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Odpojeno."
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Odpojené."
+          }
+        }
+      }
+    },
+    "Disconnecting…": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Odpojuji…"
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Odpájam…"
+          }
+        }
+      }
+    },
+    "Display": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zobrazení"
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zobrazenie"
+          }
+        }
+      }
+    },
+    "Distanto": {
+      "shouldTranslate": false
+    },
+    "Distanto User Guide": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Návod k Distanto"
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Návod na Distanto"
+          }
+        }
+      }
+    },
+    "Distanto accepts only certificates from public certification authorities. If your organization uses its own certificate, contact your IT department. Otherwise the connection may be intercepted: do not connect and report it to your IT department.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Distanto přijímá jen certifikáty od veřejných certifikačních autorit. Pokud vaše organizace používá vlastní certifikát, kontaktujte IT oddělení. Jinak může jít o odposlech: nepřipojujte se a nahlaste to IT oddělení."
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Distanto prijíma len certifikáty od verejných certifikačných autorít. Ak vaša organizácia používa vlastný certifikát, kontaktujte IT oddelenie. Inak môže ísť o odpočúvanie: nepripájajte sa a nahláste to IT oddeleniu."
+          }
+        }
+      }
+    },
+    "Distanto can sign in to the gateway only with an RSA key; this card has another type (for example ECC). Contact your IT department.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Distanto se umí k bráně přihlásit jen klíčem RSA; tato karta má jiný typ (například ECC). Kontaktujte IT oddělení."
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Distanto sa vie k bráne prihlásiť len kľúčom RSA; táto karta má iný typ (napríklad ECC). Kontaktujte IT oddelenie."
+          }
+        }
+      }
+    },
+    "Distanto cannot save the settings for the connection. Check the free disk space.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Distanto nemůže uložit nastavení připojení. Zkontrolujte volné místo na disku."
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Distanto nemôže uložiť nastavenie pripojenia. Skontrolujte voľné miesto na disku."
+          }
+        }
+      }
+    },
+    "Distanto cannot verify who made %@. A harmful module could misuse your PIN and card. Distanto asks again if the file changes.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Distanto nemůže ověřit, kdo vytvořil %@. Škodlivý modul by mohl zneužít váš PIN a kartu. Pokud se soubor změní, Distanto se zeptá znovu."
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Distanto nemôže overiť, kto vytvoril %@. Škodlivý modul by mohol zneužiť váš PIN a kartu. Ak sa súbor zmení, Distanto sa opýta znova."
+          }
+        }
+      }
+    },
+    "Distanto connects only through an RD Gateway, which protects the connection and your PIN.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Distanto se připojuje jen přes bránu (RD Gateway), která chrání spojení i váš PIN."
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Distanto sa pripája len cez bránu (RD Gateway), ktorá chráni spojenie aj váš PIN."
+          }
+        }
+      }
+    },
+    "Distanto connects only through an RD Gateway, which protects the connection and your PIN. Add the gateway address in the connection settings.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Distanto se připojuje jen přes bránu (RD Gateway), která chrání spojení i váš PIN. Doplňte adresu brány v nastavení připojení."
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Distanto sa pripája len cez bránu (RD Gateway), ktorá chráni spojenie aj váš PIN. Doplňte adresu brány v nastavení pripojenia."
+          }
+        }
+      }
+    },
+    "Distanto is the new name of CardGate and takes over its connections and settings. Quit CardGate (this ends its connection), then open Distanto again.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Distanto je nový název aplikace CardGate a převezme její připojení a nastavení. Ukončete CardGate (tím skončí její připojení) a pak Distanto otevřete znovu."
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Distanto je nový názov aplikácie CardGate a prevezme jej pripojenia a nastavenia. Ukončite CardGate (tým sa skončí jej pripojenie) a potom Distanto otvorte znova."
+          }
+        }
+      }
+    },
+    "Done": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hotovo"
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hotovo"
+          }
+        }
+      }
+    },
+    "Download ProID+": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stáhnout ProID+"
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stiahnuť ProID+"
+          }
+        }
+      }
+    },
+    "Edit Connection": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Upravit připojení"
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Upraviť pripojenie"
+          }
+        }
+      }
+    },
+    "Enter a name like pc01.example.com, without spaces or other characters.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zadejte název ve tvaru pc01.example.com, bez mezer a jiných znaků."
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zadajte názov v tvare pc01.example.com, bez medzier a iných znakov."
+          }
+        }
+      }
+    },
+    "Enter the PIN of your card in the dialog.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zadejte PIN ke kartě v dialogu."
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zadajte PIN ku karte v dialógu."
+          }
+        }
+      }
+    },
+    "Enter the PIN of your smart card": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zadejte PIN ke své čipové kartě"
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zadajte PIN k svojej čipovej karte"
+          }
+        }
+      }
+    },
+    "Enter the address of the RD Gateway.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zadejte adresu brány (RD Gateway)."
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zadajte adresu brány (RD Gateway)."
+          }
+        }
+      }
+    },
+    "Enter the address of your work computer.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zadejte adresu svého pracovního počítače."
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zadajte adresu svojho pracovného počítača."
+          }
+        }
+      }
+    },
+    "Enter the computer's full name with its domain (for example pc01.example.com) in the connection settings.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "V nastavení připojení zadejte celé jméno počítače s doménou (např. pc01.example.com)."
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "V nastaveniach pripojenia zadajte celé meno počítača s doménou (napr. pc01.example.com)."
+          }
+        }
+      }
+    },
+    "Enter the full path of the module, starting with /, without commas.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zadejte úplnou cestu k modulu začínající /, bez čárek."
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zadajte úplnú cestu k modulu začínajúcu /, bez čiarok."
+          }
+        }
+      }
+    },
+    "Error": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chyba"
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chyba"
+          }
+        }
+      }
+    },
+    "Expires in %lld days": {
+      "localizations": {
+        "cs": {
+          "variations": {
+            "plural": {
+              "few": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Vyprší za %lld dny"
+                }
+              },
+              "many": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Vyprší za %lld dne"
+                }
+              },
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Vyprší za %lld den"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Vyprší za %lld dní"
+                }
+              }
+            }
+          }
+        },
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Expires in %lld day"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Expires in %lld days"
+                }
+              }
+            }
+          }
+        },
+        "sk": {
+          "variations": {
+            "plural": {
+              "few": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Vyprší o %lld dni"
+                }
+              },
+              "many": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Vyprší o %lld dňa"
+                }
+              },
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Vyprší o %lld deň"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Vyprší o %lld dní"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "Expires today": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vyprší dnes"
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vyprší dnes"
+          }
+        }
+      }
+    },
+    "For your safety the connection was not restored with the card. Connect again: Distanto checks the new certificate first.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pro vaši bezpečnost se připojení s kartou neobnovilo. Připojte se znovu: Distanto nový certifikát nejdřív ověří."
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pre vašu bezpečnosť sa pripojenie s kartou neobnovilo. Pripojte sa znova: Distanto nový certifikát najprv overí."
+          }
+        }
+      }
+    },
+    "Full screen": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Celá obrazovka"
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Celá obrazovka"
+          }
+        }
+      }
+    },
+    "Full screen on all displays": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Celá obrazovka na všech monitorech"
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Celá obrazovka na všetkých monitoroch"
+          }
+        }
+      }
+    },
+    "Gateway": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Brána"
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Brána"
+          }
+        }
+      }
+    },
+    "Hidden": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Skryto"
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Skryté"
+          }
+        }
+      }
+    },
+    "If you kept CardGate in the Dock, add Distanto there again.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pokud jste měli CardGate v Docku, přidejte tam znovu Distanto."
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ak ste mali CardGate v Docku, pridajte tam znova Distanto."
+          }
+        }
+      }
+    },
+    "Import .rdp File…": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Importovat soubor .rdp…"
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Importovať súbor .rdp…"
+          }
+        }
+      }
+    },
+    "Important": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Důležité"
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dôležité"
+          }
+        }
+      }
+    },
+    "Important: the steps and problems of the connection in words. Details: every line of the log.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Důležité: průběh a problémy připojení srozumitelně. Podrobnosti: všechny řádky logu."
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dôležité: priebeh a problémy pripojenia zrozumiteľne. Podrobnosti: všetky riadky logu."
+          }
+        }
+      }
+    },
+    "In progress": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Probíhá"
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Prebieha"
+          }
+        }
+      }
+    },
+    "In the remote desktop window hold the left ⌃ Control, ⌥ Option and ⇧ Shift keys and press:": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "V okně vzdálené plochy podržte levé klávesy ⌃ Control, ⌥ Option a ⇧ Shift a stiskněte:"
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "V okne vzdialenej plochy podržte ľavé klávesy ⌃ Control, ⌥ Option a ⇧ Shift a stlačte:"
+          }
+        }
+      }
+    },
+    "Information": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Informace"
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Informácia"
+          }
+        }
+      }
+    },
+    "Initial window size": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Počáteční velikost okna"
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Počiatočná veľkosť okna"
+          }
+        }
+      }
+    },
+    "Insert the card again": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vložte kartu znovu"
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vložte kartu znova"
+          }
+        }
+      }
+    },
+    "Insert your card or token.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vložte kartu nebo token."
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vložte kartu alebo token."
+          }
+        }
+      }
+    },
+    "Install the software for your smart card (for example ProID+) and try again.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nainstalujte software pro svou čipovou kartu (například ProID+) a zkuste to znovu."
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nainštalujte softvér pre svoju čipovú kartu (napríklad ProID+) a skúste to znova."
+          }
+        }
+      }
+    },
+    "It accepts only weaker security than the one set for this connection. Choose Security: Automatic in the connection settings.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Přijímá jen slabší zabezpečení, než je nastavené pro toto připojení. Zvolte v nastavení připojení Zabezpečení: Automaticky."
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Prijíma len slabšie zabezpečenie, než je nastavené pre toto pripojenie. Zvoľte v nastaveniach pripojenia Zabezpečenie: Automaticky."
+          }
+        }
+      }
+    },
+    "It gets your PIN and access to the card. Use it only if you got it from your IT department.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dostane váš PIN a přístup ke kartě. Použijte ho, jen pokud ho máte od IT oddělení."
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dostane váš PIN a prístup ku karte. Použite ho, len ak ho máte od IT oddelenia."
+          }
+        }
+      }
+    },
+    "It is not a valid Remote Desktop file or it does not contain a computer address.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nejde o platný soubor vzdálené plochy nebo neobsahuje adresu počítače."
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nejde o platný súbor vzdialenej plochy alebo neobsahuje adresu počítača."
+          }
+        }
+      }
+    },
+    "It is not loaded. Install the card software again or contact your IT department.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nebude načten. Nainstalujte software ke kartě znovu nebo kontaktujte IT oddělení."
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nebude načítaný. Nainštalujte softvér ku karte znova alebo kontaktujte IT oddelenie."
+          }
+        }
+      }
+    },
+    "It is not the certificate the computer had when you first connected, so the connection was stopped for your safety. Trust the new certificate only if the computer's administrator confirms it was renewed and its SHA-256 fingerprint is %@; otherwise contact your IT department.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Není to certifikát, který počítač měl při prvním připojení, proto bylo připojení pro vaši bezpečnost zastaveno. Novému certifikátu důvěřujte, jen pokud správce počítače potvrdí, že byl obnoven a jeho otisk SHA-256 je %@; jinak se obraťte na IT oddělení."
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nie je to certifikát, ktorý mal počítač pri prvom pripojení, preto bolo pripojenie pre vašu bezpečnosť zastavené. Novému certifikátu dôverujte, len ak správca počítača potvrdí, že bol obnovený a jeho odtlačok SHA-256 je %@; inak kontaktujte IT oddelenie."
+          }
+        }
+      }
+    },
+    "It is not the certificate the computer had when you first connected, so the connection was stopped for your safety. Trust the new certificate only if the computer's administrator confirms it was renewed; otherwise contact your IT department.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Není to certifikát, který měl počítač při prvním připojení, proto bylo připojení pro vaši bezpečnost zastaveno. Novému certifikátu důvěřujte, jen pokud správce počítače potvrdí, že ho obnovil; jinak kontaktujte IT oddělení."
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nie je to certifikát, ktorý mal počítač pri prvom pripojení, preto bolo pripojenie pre vašu bezpečnosť zastavené. Novému certifikátu dôverujte, len ak správca počítača potvrdí, že ho obnovil; inak kontaktujte IT oddelenie."
+          }
+        }
+      }
+    },
+    "It requires TLS or NLA. If Security is set to RDP Security, choose Automatic in the connection settings.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vyžaduje TLS nebo NLA. Pokud je Zabezpečení nastavené na Zabezpečení RDP, zvolte v nastavení připojení Automaticky."
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vyžaduje TLS alebo NLA. Ak je Zabezpečenie nastavené na Zabezpečenie RDP, zvoľte v nastaveniach pripojenia Automaticky."
+          }
+        }
+      }
+    },
+    "It requires TLS, not RDP security. Choose Security: Automatic in the connection settings.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vyžaduje TLS, ne Zabezpečení RDP. V nastavení připojení zvolte Zabezpečení: Automaticky."
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vyžaduje TLS, nie Zabezpečenie RDP. V nastaveniach pripojenia zvoľte Zabezpečenie: Automaticky."
+          }
+        }
+      }
+    },
+    "It requires network level authentication (NLA), and the certification authority that issued your card could not be downloaded yet. Connect to your organization's network (or VPN) or the internet and connect again.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vyžaduje ověřování na úrovni sítě (NLA) a certifikační autoritu, která vydala vaši kartu, se zatím nepodařilo stáhnout. Připojte se k síti organizace (nebo VPN) či k internetu a připojte se znovu."
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vyžaduje overovanie na úrovni siete (NLA) a certifikačnú autoritu, ktorá vydala vašu kartu, sa zatiaľ nepodarilo stiahnuť. Pripojte sa k sieti organizácie (alebo VPN) či k internetu a pripojte sa znova."
+          }
+        }
+      }
+    },
+    "It requires network level authentication (NLA), and the sign-in with the card through the gateway failed with it last time, so Distanto did not offer it. Contact your IT department (NLA needs a gateway with a KDC proxy); try NLA again once it is fixed.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vyžaduje ověřování na úrovni sítě (NLA) a přihlášení kartou přes bránu s ním minule selhalo, proto ho Distanto nenabídl. Kontaktujte IT oddělení (NLA potřebuje bránu s KDC proxy); po opravě zkuste znovu s NLA."
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vyžaduje overovanie na úrovni siete (NLA) a prihlásenie kartou cez bránu s ním minule zlyhalo, preto ho Distanto neponúkol. Kontaktujte IT oddelenie (NLA potrebuje bránu s KDC proxy); po oprave skúste znova s NLA."
+          }
+        }
+      }
+    },
+    "It requires network level authentication (NLA). Choose Security: Automatic (or NLA) in the connection settings.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vyžaduje ověřování na úrovni sítě (NLA). V nastavení připojení zvolte Zabezpečení: Automaticky (nebo NLA)."
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vyžaduje overovanie na úrovni siete (NLA). V nastaveniach pripojenia zvoľte Zabezpečenie: Automaticky (alebo NLA)."
+          }
+        }
+      }
+    },
+    "It used to accept stronger security than it offers now. If its administrator changed this on purpose, connect with weaker security. Otherwise the connection may be intercepted: do not connect and contact your IT department.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dříve přijímal silnější zabezpečení, než nabízí teď. Pokud to jeho správce změnil záměrně, připojte se se slabším zabezpečením. Jinak může jít o odposlech spojení: nepřipojujte se a kontaktujte IT oddělení."
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Predtým prijímal silnejšie zabezpečenie, než ponúka teraz. Ak to jeho správca zmenil zámerne, pripojte sa so slabším zabezpečením. Inak môže ísť o odpočúvanie spojenia: nepripájajte sa a kontaktujte IT oddelenie."
+          }
+        }
+      }
+    },
+    "Its lines appear here once it starts.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jeho řádky se zde zobrazí, jakmile se spustí."
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jeho riadky sa tu zobrazia, hneď ako sa spustí."
+          }
+        }
+      }
+    },
+    "Keep the Mac awake while connected": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Během připojení nenechat Mac usnout"
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Počas pripojenia nenechať Mac uspať"
+          }
+        }
+      }
+    },
+    "Keep the connection alive and restore it after an outage": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Udržovat připojení a po výpadku ho obnovit"
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Udržiavať pripojenie a po výpadku ho obnoviť"
+          }
+        }
+      }
+    },
+    "Keep the session active when idle": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Udržet relaci aktivní při nečinnosti"
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Udržať reláciu aktívnu pri nečinnosti"
+          }
+        }
+      }
+    },
+    "Keyboard Shortcuts": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Klávesové zkratky"
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Klávesové skratky"
+          }
+        }
+      }
+    },
+    "Larger": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zvětšit"
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zväčšiť"
+          }
+        }
+      }
+    },
+    "Last attempt! Another wrong PIN locks the card.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Poslední pokus! Další chybný PIN kartu zablokuje."
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Posledný pokus! Ďalší chybný PIN kartu zablokuje."
+          }
+        }
+      }
+    },
+    "Leave empty unless your IT department tells you otherwise.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ponechte prázdné, pokud vám IT oddělení neřekne jinak."
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nechajte prázdne, pokiaľ vám IT oddelenie nepovie inak."
+          }
+        }
+      }
+    },
+    "Licensed under the PolyForm Shield License 1.0.0.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Licencováno pod PolyForm Shield License 1.0.0."
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Licencované pod PolyForm Shield License 1.0.0."
+          }
+        }
+      }
+    },
+    "Main display": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hlavní displej"
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hlavný displej"
+          }
+        }
+      }
+    },
+    "Minimize the window": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Minimalizovat okno"
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Minimalizovať okno"
+          }
+        }
+      }
+    },
+    "My Computer": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Můj počítač"
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Môj počítač"
+          }
+        }
+      }
+    },
+    "NLA": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "NLA"
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "NLA"
+          }
+        }
+      }
+    },
+    "NLA cannot be used for this connection": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "U tohoto připojení nelze použít NLA"
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pri tomto pripojení nemožno použiť NLA"
+          }
+        }
+      }
+    },
+    "NLA is set for this connection, or the computer accepted it before. It needs the computer's full name with its domain (for example pc.corp.example) and the certification authority that issued your card, which is downloaded from the internet: check your connection and try again. If the computer no longer requires NLA, choose another Security in the connection settings.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "NLA je nastavené pro toto připojení, nebo ho počítač dříve přijal. Potřebuje celé jméno počítače s doménou (například pc.corp.example) a certifikační autoritu, která vydala vaši kartu; ta se stahuje z internetu: zkontrolujte připojení a zkuste to znovu. Pokud počítač NLA už nevyžaduje, zvolte v nastavení připojení jiné Zabezpečení."
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "NLA je nastavené pre toto pripojenie, alebo ho počítač predtým prijal. Potrebuje celé meno počítača s doménou (napríklad pc.corp.example) a certifikačnú autoritu, ktorá vydala vašu kartu; tá sa sťahuje z internetu: skontrolujte pripojenie a skúste to znova. Ak počítač NLA už nevyžaduje, zvoľte v nastaveniach pripojenia iné Zabezpečenie."
+          }
+        }
+      }
+    },
+    "Name": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Název"
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Názov"
+          }
+        }
+      }
+    },
+    "New Connection…": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nové připojení…"
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nové pripojenie…"
+          }
+        }
+      }
+    },
+    "No card": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Žádná karta"
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Žiadna karta"
+          }
+        }
+      }
+    },
+    "No certificate found on the card": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Na kartě nebyl nalezen certifikát"
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Na karte sa nenašiel certifikát"
+          }
+        }
+      }
+    },
+    "No connection yet": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zatím žádné připojení"
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zatiaľ žiadne pripojenie"
+          }
+        }
+      }
+    },
+    "No sign-in certificate": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bez přihlašovacího certifikátu"
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bez prihlasovacieho certifikátu"
+          }
+        }
+      }
+    },
+    "No smart card software found": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Software pro čipovou kartu nebyl nalezen"
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Softvér pre čipovú kartu sa nenašiel"
+          }
+        }
+      }
+    },
+    "Not set": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nezadána"
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nezadaná"
+          }
+        }
+      }
+    },
+    "OK": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "OK"
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "OK"
+          }
+        }
+      }
+    },
+    "Once a day Distanto asks GitHub whether a new version is available. Nothing about you is sent.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Distanto jednou denně zjistí na GitHubu, zda je k dispozici nová verze. Nic o vás neodesílá."
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Distanto raz denne zistí na GitHube, či je k dispozícii nová verzia. Nič o vás neodosiela."
+          }
+        }
+      }
+    },
+    "PIN": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "PIN"
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "PIN"
+          }
+        }
+      }
+    },
+    "PKCS#11 module": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Modul PKCS#11"
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Modul PKCS#11"
+          }
+        }
+      }
+    },
+    "Play sound on this Mac": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Přehrávat zvuk na tomto Macu"
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Prehrávať zvuk na tomto Macu"
+          }
+        }
+      }
+    },
+    "Playing sound failed.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Přehrávání zvuku selhalo."
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Prehrávanie zvuku zlyhalo."
+          }
+        }
+      }
+    },
+    "Quit CardGate first": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nejdřív ukončete CardGate"
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Najprv ukončite CardGate"
+          }
+        }
+      }
+    },
+    "Quit Distanto and disconnect?": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ukončit Distanto a odpojit?"
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ukončiť Distanto a odpojiť?"
+          }
+        }
+      }
+    },
+    "Quit and Disconnect": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ukončit a odpojit"
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ukončiť a odpojiť"
+          }
+        }
+      }
+    },
+    "RDP Security": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zabezpečení RDP"
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zabezpečenie RDP"
+          }
+        }
+      }
+    },
+    "Reachable": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dostupná"
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dostupná"
+          }
+        }
+      }
+    },
+    "Reading the card…": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Načítám kartu…"
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Načítavam kartu…"
+          }
+        }
+      }
+    },
+    "Ready": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Připravena"
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pripravená"
+          }
+        }
+      }
+    },
+    "Reconnecting (attempt %lld of %lld)…": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Obnovuji připojení (pokus %lld z %lld)…"
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Obnovujem pripojenie (pokus %lld z %lld)…"
+          }
+        }
+      }
+    },
+    "Remote desktop connection (Distanto)": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Připojení ke vzdálené ploše (Distanto)"
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pripojenie k vzdialenej ploche (Distanto)"
+          }
+        }
+      }
+    },
+    "Remote desktop through an RD Gateway with smart card sign-in.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vzdálená plocha přes RD Gateway s přihlášením čipovou kartou."
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vzdialená plocha cez RD Gateway s prihlásením čipovou kartou."
+          }
+        }
+      }
+    },
+    "Remove the card or token and insert it again.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vytáhněte kartu nebo token a znovu ho zasuňte."
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vytiahnite kartu alebo token a znova ho zasuňte."
+          }
+        }
+      }
+    },
+    "Remove the card or token, insert it again and try once more.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vytáhněte kartu nebo token, znovu ho zasuňte a zkuste to ještě jednou."
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vytiahnite kartu alebo token, znova ho zasuňte a skúste to ešte raz."
+          }
+        }
+      }
+    },
+    "Save": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Uložit"
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Uložiť"
+          }
+        }
+      }
+    },
+    "Save Log…": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Uložit log…"
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Uložiť log…"
+          }
+        }
+      }
+    },
+    "Save a ZIP archive with the important messages, the whole log and diagnostic information, without the names of the computer, the gateway and your account, to send it to your IT department": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Uloží archiv ZIP s důležitými zprávami, celým logem a diagnostickými údaji, bez jmen počítače, brány a vašeho účtu, abyste ho mohli poslat IT oddělení"
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Uloží archív ZIP s dôležitými správami, celým logom a diagnostickými údajmi, bez mien počítača, brány a vášho účtu, aby ste ho mohli poslať IT oddeleniu"
+          }
+        }
+      }
+    },
+    "Saved connections cannot be read": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Uložená připojení nelze načíst"
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Uložené pripojenia nie je možné načítať"
+          }
+        }
+      }
+    },
+    "Scale": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Měřítko"
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mierka"
+          }
+        }
+      }
+    },
+    "Scale When Connected": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Měřítko při připojení"
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mierka pri pripojení"
+          }
+        }
+      }
+    },
+    "Scale of the remote desktop": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Měřítko vzdálené plochy"
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mierka vzdialenej plochy"
+          }
+        }
+      }
+    },
+    "Scroll in the same direction as on this Mac": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Posouvat stejným směrem jako na tomto Macu"
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Posúvať rovnakým smerom ako na tomto Macu"
+          }
+        }
+      }
+    },
+    "Security": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zabezpečení"
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zabezpečenie"
+          }
+        }
+      }
+    },
+    "Set Up Connection": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nastavit připojení"
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nastaviť pripojenie"
+          }
+        }
+      }
+    },
+    "Set up the connection": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nastavte připojení"
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nastavte pripojenie"
+          }
+        }
+      }
+    },
+    "Several wrong attempts lock the card.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Několik chybných pokusů kartu zablokuje."
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Niekoľko chybných pokusov kartu zablokuje."
+          }
+        }
+      }
+    },
+    "Sharing and Input": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sdílení a ovládání"
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zdieľanie a ovládanie"
+          }
+        }
+      }
+    },
+    "Show": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zobrazit"
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zobraziť"
+          }
+        }
+      }
+    },
+    "Show Connections": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zobrazit připojení"
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zobraziť pripojenia"
+          }
+        }
+      }
+    },
+    "Show as": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zobrazit jako"
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zobraziť ako"
+          }
+        }
+      }
+    },
+    "Show on": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zobrazit na"
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zobraziť na"
+          }
+        }
+      }
+    },
+    "Shown": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zobrazeno"
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zobrazené"
+          }
+        }
+      }
+    },
+    "Sign In": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Přihlásit"
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Prihlásiť"
+          }
+        }
+      }
+    },
+    "Sign in to Windows": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Přihlášení do Windows"
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Prihlásenie do Windows"
+          }
+        }
+      }
+    },
+    "Sign in to the gateway": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Přihlášení k bráně"
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Prihlásenie k bráne"
+          }
+        }
+      }
+    },
+    "Sign-in certificate": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Přihlašovací certifikát"
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Prihlasovací certifikát"
+          }
+        }
+      }
+    },
+    "Signed in to Windows.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Přihlášeno do Windows."
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Prihlásené do Windows."
+          }
+        }
+      }
+    },
+    "Signing in to %@.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Přihlášení k %@."
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Prihlásenie k %@."
+          }
+        }
+      }
+    },
+    "Signing in to the computer with the card failed": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Přihlášení k počítači kartou se nepovedlo"
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Prihlásenie k počítaču kartou sa nepodarilo"
+          }
+        }
+      }
+    },
+    "Signing in to the gateway with the card…": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Přihlašuji se k bráně kartou…"
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Prihlasujem sa k bráne kartou…"
+          }
+        }
+      }
+    },
+    "Size of text and apps on the remote desktop.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Velikost textu a aplikací na vzdálené ploše."
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Veľkosť textu a aplikácií na vzdialenej ploche."
+          }
+        }
+      }
+    },
+    "Smaller": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zmenšit"
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zmenšiť"
+          }
+        }
+      }
+    },
+    "Smart Card": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Čipová karta"
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Čipová karta"
+          }
+        }
+      }
+    },
+    "Smart card software is missing": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chybí software pro čipovou kartu"
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chýba softvér pre čipovú kartu"
+          }
+        }
+      }
+    },
+    "Some saved connections cannot be read": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Některá uložená připojení nejde načíst"
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Niektoré uložené pripojenia sa nedajú načítať"
+          }
+        }
+      }
+    },
+    "Someone signed in to the computer, or you connected to it from another device.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "K počítači se přihlásil někdo jiný, nebo jste se k němu připojili z jiného zařízení."
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "K počítaču sa prihlásil niekto iný alebo ste sa k nemu pripojili z iného zariadenia."
+          }
+        }
+      }
+    },
+    "Source Code": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zdrojový kód"
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zdrojový kód"
+          }
+        }
+      }
+    },
+    "Start the client": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Spuštění klienta"
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Spustenie klienta"
+          }
+        }
+      }
+    },
+    "Support on Ko-fi": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Podpořit na Ko-fi"
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Podporiť na Ko-fi"
+          }
+        }
+      }
+    },
+    "Support the Author": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Podpořit autora"
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Podporiť autora"
+          }
+        }
+      }
+    },
+    "Switch between window and full screen": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Přepnout mezi oknem a celou obrazovkou"
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Prepnúť medzi oknom a celou obrazovkou"
+          }
+        }
+      }
+    },
+    "TLS": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "TLS"
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "TLS"
+          }
+        }
+      }
+    },
+    "The PIN has %lld–%lld characters. Several wrong attempts lock the card.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "PIN má %lld–%lld znaků. Několik chybných pokusů kartu zablokuje."
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "PIN má %lld–%lld znakov. Niekoľko chybných pokusov kartu zablokuje."
+          }
+        }
+      }
+    },
+    "The PIN may have been wrong, or the card or reader failed. Remove the card, insert it again and connect once more. Be careful: after several wrong PINs the card gets locked.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "PIN mohl být chybný, nebo selhala karta či čtečka. Vytáhněte kartu, znovu ji vložte a připojte se znovu. Pozor: po několika chybných PINech se karta zablokuje."
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "PIN mohol byť chybný, alebo zlyhala karta či čítačka. Vytiahnite kartu, znova ju vložte a pripojte sa znova. Pozor: po niekoľkých chybných PINoch sa karta zablokuje."
+          }
+        }
+      }
+    },
+    "The PIN was not accepted. Be careful: after several wrong attempts the card gets locked.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "PIN nebyl přijat. Pozor: po několika chybných pokusech se karta zablokuje."
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "PIN nebol prijatý. Pozor: po niekoľkých chybných pokusoch sa karta zablokuje."
+          }
+        }
+      }
+    },
+    "The PIN was not entered in time": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "PIN nebyl zadán včas"
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "PIN nebol zadaný včas"
+          }
+        }
+      }
+    },
+    "The application is incomplete. Download and install it again.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aplikace je neúplná. Stáhněte ji a nainstalujte znovu."
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aplikácia je neúplná. Stiahnite ju a nainštalujte znova."
+          }
+        }
+      }
+    },
+    "The card has several sign-in certificates": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Karta má několik přihlašovacích certifikátů"
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Karta má niekoľko prihlasovacích certifikátov"
+          }
+        }
+      }
+    },
+    "The card is back in the reader.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Karta je znovu ve čtečce."
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Karta je znova v čítačke."
+          }
+        }
+      }
+    },
+    "The card is locked": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Karta je zablokovaná"
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Karta je zablokovaná"
+          }
+        }
+      }
+    },
+    "The card is locked. Unlock it with the PUK or contact your IT department.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Karta je zablokovaná. Odblokujte ji kódem PUK nebo kontaktujte IT oddělení."
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Karta je zablokovaná. Odblokujte ju kódom PUK alebo kontaktujte IT oddelenie."
+          }
+        }
+      }
+    },
+    "The card is not available to sign in.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Karta teď není k přihlášení dostupná."
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Karta teraz nie je dostupná na prihlásenie."
+          }
+        }
+      }
+    },
+    "The card refused the sign-in": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Karta přihlášení odmítla"
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Karta prihlásenie odmietla"
+          }
+        }
+      }
+    },
+    "The card was removed from the reader.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Karta byla vyjmuta ze čtečky."
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Karta bola vybratá z čítačky."
+          }
+        }
+      }
+    },
+    "The card's key type is not supported": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Typ klíče na kartě není podporován"
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Typ kľúča na karte nie je podporovaný"
+          }
+        }
+      }
+    },
+    "The certificate may be invalid or revoked. Contact your IT department.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Certifikát může být neplatný nebo zneplatněný. Kontaktujte IT oddělení."
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Certifikát môže byť neplatný alebo zneplatnený. Kontaktujte IT oddelenie."
+          }
+        }
+      }
+    },
+    "The client has not written anything yet": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Klient zatím nic nezapsal"
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Klient zatiaľ nič nezapísal"
+          }
+        }
+      }
+    },
+    "The computer cannot be reached": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Počítač není dostupný"
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Počítač nie je dostupný"
+          }
+        }
+      }
+    },
+    "The computer chose network level authentication (NLA), and the sign-in with the card through the gateway failed. Connect again: Distanto now connects without NLA. Details are in the connection log.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Počítač zvolil ověření na úrovni sítě (NLA) a přihlášení kartou přes bránu se nepovedlo. Připojte se znovu: Distanto se teď připojí bez NLA. Podrobnosti jsou v logu připojení."
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Počítač zvolil overenie na úrovni siete (NLA) a prihlásenie kartou cez bránu sa nepodarilo. Pripojte sa znova: Distanto sa teraz pripojí bez NLA. Podrobnosti sú v logu pripojenia."
+          }
+        }
+      }
+    },
+    "The computer ended the connection": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Počítač ukončil připojení"
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Počítač ukončil pripojenie"
+          }
+        }
+      }
+    },
+    "The computer ends idle connections. Connect again to continue.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Počítač ukončuje nečinná připojení. Pro pokračování se připojte znovu."
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Počítač ukončuje nečinné pripojenia. Ak chcete pokračovať, pripojte sa znova."
+          }
+        }
+      }
+    },
+    "The computer has no remote desktop license": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Počítač nemá licenci pro vzdálenou plochu"
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Počítač nemá licenciu pre vzdialenú plochu"
+          }
+        }
+      }
+    },
+    "The computer offers only weaker connection security": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Počítač nabízí jen slabší zabezpečení připojení"
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Počítač ponúka len slabšie zabezpečenie pripojenia"
+          }
+        }
+      }
+    },
+    "The computer refused the connection": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Počítač připojení odmítl"
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Počítač pripojenie odmietol"
+          }
+        }
+      }
+    },
+    "The computer requires network level authentication (NLA), and the sign-in with the card through the gateway failed. Details are in the connection log. Contact your IT department; if the computer allows it, choose Security: TLS in the connection settings.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Počítač vyžaduje ověření na úrovni sítě (NLA) a přihlášení kartou přes bránu se nepovedlo. Podrobnosti jsou v logu připojení. Kontaktujte IT oddělení; pokud to počítač dovoluje, zvolte v nastavení připojení Zabezpečení: TLS."
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Počítač vyžaduje overenie na úrovni siete (NLA) a prihlásenie kartou cez bránu sa nepodarilo. Podrobnosti sú v logu pripojenia. Kontaktujte IT oddelenie; ak to počítač dovoľuje, zvoľte v nastaveniach pripojenia Zabezpečenie: TLS."
+          }
+        }
+      }
+    },
+    "The computer requires stronger connection security": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Počítač vyžaduje silnější zabezpečení připojení"
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Počítač vyžaduje silnejšie zabezpečenie pripojenia"
+          }
+        }
+      }
+    },
+    "The computer uses RDP Security with the older RC4 encryption. Windows asks for your sign-in details again.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Počítač používá zabezpečení RDP se starším šifrováním RC4. Windows se znovu zeptá na přihlašovací údaje."
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Počítač používa zabezpečenie RDP so starším šifrovaním RC4. Windows sa znova opýta na prihlasovacie údaje."
+          }
+        }
+      }
+    },
+    "The computer verified your card, but your account is not allowed to connect to it remotely. Ask the computer's administrator to add you to the Remote Desktop Users.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Počítač vaši kartu ověřil, ale váš účet se k němu nesmí vzdáleně připojit. Požádejte správce počítače, ať vás přidá mezi Uživatele vzdálené plochy."
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Počítač vašu kartu overil, ale váš účet sa k nemu nesmie vzdialene pripojiť. Požiadajte správcu počítača, aby vás pridal medzi Používateľov vzdialenej pracovnej plochy."
+          }
+        }
+      }
+    },
+    "The computer's certificate changed": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Certifikát počítače se změnil"
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Certifikát počítača sa zmenil"
+          }
+        }
+      }
+    },
+    "The computer's changed certificate was trusted (confirmed by its fingerprint).": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Změněný certifikát počítače byl přijat (potvrzený otiskem)."
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zmenený certifikát počítača bol prijatý (potvrdený odtlačkom)."
+          }
+        }
+      }
+    },
+    "The computer's renewed certificate was verified by Kerberos and saved.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Obnovený certifikát počítače ověřil Kerberos a byl uložen."
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Obnovený certifikát počítača overil Kerberos a bol uložený."
+          }
+        }
+      }
+    },
+    "The connection failed": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Připojení se nezdařilo"
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pripojenie zlyhalo"
+          }
+        }
+      }
+    },
+    "The connection failed (%@)": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Připojení se nezdařilo (%@)"
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pripojenie sa nepodarilo (%@)"
+          }
+        }
+      }
+    },
+    "The connection has no gateway": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Připojení nemá zadanou bránu"
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pripojenie nemá zadanú bránu"
+          }
+        }
+      }
+    },
+    "The connection to the computer is secured with NLA.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Připojení k počítači je zabezpečené pomocí NLA."
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pripojenie k počítaču je zabezpečené pomocou NLA."
+          }
+        }
+      }
+    },
+    "The connection to the computer is secured with TLS.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Připojení k počítači je zabezpečené pomocí TLS."
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pripojenie k počítaču je zabezpečené pomocou TLS."
+          }
+        }
+      }
+    },
+    "The connection was interrupted": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Spojení bylo přerušeno"
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Spojenie bolo prerušené"
+          }
+        }
+      }
+    },
+    "The connection was interrupted. Reconnecting…": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Připojení se přerušilo. Obnovuji…"
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pripojenie sa prerušilo. Obnovujem…"
+          }
+        }
+      }
+    },
+    "The connection was restored.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Připojení bylo obnoveno."
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pripojenie bolo obnovené."
+          }
+        }
+      }
+    },
+    "The connection was stopped for your safety. Check the gateway address; if it is correct, contact your IT department.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Připojení bylo z bezpečnostních důvodů zastaveno. Zkontrolujte adresu brány; pokud je správná, kontaktujte IT oddělení."
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pripojenie bolo z bezpečnostných dôvodov zastavené. Skontrolujte adresu brány; ak je správna, kontaktujte IT oddelenie."
+          }
+        }
+      }
+    },
+    "The display may still turn off; closing the lid still puts the Mac to sleep.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Displej může zhasnout; zavření víka Mac uspí i tak."
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Displej môže zhasnúť; zatvorenie veka Mac uspí aj tak."
+          }
+        }
+      }
+    },
+    "The display the remote desktop opens on in full screen.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Displej, na kterém se vzdálená plocha otevře na celé obrazovce."
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Displej, na ktorom sa vzdialená plocha otvorí na celej obrazovke."
+          }
+        }
+      }
+    },
+    "The domain could not be reached through the gateway": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nepodařilo se spojit s doménou přes bránu"
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nepodarilo sa spojiť s doménou cez bránu"
+          }
+        }
+      }
+    },
+    "The domain does not know the card's account": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Doména nezná účet z karty"
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Doména nepozná účet z karty"
+          }
+        }
+      }
+    },
+    "The domain does not know this computer": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Doména tento počítač nezná"
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Doména tento počítač nepozná"
+          }
+        }
+      }
+    },
+    "The domain refused the card's certificate": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Doména odmítla certifikát karty"
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Doména odmietla certifikát karty"
+          }
+        }
+      }
+    },
+    "The file cannot be imported": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Soubor nelze importovat"
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Súbor nie je možné importovať"
+          }
+        }
+      }
+    },
+    "The file with your connections cannot be read or backed up. To keep it intact, changes will not be saved. Restart Distanto; if this keeps happening, contact your IT department.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Soubor s připojeními nejde přečíst ani zálohovat. Aby zůstal nedotčený, změny se neuloží. Spusťte Distanto znovu; pokud se to opakuje, kontaktujte IT oddělení."
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Súbor s pripojeniami sa nedá prečítať ani zálohovať. Aby zostal nedotknutý, zmeny sa neuložia. Spustite Distanto znova; ak sa to opakuje, kontaktujte IT oddelenie."
+          }
+        }
+      }
+    },
+    "The file with your connections is damaged. It was kept as %@. Set up the connection again.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Soubor s připojeními je poškozený. Zůstal uložený jako %@. Nastavte připojení znovu."
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Súbor s pripojeniami je poškodený. Zostal uložený ako %@. Nastavte pripojenie znova."
+          }
+        }
+      }
+    },
+    "The gateway accepted the card.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Brána přijala kartu."
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Brána prijala kartu."
+          }
+        }
+      }
+    },
+    "The gateway cannot be reached": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bránu nelze kontaktovat"
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bránu nie je možné kontaktovať"
+          }
+        }
+      }
+    },
+    "The gateway cannot be reached. Check your internet connection and the gateway address.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Brána je nedostupná. Zkontrolujte připojení k internetu a adresu brány."
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Brána je nedostupná. Skontrolujte pripojenie k internetu a adresu brány."
+          }
+        }
+      }
+    },
+    "The gateway could not reach it. Check the computer's name in the connection settings for a typo and whether the computer is turned on. Contact your IT department if it persists.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Brána se k němu nedokázala připojit. Zkontrolujte v nastavení připojení, zda v názvu počítače není překlep a zda je počítač zapnutý. Pokud potíže trvají, kontaktujte IT oddělení."
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Brána sa k nemu nedokázala pripojiť. Skontrolujte v nastavení pripojenia, či v názve počítača nie je preklep a či je počítač zapnutý. Ak problémy pretrvávajú, kontaktujte IT oddelenie."
+          }
+        }
+      }
+    },
+    "The gateway could not reach it. The computer may be turned off, or it now requires stronger connection security: connect again, Distanto then tries it.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Brána se k němu nepřipojila. Počítač je možná vypnutý, nebo nově vyžaduje silnější zabezpečení připojení: připojte se znovu, Distanto ho zkusí."
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Brána sa k nemu nepripojila. Počítač je možno vypnutý, alebo novo vyžaduje silnejšie zabezpečenie pripojenia: pripojte sa znova, Distanto ho skúsi."
+          }
+        }
+      }
+    },
+    "The gateway does not allow connecting to this computer": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Brána nepovoluje připojení k tomuto počítači"
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Brána nepovoľuje pripojenie k tomuto počítaču"
+          }
+        }
+      }
+    },
+    "The gateway does not support signing in with a card": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Brána nepodporuje přihlášení kartou"
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Brána nepodporuje prihlásenie kartou"
+          }
+        }
+      }
+    },
+    "The gateway does not wait long for the PIN. Click Connect and enter the PIN right away.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Brána na PIN dlouho nečeká. Klikněte na Připojit a PIN zadejte hned."
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Brána na PIN dlho nečaká. Kliknite na Pripojiť a PIN zadajte hneď."
+          }
+        }
+      }
+    },
+    "The gateway ended the connection when its time limit ran out. Reconnecting…": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Brána ukončila spojení po vypršení povolené doby. Obnovuji…"
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Brána ukončila spojenie po uplynutí povoleného času. Obnovujem…"
+          }
+        }
+      }
+    },
+    "The gateway is temporarily unavailable": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Brána je dočasně nedostupná"
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Brána je dočasne nedostupná"
+          }
+        }
+      }
+    },
+    "The gateway refused the sign-in": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Brána odmítla přihlášení"
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Brána odmietla prihlásenie"
+          }
+        }
+      }
+    },
+    "The gateway's certificate changed": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Certifikát brány se změnil"
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Certifikát brány sa zmenil"
+          }
+        }
+      }
+    },
+    "The gateway's certificate is not publicly trusted": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Certifikát brány není veřejně důvěryhodný"
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Certifikát brány nie je verejne dôveryhodný"
+          }
+        }
+      }
+    },
+    "The gateway's certificate is not trusted": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Certifikát brány není důvěryhodný"
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Certifikát brány nie je dôveryhodný"
+          }
+        }
+      }
+    },
+    "The inserted card has no certificate for signing in.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vložená karta nemá certifikát pro přihlášení."
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vložená karta nemá certifikát na prihlásenie."
+          }
+        }
+      }
+    },
+    "The license texts are missing from this build.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "V tomto sestavení chybí texty licencí."
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "V tomto zostavení chýbajú texty licencií."
+          }
+        }
+      }
+    },
+    "The log of the last connection appears here.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zde se zobrazí log posledního připojení."
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tu sa zobrazí log posledného pripojenia."
+          }
+        }
+      }
+    },
+    "The name CardGate is already used by another product, so the app has a new name. Your connections and settings were moved over; everything works as before.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Název CardGate už používá jiný produkt, proto má aplikace nový název. Vaše připojení a nastavení byla přenesena, vše funguje jako dřív."
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Názov CardGate už používa iný produkt, preto má aplikácia nový názov. Vaše pripojenia a nastavenia boli prenesené, všetko funguje ako predtým."
+          }
+        }
+      }
+    },
+    "The path of the smart card software contains a comma or a line break. Move the module to another folder or contact your IT department.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cesta k softwaru pro čipovou kartu obsahuje čárku nebo zalomení řádku. Přesuňte modul do jiné složky nebo kontaktujte IT oddělení."
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cesta k softvéru pre čipovú kartu obsahuje čiarku alebo zalomenie riadku. Presuňte modul do iného priečinka alebo kontaktujte IT oddelenie."
+          }
+        }
+      }
+    },
+    "The port after the colon must be a number between 1 and 65535.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Port za dvojtečkou musí být číslo od 1 do 65535."
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Port za dvojbodkou musí byť číslo od 1 do 65535."
+          }
+        }
+      }
+    },
+    "The remote desktop client cannot be started": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Klienta vzdálené plochy nelze spustit"
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Klienta vzdialenej plochy nie je možné spustiť"
+          }
+        }
+      }
+    },
+    "The remote desktop connection will be closed.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Připojení ke vzdálené ploše se ukončí."
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pripojenie k vzdialenej ploche sa ukončí."
+          }
+        }
+      }
+    },
+    "The remote desktop does not respond until the connection is restored.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vzdálená plocha nebude reagovat, dokud se připojení neobnoví."
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vzdialená plocha nebude reagovať, kým sa pripojenie neobnoví."
+          }
+        }
+      }
+    },
+    "The remote desktop is open.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vzdálená plocha je otevřená."
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vzdialená plocha je otvorená."
+          }
+        }
+      }
+    },
+    "The remote desktop program quit unexpectedly": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Program vzdálené plochy neočekávaně skončil"
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Program vzdialenej plochy neočakávane skončil"
+          }
+        }
+      }
+    },
+    "The remote desktop uses the scale of each display again.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vzdálená plocha znovu používá měřítko každého displeje."
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vzdialená plocha opäť používa mierku každého displeja."
+          }
+        }
+      }
+    },
+    "The scale of the remote desktop was changed to %@.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Měřítko vzdálené plochy bylo změněno na %@."
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mierka vzdialenej plochy bola zmenená na %@."
+          }
+        }
+      }
+    },
+    "The sign-in certificate expires in %lld days.": {
+      "localizations": {
+        "cs": {
+          "variations": {
+            "plural": {
+              "few": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Platnost přihlašovacího certifikátu končí za %lld dny."
+                }
+              },
+              "many": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Platnost přihlašovacího certifikátu končí za %lld dne."
+                }
+              },
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Platnost přihlašovacího certifikátu končí za %lld den."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Platnost přihlašovacího certifikátu končí za %lld dní."
+                }
+              }
+            }
+          }
+        },
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "The sign-in certificate expires in %lld day."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "The sign-in certificate expires in %lld days."
+                }
+              }
+            }
+          }
+        },
+        "sk": {
+          "variations": {
+            "plural": {
+              "few": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Platnosť prihlasovacieho certifikátu končí o %lld dni."
+                }
+              },
+              "many": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Platnosť prihlasovacieho certifikátu končí o %lld dňa."
+                }
+              },
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Platnosť prihlasovacieho certifikátu končí o %lld deň."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Platnosť prihlasovacieho certifikátu končí o %lld dní."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "The sign-in certificate expires today.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Platnost přihlašovacího certifikátu dnes končí."
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Platnosť prihlasovacieho certifikátu dnes končí."
+          }
+        }
+      }
+    },
+    "The sign-in certificate on the card has expired.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Platnost přihlašovacího certifikátu na kartě vypršela."
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Platnosť prihlasovacieho certifikátu na karte vypršala."
+          }
+        }
+      }
+    },
+    "The smart card module cannot be read.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Modul čipové karty nelze přečíst."
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Modul čipovej karty nie je možné prečítať."
+          }
+        }
+      }
+    },
+    "The smart card module is not from a verified publisher.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Modul čipové karty není od ověřeného vydavatele."
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Modul čipovej karty nie je od overeného vydavateľa."
+          }
+        }
+      }
+    },
+    "The smart card module set for this connection was not found.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Modul čipové karty nastavený pro toto připojení nebyl nalezen."
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Modul čipovej karty nastavený pre toto pripojenie sa nenašiel."
+          }
+        }
+      }
+    },
+    "The smart card module was changed after it was signed.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Modul čipové karty byl po podepsání změněn."
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Modul čipovej karty bol po podpísaní zmenený."
+          }
+        }
+      }
+    },
+    "The system ended the remote desktop program": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Systém ukončil program vzdálené plochy"
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Systém ukončil program vzdialenej plochy"
+          }
+        }
+      }
+    },
+    "This Mac does not trust the domain's certificate": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mac nedůvěřuje certifikátu domény"
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mac nedôveruje certifikátu domény"
+          }
+        }
+      }
+    },
+    "This Mac's time differs from the domain's": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Čas na Macu se liší od času v doméně"
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Čas na Macu sa líši od času v doméne"
+          }
+        }
+      }
+    },
+    "This is an error in the program. Connect again. If it happens again, please report it and attach the connection log.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jde o chybu programu. Připojte se znovu. Pokud se to bude opakovat, nahlaste ji prosím a přiložte log připojení."
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ide o chybu programu. Pripojte sa znova. Ak sa to bude opakovať, nahláste ju, prosím, a priložte log pripojenia."
+          }
+        }
+      }
+    },
+    "Too many wrong PINs were entered. Unlock the card with the PUK or contact your IT department.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bylo zadáno příliš mnoho chybných PINů. Odblokujte kartu kódem PUK nebo kontaktujte IT oddělení."
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bolo zadaných príliš veľa chybných PINov. Odblokujte kartu kódom PUK alebo kontaktujte IT oddelenie."
+          }
+        }
+      }
+    },
+    "Trust the New Certificate": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Důvěřovat novému certifikátu"
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dôverovať novému certifikátu"
+          }
+        }
+      }
+    },
+    "Try NLA Again": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zkusit znovu s NLA"
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Skúsiť znova s NLA"
+          }
+        }
+      }
+    },
+    "Try again in a while.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zkuste to za chvíli znovu."
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Skúste to o chvíľu znova."
+          }
+        }
+      }
+    },
+    "Unreachable": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nedostupná"
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nedostupná"
+          }
+        }
+      }
+    },
+    "Updates are not available in this build.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "V této verzi aplikace nejsou aktualizace k dispozici."
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "V tejto verzii aplikácie nie sú aktualizácie k dispozícii."
+          }
+        }
+      }
+    },
+    "Use Module": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Použít modul"
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Použiť modul"
+          }
+        }
+      }
+    },
+    "Use This Module…": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Použít tento modul…"
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Použiť tento modul…"
+          }
+        }
+      }
+    },
+    "Use a module from an unverified publisher?": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Použít modul od neověřeného vydavatele?"
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Použiť modul od neovereného vydavateľa?"
+          }
+        }
+      }
+    },
+    "Valid until %@": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Platný do %@"
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Platný do %@"
+          }
+        }
+      }
+    },
+    "Version %@": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verze %@"
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verzia %@"
+          }
+        }
+      }
+    },
+    "Warning": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Varování"
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Upozornenie"
+          }
+        }
+      }
+    },
+    "Welcome to Distanto": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vítejte v Distanto"
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vitajte v Distanto"
+          }
+        }
+      }
+    },
+    "When you close the remote desktop window or press ⌘Q in it.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Při zavření okna vzdálené plochy nebo stisku ⌘Q v něm."
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pri zatvorení okna vzdialenej plochy alebo stlačení ⌘Q v ňom."
+          }
+        }
+      }
+    },
+    "Window": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Okno"
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Okno"
+          }
+        }
+      }
+    },
+    "Windows shows its sign-in screen and asks for your password. The card still signs you in to the gateway and stays available in Windows.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Windows ukáže svou přihlašovací obrazovku a zeptá se na heslo. K bráně vás karta přihlásí dál a ve Windows zůstane k dispozici."
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Windows ukáže svoju prihlasovaciu obrazovku a opýta sa na heslo. K bráne vás karta prihlási ďalej a vo Windows zostane k dispozícii."
+          }
+        }
+      }
+    },
+    "With NLA you do not enter the PIN a second time when signing in to Windows.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "S NLA nemusíte PIN při přihlášení do Windows zadávat podruhé."
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "S NLA nemusíte PIN pri prihlásení do Windows zadávať druhýkrát."
+          }
+        }
+      }
+    },
+    "With the card": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kartou"
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kartou"
+          }
+        }
+      }
+    },
+    "With user name and password": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jménem a heslem"
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Menom a heslom"
+          }
+        }
+      }
+    },
+    "Wrong PIN": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chybný PIN"
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chybný PIN"
+          }
+        }
+      }
+    },
+    "You can turn off this question in Distanto → Settings.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tento dotaz můžete vypnout v Distanto → Nastavení."
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Túto otázku môžete vypnúť v Distanto → Nastavenia."
+          }
+        }
+      }
+    },
+    "You get both addresses from your IT department or from its .rdp file.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Obě adresy získáte od IT oddělení nebo z jeho souboru .rdp."
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Obe adresy získate od IT oddelenia alebo z jeho súboru .rdp."
+          }
+        }
+      }
+    },
+    "You have been using Distanto for a while. If it helps you, you can support the author.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Distanto už nějakou dobu používáte. Pokud vám pomáhá, můžete podpořit autora."
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Distanto už nejaký čas používate. Ak vám pomáha, môžete podporiť autora."
+          }
+        }
+      }
+    },
+    "Your IT department gives you the addresses of the computer and the gateway.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Adresu počítače a brány vám dá IT oddělení."
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Adresu počítača a brány vám dá IT oddelenie."
+          }
+        }
+      }
+    },
+    "Your account cannot sign in now": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Váš účet se teď nemůže přihlásit"
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Váš účet sa teraz nemôže prihlásiť"
+          }
+        }
+      }
+    },
+    "Your account has a restriction, for example its sign-in hours. Contact your IT department.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Účet má omezení, například povolenou dobu přihlášení. Kontaktujte IT oddělení."
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Účet má obmedzenie, napríklad povolený čas prihlásenia. Kontaktujte IT oddelenie."
+          }
+        }
+      }
+    },
+    "Your account has expired": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Platnost vašeho účtu skončila"
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Platnosť vášho účtu skončila"
+          }
+        }
+      }
+    },
+    "Your account is disabled": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Váš účet je zakázaný"
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Váš účet je zakázaný"
+          }
+        }
+      }
+    },
+    "Your account is disabled or locked": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Váš účet je zakázaný nebo zablokovaný"
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Váš účet je zakázaný alebo zablokovaný"
+          }
+        }
+      }
+    },
+    "Your account is locked": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Váš účet je zablokovaný"
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Váš účet je zablokovaný"
+          }
+        }
+      }
+    },
+    "Your account may not connect to this computer": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Váš účet se k tomuto počítači nesmí připojit"
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Váš účet sa k tomuto počítaču nesmie pripojiť"
+          }
+        }
+      }
+    },
+    "Your card is not allowed to use this gateway. Contact your IT department.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vaše karta nemá k této bráně přístup. Kontaktujte IT oddělení."
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vaša karta nemá k tejto bráne prístup. Kontaktujte IT oddelenie."
+          }
+        }
+      }
+    },
+    "Your changes will be lost when the app quits. Check the free disk space.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Po ukončení aplikace se změny ztratí. Zkontrolujte volné místo na disku."
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Po ukončení aplikácie sa zmeny stratia. Skontrolujte voľné miesto na disku."
+          }
+        }
+      }
+    },
+    "pc01.example.com": {
+      "shouldTranslate": false
+    },
+    "rdg.example.com": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "rdg.example.com"
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "rdg.example.com"
+          }
+        }
+      }
+    },
+    "⌃⌥⇧ %@": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "⌃⌥⇧ %@"
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "⌃⌥⇧ %@"
+          }
+        }
+      }
+    }
+  },
+  "version": "1.0"
+}

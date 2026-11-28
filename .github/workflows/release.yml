@@ -65,7 +65,9 @@ jobs:
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: release
-          path: build/dist/CardGate-${{ steps.version.outputs.version }}.zip
+          path: |
+            build/dist/Distanto-${{ steps.version.outputs.version }}.zip
+            build/dist/Distanto-from-CardGate-${{ steps.version.outputs.version }}.zip
           if-no-files-found: error
           retention-days: 7
 
@@ -89,8 +91,10 @@ jobs:
 
       - name: Unpack the app
         run: |
-          ditto -x -k "dist/CardGate-$VERSION.zip" "$RUNNER_TEMP/app"
-          test -d "$RUNNER_TEMP/app/CardGate.app"
+          ditto -x -k "dist/Distanto-$VERSION.zip" "$RUNNER_TEMP/app"
+          test -d "$RUNNER_TEMP/app/Distanto.app"
+          ditto -x -k "dist/Distanto-from-CardGate-$VERSION.zip" "$RUNNER_TEMP/bridge"
+          test -d "$RUNNER_TEMP/bridge/CardGate.app"
 
       - name: Get Sparkle tools
         # The tools from the Sparkle release pinned in deps.lock, not the ones the build job made.
@@ -107,7 +111,12 @@ jobs:
           key="$RUNNER_TEMP/sparkle-ed25519.key"
           (umask 077; printf '%s' "$SPARKLE_ED_PRIVATE_KEY" > "$key")
           trap 'rm -f "$key"' EXIT
-          SPARKLE_KEY_FILE="$key" scripts/make-appcast.sh "dist/CardGate-$VERSION.zip" "$RUNNER_TEMP/app/CardGate.app" \
+          SPARKLE_KEY_FILE="$key" scripts/make-appcast.sh "dist/Distanto-$VERSION.zip" "$RUNNER_TEMP/app/Distanto.app" \
+            > dist/distanto-appcast.xml
+          # The former name's feed (RenameMigration): installations of CardGate get the transitional
+          # update that carries this Distanto.
+          SPARKLE_KEY_FILE="$key" PUBLISHED_APPCAST="https://github.com/JK-SW/Distanto/releases/latest/download/appcast.xml" \
+            scripts/make-appcast.sh "dist/Distanto-from-CardGate-$VERSION.zip" "$RUNNER_TEMP/bridge/CardGate.app" \
             > dist/appcast.xml
 
       - name: Create release
@@ -116,13 +125,14 @@ jobs:
         run: |
           scripts/release-notes.sh > "$RUNNER_TEMP/release-notes.md"
           cd dist
-          shasum -a 256 "CardGate-$VERSION.zip" > SHA256SUMS.txt
           {
             cat "$RUNNER_TEMP/release-notes.md"
             printf '\n### Instalace\n'
-            printf 'Stáhněte `CardGate-%s.zip`, poklepáním ho rozbalte a přetáhněte CardGate do složky Aplikace. ' "$VERSION"
-            printf 'Postup při prvním spuštění je v [návodu](https://github.com/JK-SW/cardgate/blob/main/docs/navod.cs.md).\n'
-            printf '\n### Kontrolní součet SHA-256\n```\n'; cat SHA256SUMS.txt; printf '```\n'
+            printf 'Stáhněte `Distanto-%s.zip`, poklepáním ho rozbalte a přetáhněte Distanto do složky Aplikace. ' "$VERSION"
+            printf 'Postup při prvním spuštění je v [návodu](https://github.com/JK-SW/Distanto/blob/main/docs/navod.cs.md).\n'
+            # The checksum only in the notes: GitHub shows each file's SHA-256 too.
+            printf '\n### Kontrolní součet SHA-256\n```\n'; shasum -a 256 "Distanto-$VERSION.zip"; printf '```\n'
           } > notes.md
-          gh release create "v$VERSION" "CardGate-$VERSION.zip" SHA256SUMS.txt appcast.xml \
-            --repo "$GITHUB_REPOSITORY" --title "CardGate $VERSION" --notes-file notes.md --target "$GITHUB_SHA"
+          gh release create "v$VERSION" "Distanto-$VERSION.zip" distanto-appcast.xml \
+            "Distanto-from-CardGate-$VERSION.zip" appcast.xml \
+            --repo "$GITHUB_REPOSITORY" --title "Distanto $VERSION" --notes-file notes.md --target "$GITHUB_SHA"

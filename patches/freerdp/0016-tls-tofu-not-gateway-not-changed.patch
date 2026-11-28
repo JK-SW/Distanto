@@ -4,7 +4,7 @@
  			match =
  			    freerdp_certificate_store_contains_data(tls->certificate_store, certificate_data);
  
-+			/* The gateway's certificate must be trusted (CardGate): with trust on first use a
++			/* The gateway's certificate must be trusted (Distanto): with trust on first use a
 +			 * stored one never counts for it, whatever put it there. */
 +			if (tls->isGatewayTransport &&
 +			    freerdp_settings_get_bool(settings, FreeRDP_AutoAcceptCertificate))
@@ -20,7 +20,7 @@
 -				/* Automatically accept certificate on first use */
 -				if (settings->AutoAcceptCertificate)
 +				/* Automatically accept certificate on first use. Never the gateway's: it must be
-+				 * trusted (CardGate), as with /cert:deny. */
++				 * trusted (Distanto), as with /cert:deny. */
 +				if (settings->AutoAcceptCertificate && tls->isGatewayTransport)
 +				{
 +					WLog_INFO(TAG, "No certificate stored, automatically denying.");
@@ -35,7 +35,7 @@
  					accept_certificate = 0;
  				}
 +				/* Trust on first use trusts the first certificate only: a changed one is denied
-+				 * (CardGate), not left to a prompt; only the one the user confirmed by its
++				 * (Distanto), not left to a prompt; only the one the user confirmed by its
 +				 * fingerprint (FREERDP_ACCEPT_CHANGED_CERTIFICATE) replaces it. */
 +				else if (settings->AutoAcceptCertificate)
 +				{

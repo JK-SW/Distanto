@@ -11,18 +11,18 @@ instead. If a log is needed, send only the archive from **Window → Connection 
 (never a copied log): it replaces the names of the computer and gateway, the connection name and
 the Windows account with `***`.
 
-CardGate is maintained by one person in their spare time. You will get an answer as soon as
+Distanto is maintained by one person in their spare time. You will get an answer as soon as
 possible; a fix comes with the next release and its notes in [CHANGELOG.md](CHANGELOG.md).
 
 ## Supported versions
 
-Only the latest release is supported. CardGate updates itself (CardGate → Check for Updates…).
+Only the latest release is supported. Distanto updates itself (Distanto → Check for Updates…).
 
 ## Scope
 
-The app, its build and release scripts, and the patches in `patches/` that CardGate applies to the
+The app, its build and release scripts, and the patches in `patches/` that Distanto applies to the
 bundled FreeRDP. A problem in FreeRDP, OpenSSL, MIT Kerberos, SDL, FreeType, cJSON or Sparkle that is not caused by
-these patches belongs to that project; a report here is still welcome if it affects CardGate.
+these patches belongs to that project; a report here is still welcome if it affects Distanto.
 
 ## Hlášení zranitelnosti (česky)
 

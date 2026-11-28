@@ -1,14 +1,23 @@
 #!/usr/bin/env bash
-# Builds the Release app into build/dist/CardGate.app and a zip for distribution.
+# Builds the Release app into build/dist/Distanto.app and a zip for distribution.
 # Requires the helper (scripts/build-deps.sh && scripts/assemble-helper.sh).
 source "$(dirname "$0")/common.sh"
 "$ROOT/scripts/generate-project.sh"
-xcodebuild -project "$ROOT/app/CardGate.xcodeproj" -scheme CardGate -configuration Release \
-  -destination "platform=macOS,arch=arm64" -derivedDataPath "$BUILD/DerivedData" -quiet build
+for scheme in Distanto RenameBridge; do
+  xcodebuild -project "$ROOT/app/Distanto.xcodeproj" -scheme "$scheme" -configuration Release \
+    -destination "platform=macOS,arch=arm64" -derivedDataPath "$BUILD/DerivedData" -quiet build
+done
 VERSION="$(tr -d '[:space:]' <"$ROOT/VERSION")"
 DIST="$BUILD/dist"
 rm -rf "$DIST"; mkdir -p "$DIST"
-ditto "$BUILD/DerivedData/Build/Products/Release/CardGate.app" "$DIST/CardGate.app"
-codesign --verify --deep --strict "$DIST/CardGate.app"
-ditto -c -k --keepParent "$DIST/CardGate.app" "$DIST/CardGate-$VERSION.zip"
-log "Built $DIST/CardGate.app and CardGate-$VERSION.zip ($(du -sh "$DIST/CardGate-$VERSION.zip" | cut -f1))"
+ditto "$BUILD/DerivedData/Build/Products/Release/Distanto.app" "$DIST/Distanto.app"
+codesign --verify --deep --strict "$DIST/Distanto.app"
+ditto -c -k --keepParent "$DIST/Distanto.app" "$DIST/Distanto-$VERSION.zip"
+# Transitional update for installations under the former name (RenameMigration): published in
+# the former update feed (appcast.xml), it carries this Distanto.app.
+mkdir -p "$DIST/bridge"
+ditto "$BUILD/DerivedData/Build/Products/Release/CardGate.app" "$DIST/bridge/CardGate.app"
+codesign --verify --deep --strict "$DIST/bridge/CardGate.app"
+ditto -c -k --keepParent "$DIST/bridge/CardGate.app" "$DIST/Distanto-from-CardGate-$VERSION.zip"
+log "Built $DIST/Distanto.app and Distanto-$VERSION.zip ($(du -sh "$DIST/Distanto-$VERSION.zip" | cut -f1))"
+log "Built the transitional update Distanto-from-CardGate-$VERSION.zip"

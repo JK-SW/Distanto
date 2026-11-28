@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Signs the release archive for Sparkle and prints the update feed (appcast.xml) for it.
+# Signs the release archive for Sparkle and prints the update feed (distanto-appcast.xml) for it.
 #
 # Usage: scripts/make-appcast.sh <archive.zip> <app bundle>
 # The EdDSA private key is read from the file in $SPARKLE_KEY_FILE (never from the repository).
@@ -11,7 +11,19 @@ ZIP="${1:?archive}"; APP="${2:?app bundle}"
 [[ -f "${SPARKLE_KEY_FILE:-}" ]] || die "SPARKLE_KEY_FILE must point to the EdDSA private key"
 SIGN="${SPARKLE_SIGN_UPDATE:-$PREFIX/sparkle/bin/sign_update}"
 [[ -x "$SIGN" ]] || die "Sparkle tools missing – run scripts/build-deps.sh sparkle"
-PUBLISHED_APPCAST="${PUBLISHED_APPCAST:-https://github.com/JK-SW/cardgate/releases/latest/download/appcast.xml}"
+# The first Distanto release finds only the feed of the former name (appcast.xml, see
+# RenameMigration); later ones find their own.
+RELEASES="https://github.com/JK-SW/Distanto/releases/latest/download"
+if [[ -z "${PUBLISHED_APPCAST:-}" ]]; then
+  PUBLISHED_APPCAST="$RELEASES/distanto-appcast.xml"
+  # Only a missing feed (404) means the first release; any other failure stops the release.
+  status="$(curl -sL --retry 3 -o /dev/null -w '%{http_code}' "$PUBLISHED_APPCAST")" || status=000
+  case "$status" in
+    200) ;;
+    404) PUBLISHED_APPCAST="$RELEASES/appcast.xml" ;;
+    *) die "cannot check the published feed $PUBLISHED_APPCAST (HTTP $status)" ;;
+  esac
+fi
 
 VERSION="$(tr -d '[:space:]' <"$ROOT/VERSION")"
 PLIST="$APP/Contents/Info.plist"
@@ -52,7 +64,7 @@ case "$status" in
   1) die "the signature does not verify with the app's SUPublicEDKey (wrong signing key?)" ;;
   *) die "verify-update-signature.swift failed ($status): bad archive, signature or SUPublicEDKey" ;;
 esac
-URL="https://github.com/JK-SW/cardgate/releases/download/v$VERSION/$(basename "$ZIP")"
+URL="https://github.com/JK-SW/Distanto/releases/download/v$VERSION/$(basename "$ZIP")"
 
 "$ROOT/scripts/release-notes.sh" | python3 -I -c '
 import datetime, html, re, sys
@@ -89,9 +101,9 @@ date = datetime.datetime.now(datetime.timezone.utc).strftime("%a, %d %b %Y %H:%M
 print(f"""<?xml version="1.0" encoding="utf-8"?>
 <rss version="2.0" xmlns:sparkle="http://www.andymatuschak.org/xml-namespaces/sparkle">
   <channel>
-    <title>CardGate</title>
+    <title>Distanto</title>
     <item>
-      <title>CardGate {version}</title>
+      <title>Distanto {version}</title>
       <pubDate>{date}</pubDate>
       <sparkle:version>{build}</sparkle:version>
       <sparkle:shortVersionString>{version}</sparkle:shortVersionString>

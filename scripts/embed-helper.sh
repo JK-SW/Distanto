@@ -3,7 +3,7 @@
 # into the app bundle and signs it, before Xcode signs the app itself.
 source "$(dirname "$0")/common.sh"   # HELPER, SESSION_APP, CLIENT
 # The helper the build phase declares as input (project.yml), so Xcode tracks the one embedded.
-HELPER="${CARDGATE_HELPER_DIR:-$HELPER}"
+HELPER="${DISTANTO_HELPER_DIR:-$HELPER}"
 CONTENTS="${TARGET_BUILD_DIR:?}/${CONTENTS_FOLDER_PATH:?}"
 # What the last run put into Contents/Frameworks, one name per line: only that is removed again
 # (Xcode embeds Sparkle.framework there, a sanitizer its runtime).

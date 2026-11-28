@@ -6,7 +6,7 @@
 #    on a PATH with only the system tools, as in the release workflow's publish job.
 source "$(dirname "$0")/common.sh"
 
-TMP="$(mktemp -d "${TMPDIR:-/tmp}/cardgate-release-tests.XXXXXX")"
+TMP="$(mktemp -d "${TMPDIR:-/tmp}/distanto-release-tests.XXXXXX")"
 trap 'rm -rf "$TMP"' EXIT
 FAILED=0
 fail() { printf '\033[1;31mFAIL: %s\033[0m\n' "$*" >&2; FAILED=1; }
@@ -184,7 +184,7 @@ else
   }
   head -c 32 /dev/urandom | base64 >"$TMP/test.key"
   head -c 32 /dev/urandom | base64 >"$TMP/other.key"
-  app="$TMP/CardGate.app"
+  app="$TMP/Distanto.app"
   mkdir -p "$app/Contents"
   plist="$app/Contents/Info.plist"
   plutil -create xml1 "$plist"
@@ -192,15 +192,16 @@ else
   plutil -insert CFBundleVersion -string 80 "$plist"
   plutil -insert LSMinimumSystemVersion -string 15.0 "$plist"
   plutil -insert SUPublicEDKey -string "$(public_key "$TMP/test.key")" "$plist"
-  (cd "$TMP" && zip -qr CardGate-test.zip CardGate.app)
+  (cd "$TMP" && zip -qr Distanto-test.zip Distanto.app)
   feed() { printf '<rss><channel><item><sparkle:version>%s</sparkle:version></item></channel></rss>\n' "$1"; }
   feed 79 >"$TMP/older.xml"; feed 80 >"$TMP/same.xml"; printf '<rss/>\n' >"$TMP/empty.xml"
 
   # Only the system tools, as in the publish job (no Homebrew, so no ninja).
+  # $FAKE_BIN (optional) goes first on that PATH, $FAKE_STATUS is passed to it.
   appcast() { # PUBLISHED KEY -> output of make-appcast.sh
-    env -i HOME="$HOME" PATH=/usr/bin:/bin:/usr/sbin:/sbin PUBLISHED_APPCAST="$1" SPARKLE_KEY_FILE="$2" \
-      SPARKLE_SIGN_UPDATE="$SIGN" CARDGATE_BUILD_DIR="$BUILD" \
-      "$ROOT/scripts/make-appcast.sh" "$TMP/CardGate-test.zip" "$app" 2>&1
+    env -i HOME="$HOME" PATH="${FAKE_BIN:+$FAKE_BIN:}/usr/bin:/bin:/usr/sbin:/sbin" FAKE_STATUS="${FAKE_STATUS:-}" \
+      PUBLISHED_APPCAST="$1" SPARKLE_KEY_FILE="$2" SPARKLE_SIGN_UPDATE="$SIGN" DISTANTO_BUILD_DIR="$BUILD" \
+      "$ROOT/scripts/make-appcast.sh" "$TMP/Distanto-test.zip" "$app" 2>&1
   }
   expect() { # DESCRIPTION EXPECTED-STATUS EXPECTED-TEXT PUBLISHED KEY
     local out status=0
@@ -208,12 +209,42 @@ else
     [[ "$status" == "$2" && "$out" == *"$3"* ]] || fail "$1: status $status, output: $out"
   }
   expect "higher build" 0 '<sparkle:version>80</sparkle:version>' "$TMP/older.xml" "$TMP/test.key"
-  expect "higher build signs the archive" 0 "length=\"$(stat -f %z "$TMP/CardGate-test.zip")\"" \
+  expect "higher build signs the archive" 0 "length=\"$(stat -f %z "$TMP/Distanto-test.zip")\"" \
     "$TMP/older.xml" "$TMP/test.key"
   expect "first release" 0 '<sparkle:version>80</sparkle:version>' none "$TMP/test.key"
   expect "same build" 1 'build 80 is not higher than build 80' "$TMP/same.xml" "$TMP/test.key"
   expect "feed without a build" 1 'the published feed has no build number' "$TMP/empty.xml" "$TMP/test.key"
   expect "other signing key" 1 'wrong signing key' none "$TMP/other.key"
+
+  # Without $PUBLISHED_APPCAST the published feed is looked up on GitHub: the renamed feed, or the
+  # former one (appcast.xml) while the renamed one does not exist yet (404); any other answer
+  # stops the release. A fake `curl` answers the status check with $FAKE_STATUS and serves build 81
+  # as the renamed feed and build 78 as the former one.
+  mkdir -p "$TMP/bin-curl"
+  cat >"$TMP/bin-curl/curl" <<'CURL'
+#!/bin/bash
+url="${*: -1}"
+if [[ " $* " == *" -w "* ]]; then
+  [[ "$FAKE_STATUS" == 000 ]] && exit 6
+  printf '%s' "$FAKE_STATUS"
+  exit 0
+fi
+case "$url" in
+  https://github.com/JK-SW/Distanto/releases/latest/download/distanto-appcast.xml) build=81 ;;
+  https://github.com/JK-SW/Distanto/releases/latest/download/appcast.xml) build=78 ;;
+  *) exit 22 ;;
+esac
+printf '<rss><channel><item><sparkle:version>%s</sparkle:version></item></channel></rss>\n' "$build"
+CURL
+  chmod +x "$TMP/bin-curl/curl"
+  FAKE_BIN="$TMP/bin-curl" FAKE_STATUS=200 \
+    expect "renamed feed published" 1 'build 80 is not higher than build 81' "" "$TMP/test.key"
+  FAKE_BIN="$TMP/bin-curl" FAKE_STATUS=404 \
+    expect "only the former feed published" 0 '<sparkle:version>80</sparkle:version>' "" "$TMP/test.key"
+  FAKE_BIN="$TMP/bin-curl" FAKE_STATUS=500 \
+    expect "feed check fails" 1 'cannot check the published feed' "" "$TMP/test.key"
+  FAKE_BIN="$TMP/bin-curl" FAKE_STATUS=000 \
+    expect "feed check without network" 1 '(HTTP 000)' "" "$TMP/test.key"
 fi
 
 ((FAILED == 0)) || die "release script tests failed"

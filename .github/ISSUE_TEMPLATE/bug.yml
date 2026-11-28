@@ -6,10 +6,10 @@ body:
     attributes:
       value: |
         **Bezpečnostní problém nehlaste tady**, ale neveřejně (SECURITY.md). Podporovaná je jen poslední verze:
-        nejdřív aktualizujte (**CardGate → Zkontrolovat aktualizace…**) a ověřte, že problém trvá. Nikdy nepřikládejte PIN
+        nejdřív aktualizujte (**Distanto → Zkontrolovat aktualizace…**) a ověřte, že problém trvá. Nikdy nepřikládejte PIN
         ani certifikát; skutečné adresy brány a počítače v popisu a na snímcích nahraďte např. `gateway.example.com`.
         **Do not report security problems here** (see SECURITY.md). Only the latest version is supported: update first
-        (**CardGate → Check for Updates…**). Never include a PIN or a certificate; replace real addresses in the description
+        (**Distanto → Check for Updates…**). Never include a PIN or a certificate; replace real addresses in the description
         and screenshots, e.g. with `gateway.example.com`.
   - type: textarea
     id: what

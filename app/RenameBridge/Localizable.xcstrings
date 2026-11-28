@@ -1,0 +1,70 @@
+{
+  "sourceLanguage": "en",
+  "strings": {
+    "CardGate is now called Distanto. Download Distanto from the project page and move it to the Applications folder; your connections are taken over at its first start.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "CardGate se teď jmenuje Distanto. Stáhněte Distanto ze stránky projektu a přesuňte ho do složky Aplikace; vaše připojení se převezmou při jeho prvním spuštění."
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "CardGate sa teraz volá Distanto. Stiahnite Distanto zo stránky projektu a presuňte ho do priečinka Aplikácie; vaše pripojenia sa prevezmú pri jeho prvom spustení."
+          }
+        }
+      }
+    },
+    "Distanto could not be installed": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Distanto se nepodařilo nainstalovat"
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Distanto sa nepodarilo nainštalovať"
+          }
+        }
+      }
+    },
+    "Open Download Page": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Otevřít stránku ke stažení"
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Otvoriť stránku na stiahnutie"
+          }
+        }
+      }
+    },
+    "Quit": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ukončit"
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ukončiť"
+          }
+        }
+      }
+    }
+  },
+  "version": "1.0"
+}

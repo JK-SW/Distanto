@@ -1,9 +1,9 @@
 included:
   - app
 excluded:
-  - app/CardGateKit/.build
+  - app/DistantoKit/.build
   - app/build
-  - app/CardGate.xcodeproj
+  - app/Distanto.xcodeproj
 disabled_rules:
   - trailing_comma   # swift-format decides trailing commas
   - todo             # TODOs are tracked in code on purpose

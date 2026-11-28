@@ -1,6 +1,6 @@
 # Xcode project definition (XcodeGen). Generate with scripts/generate-project.sh;
 # the .xcodeproj itself is not versioned. Version numbers come from the VERSION file.
-name: CardGate
+name: Distanto
 options:
   bundleIdPrefix: io.github.jk-sw
   deploymentTarget:
@@ -8,8 +8,8 @@ options:
   developmentLanguage: en
   createIntermediateGroups: true
 packages:
-  CardGateKit:
-    path: CardGateKit
+  DistantoKit:
+    path: DistantoKit
 settings:
   base:
     SWIFT_VERSION: "6.0"
@@ -17,10 +17,10 @@ settings:
     SWIFT_TREAT_WARNINGS_AS_ERRORS: YES
     GCC_TREAT_WARNINGS_AS_ERRORS: YES
     SWIFT_UPCOMING_FEATURE_EXISTENTIAL_ANY: YES
-    MARKETING_VERSION: ${CARDGATE_VERSION}
-    CURRENT_PROJECT_VERSION: ${CARDGATE_BUILD}
+    MARKETING_VERSION: ${DISTANTO_VERSION}
+    CURRENT_PROJECT_VERSION: ${DISTANTO_BUILD}
     # The helper the app embeds (scripts/assemble-helper.sh; scripts/generate-project.sh sets it).
-    CARDGATE_HELPER_DIR: ${CARDGATE_HELPER_DIR}
+    DISTANTO_HELPER_DIR: ${DISTANTO_HELPER_DIR}
     ARCHS: arm64
     ONLY_ACTIVE_ARCH: NO
     # No Apple Developer certificate: ad-hoc signature ("Sign to Run Locally").
@@ -32,39 +32,39 @@ settings:
     SWIFT_EMIT_LOC_STRINGS: YES
     DEAD_CODE_STRIPPING: YES
 targets:
-  CardGate:
+  Distanto:
     type: application
     platform: macOS
     sources:
-      - path: CardGate
+      - path: Distanto
     dependencies:
-      - package: CardGateKit
+      - package: DistantoKit
       # Update framework, prebuilt and checksum pinned in scripts/deps.lock (scripts/build-deps.sh sparkle).
       - framework: ../build/prefix/sparkle/Sparkle.framework
         embed: true
         codeSign: true
-    # The only source of the app's Info.plist: XcodeGen writes CardGate/Info.plist (not versioned).
+    # The only source of the app's Info.plist: XcodeGen writes Distanto/Info.plist (not versioned).
     info:
-      path: CardGate/Info.plist
+      path: Distanto/Info.plist
       properties:
-        CFBundleDisplayName: CardGate
+        CFBundleDisplayName: Distanto
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         CFBundleDevelopmentRegion: en
         CFBundleLocalizations: [en, cs, sk]
         LSApplicationCategoryType: public.app-category.productivity
         LSMinimumSystemVersion: $(MACOSX_DEPLOYMENT_TARGET)
-        NSHumanReadableCopyright: "© 2026 Ing. Jiří Kubínek. Licensed under the Apache License 2.0."
+        NSHumanReadableCopyright: "© 2026 Ing. Jiří Kubínek. Licensed under the PolyForm Shield License 1.0.0."
         # Updates (Sparkle): feed published with each GitHub Release, archives signed with EdDSA.
-        SUFeedURL: https://github.com/JK-SW/cardgate/releases/latest/download/appcast.xml
-        SUPublicEDKey: ${CARDGATE_SPARKLE_PUBLIC_KEY}
+        SUFeedURL: https://github.com/JK-SW/Distanto/releases/latest/download/distanto-appcast.xml
+        SUPublicEDKey: ${DISTANTO_SPARKLE_PUBLIC_KEY}
         SUScheduledCheckInterval: 86400
         SUAllowsAutomaticUpdates: false
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: io.github.jk-sw.cardgate
-        PRODUCT_NAME: CardGate
-        CODE_SIGN_ENTITLEMENTS: CardGate/CardGate.entitlements
+        PRODUCT_BUNDLE_IDENTIFIER: io.github.jk-sw.distanto
+        PRODUCT_NAME: Distanto
+        CODE_SIGN_ENTITLEMENTS: Distanto/Distanto.entitlements
         GENERATE_INFOPLIST_FILE: NO
         ENABLE_APP_SANDBOX: NO
         ENABLE_USER_SCRIPT_SANDBOXING: NO
@@ -75,35 +75,86 @@ targets:
         # Runs when scripts/assemble-helper.sh rebuilt the helper (it recreates it) or the script
         # changed. The declared output makes Xcode sign the app again after the helper changed in it.
         inputFiles:
-          - $(CARDGATE_HELPER_DIR)/Helpers/CardGateSession.app/Contents/MacOS/sdl-freerdp
-          - $(CARDGATE_HELPER_DIR)/ThirdPartyNotices.txt
+          - $(DISTANTO_HELPER_DIR)/Helpers/DistantoSession.app/Contents/MacOS/sdl-freerdp
+          - $(DISTANTO_HELPER_DIR)/ThirdPartyNotices.txt
           - $(SRCROOT)/../scripts/embed-helper.sh
           - $(SRCROOT)/../scripts/common.sh
         outputFiles:
-          - $(TARGET_BUILD_DIR)/$(CONTENTS_FOLDER_PATH)/Helpers/CardGateSession.app/Contents/MacOS/sdl-freerdp
-  CardGateUITests:
+          - $(TARGET_BUILD_DIR)/$(CONTENTS_FOLDER_PATH)/Helpers/DistantoSession.app/Contents/MacOS/sdl-freerdp
+  # Transitional update for installations under the former name (RenameMigration): the former
+  # bundle identifier, so Sparkle installs it over the former app; carries Distanto.app.
+  RenameBridge:
+    type: application
+    platform: macOS
+    sources:
+      - path: RenameBridge
+      - path: DistantoKit/Sources/DistantoKit/RenameBridgePlan.swift
+      - path: Distanto/Resources/Assets.xcassets
+    dependencies:
+      - target: Distanto
+        embed: false
+        link: false
+    info:
+      path: RenameBridge/Info.plist
+      properties:
+        CFBundleDisplayName: CardGate
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        CFBundleDevelopmentRegion: en
+        CFBundleLocalizations: [en, cs, sk]
+        LSMinimumSystemVersion: $(MACOSX_DEPLOYMENT_TARGET)
+        LSUIElement: true
+        NSHumanReadableCopyright: "© 2026 Ing. Jiří Kubínek"
+        # Not used by the bridge itself; make-appcast.sh checks the signature with it.
+        SUPublicEDKey: ${DISTANTO_SPARKLE_PUBLIC_KEY}
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: io.github.jk-sw.cardgate
+        PRODUCT_NAME: CardGate
+        GENERATE_INFOPLIST_FILE: NO
+        ENABLE_APP_SANDBOX: NO
+        ENABLE_USER_SCRIPT_SANDBOXING: NO
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+    postBuildScripts:
+      - name: Carry Distanto
+        script: |
+          set -euo pipefail
+          resources="${TARGET_BUILD_DIR}/${UNLOCALIZED_RESOURCES_FOLDER_PATH}"
+          rm -rf "$resources/Distanto.app"
+          ditto "${BUILT_PRODUCTS_DIR}/Distanto.app" "$resources/Distanto.app"
+        inputFiles:
+          - $(BUILT_PRODUCTS_DIR)/Distanto.app/Contents/MacOS/Distanto
+        outputFiles:
+          - $(TARGET_BUILD_DIR)/$(UNLOCALIZED_RESOURCES_FOLDER_PATH)/Distanto.app/Contents/MacOS/Distanto
+  DistantoUITests:
     type: bundle.ui-testing
     platform: macOS
     sources:
-      - path: CardGateUITests
+      - path: DistantoUITests
     dependencies:
-      - target: CardGate
+      - target: Distanto
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: io.github.jk-sw.cardgate.uitests
+        PRODUCT_BUNDLE_IDENTIFIER: io.github.jk-sw.distanto.uitests
         GENERATE_INFOPLIST_FILE: YES
-        TEST_TARGET_NAME: CardGate
+        TEST_TARGET_NAME: Distanto
 schemes:
-  CardGate:
+  Distanto:
     build:
       targets:
-        CardGate: all
-        CardGateUITests: [test]
+        Distanto: all
+        DistantoUITests: [test]
     run:
       config: Debug
     test:
       config: Debug
       targets:
-        - CardGateUITests
+        - DistantoUITests
+    archive:
+      config: Release
+  RenameBridge:
+    build:
+      targets:
+        RenameBridge: all
     archive:
       config: Release

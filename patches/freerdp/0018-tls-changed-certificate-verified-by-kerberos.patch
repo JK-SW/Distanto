@@ -172,7 +172,7 @@
  	BOOL isGatewayTransport;
  	BOOL isClientMode;
 +	/* A changed certificate of the computer accepted only until network level authentication
-+	 * with Kerberos verifies the computer (CardGate, freerdp_tls_*_pending_certificate). */
++	 * with Kerberos verifies the computer (Distanto, freerdp_tls_*_pending_certificate). */
 +	rdpCertificateData* pendingCertificate;
  };
  

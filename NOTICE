@@ -1,7 +1,16 @@
-CardGate
+Distanto
 Copyright 2026 Ing. Jiří Kubínek
 
-Licensed under the Apache License, Version 2.0 (see LICENSE).
+Distanto is licensed under the PolyForm Shield License 1.0.0 (see LICENSE): anyone may use,
+study and change it, but not to provide a product that competes with it. This covers the
+whole repository, including the changes to FreeRDP in patches/freerdp.
+
+Versions released under the name CardGate (up to and including 0.7.4) were licensed under the
+Apache License 2.0 and remain so.
+
+The patches in patches/freerdp change FreeRDP (https://www.freerdp.com), which is licensed under
+the Apache License, Version 2.0; FreeRDP itself keeps that license. Each patch names the files
+it changes.
 
 The application bundles third-party software (FreeRDP, OpenSSL, MIT Kerberos, SDL, SDL_ttf,
 FreeType, cJSON, Sparkle) under their own licenses; the full texts are shipped in the app
