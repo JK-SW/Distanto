@@ -8,7 +8,7 @@
 
 <p align="center">
   <a href="https://github.com/JK-SW/Distanto/releases/latest"><img alt="Release" src="https://img.shields.io/github/v/release/JK-SW/Distanto"></a>
-  <a href="https://github.com/JK-SW/Distanto/releases"><img alt="Downloads" src="https://img.shields.io/endpoint?url=https%3A%2F%2Fgist.githubusercontent.com%2FJK-SW%2Fb22909bf519d2842816131047d02276b%2Fraw%2Fcardgate-downloads.json"></a>
+  <a href="https://github.com/JK-SW/Distanto/releases"><img alt="Downloads" src="https://img.shields.io/endpoint?url=https%3A%2F%2Fgist.githubusercontent.com%2FJK-SW%2Fb22909bf519d2842816131047d02276b%2Fraw%2FDistanto-downloads.json"></a>
   <a href="LICENSE"><img alt="License" src="https://img.shields.io/badge/license-PolyForm%20Shield%201.0.0-blue"></a>
   <a href="docs/user-guide.en.md#requirements"><img alt="macOS 15+, Apple Silicon" src="https://img.shields.io/badge/macOS_15%2B-Apple_Silicon-lightgrey?logo=apple"></a>
   <a href="https://github.com/JK-SW/Distanto/actions/workflows/ci.yml"><img alt="Tests" src="https://img.shields.io/github/actions/workflow/status/JK-SW/Distanto/ci.yml?branch=main&label=tests"></a>
