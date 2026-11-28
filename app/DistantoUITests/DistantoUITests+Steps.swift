@@ -91,12 +91,21 @@ extension DistantoUITests {
     /// Picks a file in the open panel by typing its path (⌘⇧G).
     func importFile(_ app: XCUIApplication, _ url: URL) {
         app.typeKey("o", modifierFlags: .command)
-        let panel = app.sheets.firstMatch.exists ? app.sheets.firstMatch : app.dialogs.firstMatch
+        // The panel by its identifier: the editor that opens after it is a sheet too.
+        let panel = app.descendants(matching: .any).matching(identifier: "open-panel").firstMatch
         XCTAssertTrue(panel.waitForExistence(timeout: 5))
         app.typeKey("g", modifierFlags: [.command, .shift])
         app.typeText(url.path(percentEncoded: false))
         app.typeKey(.return, modifierFlags: [])
-        sleep(1)
-        app.typeKey(.return, modifierFlags: [])
+        // Open with the panel's button: a second Return can land in the file list and start
+        // renaming the selected file instead (seen on CI).
+        let open = panel.buttons["OKButton"].exists ? panel.buttons["OKButton"] : app.buttons["OKButton"]
+        XCTAssertTrue(open.waitForExistence(timeout: 5))
+        let deadline = Date.now.addingTimeInterval(10)
+        while panel.exists, Date.now < deadline {
+            if open.exists, open.isEnabled, open.isHittable { open.click() }
+            RunLoop.current.run(until: Date.now.addingTimeInterval(0.5))
+        }
+        XCTAssertFalse(panel.exists, "the open panel did not close")
     }
 }
