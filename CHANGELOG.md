@@ -5,6 +5,11 @@ verze se číslují podle [Semantic Versioning](https://semver.org/lang/cs/). Ak
 
 ## [Unreleased]
 
+## [0.7.5] - 2026-11-28
+
+CardGate se nově jmenuje Distanto a má novou licenci. Aktualizace sama nainstaluje Distanto a převezme
+všechna připojení a nastavení; jinak se nic nemění.
+
 ### Změněno
 - Aplikace se jmenuje **Distanto** (dříve CardGate) – název CardGate už používá jiný produkt. Jinak se nic
   nemění. Stávající instalace se aktualizují samy: aktualizace nainstaluje Distanto, při prvním spuštění
