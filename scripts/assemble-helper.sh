@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Assembles a self-contained FreeRDP helper from $BUILD/prefix into $BUILD/helper, using the
 # same layout as inside the app bundle (Contents/...):
-#   Helpers/CardGateSession.app  the RDP client (Contents/MacOS/sdl-freerdp) in an agent app
+#   Helpers/DistantoSession.app  the RDP client (Contents/MacOS/sdl-freerdp) in an agent app
 #   Frameworks/*.dylib           every non-system library it needs
 #   PlugIns/krb5/                Kerberos plugins: preauth/pkinit.so (the card), tls/k5tls.so (HTTPS to
 #                                the KDC proxy), for network level authentication (NLA)
@@ -67,8 +67,8 @@ cat >"$HELPER/$SESSION_APP/Contents/Info.plist" <<PLIST
 <plist version="1.0">
 <dict>
   <key>CFBundleExecutable</key><string>sdl-freerdp</string>
-  <key>CFBundleIdentifier</key><string>io.github.jk-sw.cardgate.session</string>
-  <key>CFBundleName</key><string>CardGate</string>
+  <key>CFBundleIdentifier</key><string>io.github.jk-sw.distanto.session</string>
+  <key>CFBundleName</key><string>Distanto</string>
   <key>CFBundlePackageType</key><string>APPL</string>
   <key>CFBundleShortVersionString</key><string>$VERSION</string>
   <key>CFBundleVersion</key><string>$VERSION</string>

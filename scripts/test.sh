@@ -8,20 +8,27 @@ log "SwiftLint"
 swiftlint lint --strict --quiet
 
 log "swift-format"
-swift format lint --strict -r app/CardGateKit/Sources app/CardGateKit/Tests app/CardGate app/CardGateUITests
+swift format lint --strict -r app/DistantoKit/Sources app/DistantoKit/Tests app/Distanto app/DistantoUITests app/RenameBridge
 
-log "Unit tests (CardGateKit)"
-# With the assembled helper the tests also check it accepts CardGate's arguments and still logs
+log "Unit tests (DistantoKit)"
+# With the assembled helper the tests also check it accepts Distanto's arguments and still logs
 # the texts the status display depends on.
-if [[ -x "$HELPER/$CLIENT" ]]; then export CARDGATE_HELPER="$HELPER"; fi
-swift test --package-path app/CardGateKit --quiet
+if [[ -x "$HELPER/$CLIENT" ]]; then export DISTANTO_HELPER="$HELPER"; fi
+swift test --package-path app/DistantoKit --quiet
 
 log "App build"
 "$ROOT/scripts/generate-project.sh"
-xcodebuild -project app/CardGate.xcodeproj -scheme CardGate -configuration Debug \
+xcodebuild -project app/Distanto.xcodeproj -scheme Distanto -configuration Debug \
   -destination "platform=macOS,arch=arm64" -derivedDataPath "$BUILD/DerivedData" -quiet build
 # The helper embedded by the build phase must be inside the app's signature (UI tests use this app).
-codesign --verify --deep --strict "$BUILD/DerivedData/Build/Products/Debug/CardGate.app"
+codesign --verify --deep --strict "$BUILD/DerivedData/Build/Products/Debug/Distanto.app"
+
+log "Transitional update build (RenameBridge)"
+xcodebuild -project app/Distanto.xcodeproj -scheme RenameBridge -configuration Debug \
+  -destination "platform=macOS,arch=arm64" -derivedDataPath "$BUILD/DerivedData" -quiet build
+bridge="$BUILD/DerivedData/Build/Products/Debug/CardGate.app"
+codesign --verify --deep --strict "$bridge"
+[[ -x "$bridge/Contents/Resources/Distanto.app/Contents/MacOS/Distanto" ]] || die "the bridge does not carry Distanto.app"
 
 "$ROOT/scripts/test-release-scripts.sh"
 "$ROOT/scripts/check-localization.sh"

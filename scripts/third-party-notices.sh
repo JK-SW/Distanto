@@ -13,9 +13,9 @@ section() { # name title url license-file...
 }
 
 cat <<'HEAD'
-CardGate includes the following third-party software. Each component is distributed under
-its own license, reproduced below. CardGate applies its own patches to FreeRDP; they are
-published in the CardGate source repository. Of MIT Kerberos only the client libraries and
+Distanto includes the following third-party software. Each component is distributed under
+its own license, reproduced below. Distanto applies its own patches to FreeRDP; they are
+published in the Distanto source repository. Of MIT Kerberos only the client libraries and
 plugins are included.
 
 HEAD

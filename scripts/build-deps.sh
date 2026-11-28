@@ -36,7 +36,7 @@ build_openssl() {
 # its own configuration and plugin directory (KRB5_CONFIG, FreeRDPCommand). The files are installed
 # into a staging directory and moved to $PREFIX, install names rewritten to @rpath.
 build_krb5() {
-  local KRB5_COMPILED_PREFIX=/var/empty/cardgate-krb5
+  local KRB5_COMPILED_PREFIX=/var/empty/distanto-krb5
   local parts=(util include lib/crypto lib/krb5 plugins/preauth/pkinit plugins/tls/k5tls build-tools)
   local s part stage="$OBJ/krb5-stage" f ref; s="$(unpack krb5)"
   log "Building MIT Kerberos (client)"
@@ -121,18 +121,18 @@ build_freerdp() {
   analyze_patched_sources "$s"
 }
 
-# Analyzer findings in FreeRDP's own code of a file CardGate patches (message as printed, without
+# Analyzer findings in FreeRDP's own code of a file Distanto patches (message as printed, without
 # position), one line each: each is ignored once; any other finding, or the same one again, fails.
 known_upstream_findings() {
   case "$1" in
-    # user-to-user ticket encoding (KRB_TGT_REP), which CardGate does not use; patch 0015 is elsewhere
+    # user-to-user ticket encoding (KRB_TGT_REP), which Distanto does not use; patch 0015 is elsewhere
     winpr/libwinpr/sspi/Kerberos/kerberos.c)
       echo "Access to field 'cbBuffer' results in a dereference of a null pointer (loaded from variable 'buf') [core.NullDereference]" ;;
     *) ;;
   esac
 }
 
-# Static analysis of the C sources CardGate adds to FreeRDP (fails the build on any finding).
+# Static analysis of the C sources Distanto adds to FreeRDP (fails the build on any finding).
 # libfreerdp/utils/smartcard_call.c (patch 0006) is left out: the analyzer reports two false memory
 # leaks in FreeRDP's own code there (HashTable_Insert takes ownership).
 analyze_patched_sources() {

@@ -7,10 +7,10 @@ import AppKit
 let arguments = CommandLine.arguments
 guard arguments.count == 3 else { fatalError("usage: screenshot-server.swift <output directory> <app bundle>") }
 let output = URL(filePath: arguments[1], directoryHint: .isDirectory)
-let executable = URL(filePath: arguments[2]).appending(path: "Contents/MacOS/CardGate").path
+let executable = URL(filePath: arguments[2]).appending(path: "Contents/MacOS/Distanto").path
 
-let request = Notification.Name("io.github.jk-sw.cardgate.screenshots.request")
-let done = Notification.Name("io.github.jk-sw.cardgate.screenshots.done")
+let request = Notification.Name("io.github.jk-sw.distanto.screenshots.request")
+let done = Notification.Name("io.github.jk-sw.distanto.screenshots.done")
 
 /// The frontmost on-screen window of the process (the list is ordered front to back).
 func frontWindow(pid: pid_t) -> Int? {

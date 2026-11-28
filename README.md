@@ -1,26 +1,26 @@
 <p align="center">
   <img width="160" src="docs/images/logo.svg" alt="">
 </p>
-<h1 align="center">CardGate</h1>
+<h1 align="center">Distanto</h1>
 <p align="center">
   Vzdálená plocha Windows přes RD Gateway s přihlášením čipovou kartou – pro Mac.
 </p>
 
 <p align="center">
-  <a href="https://github.com/JK-SW/cardgate/releases/latest"><img alt="Verze" src="https://img.shields.io/github/v/release/JK-SW/cardgate?label=verze"></a>
-  <a href="https://github.com/JK-SW/cardgate/releases"><img alt="Stažení" src="https://img.shields.io/endpoint?url=https%3A%2F%2Fgist.githubusercontent.com%2FJK-SW%2Fb22909bf519d2842816131047d02276b%2Fraw%2Fcardgate-downloads.json&label=sta%C5%BEen%C3%AD"></a>
-  <a href="LICENSE"><img alt="Licence" src="https://img.shields.io/github/license/JK-SW/cardgate?label=licence"></a>
+  <a href="https://github.com/JK-SW/Distanto/releases/latest"><img alt="Verze" src="https://img.shields.io/github/v/release/JK-SW/Distanto?label=verze"></a>
+  <a href="https://github.com/JK-SW/Distanto/releases"><img alt="Stažení" src="https://img.shields.io/endpoint?url=https%3A%2F%2Fgist.githubusercontent.com%2FJK-SW%2Fb22909bf519d2842816131047d02276b%2Fraw%2Fcardgate-downloads.json&label=sta%C5%BEen%C3%AD"></a>
+  <a href="LICENSE"><img alt="Licence" src="https://img.shields.io/badge/licence-PolyForm%20Shield%201.0.0-blue"></a>
   <a href="docs/navod.cs.md#co-budete-potřebovat"><img alt="macOS 15+, Apple Silicon" src="https://img.shields.io/badge/macOS_15%2B-Apple_Silicon-lightgrey?logo=apple"></a>
-  <a href="https://github.com/JK-SW/cardgate/actions/workflows/ci.yml"><img alt="Testy" src="https://img.shields.io/github/actions/workflow/status/JK-SW/cardgate/ci.yml?branch=main&label=testy"></a>
+  <a href="https://github.com/JK-SW/Distanto/actions/workflows/ci.yml"><img alt="Testy" src="https://img.shields.io/github/actions/workflow/status/JK-SW/Distanto/ci.yml?branch=main&label=testy"></a>
   <a href="https://ko-fi.com/jirikubinek"><img alt="Ko-fi" src="https://img.shields.io/badge/Ko--fi-podpo%C5%99it-ff5e5b?logo=kofi&logoColor=white"></a>
 </p>
 
 <p align="center">
-  <a href="https://github.com/JK-SW/cardgate/releases/latest">Stáhnout</a>
+  <a href="https://github.com/JK-SW/Distanto/releases/latest">Stáhnout</a>
   ·
   <a href="docs/navod.cs.md">Návod</a>
   ·
-  <a href="https://github.com/JK-SW/cardgate/issues/new/choose">Nahlásit chybu</a>
+  <a href="https://github.com/JK-SW/Distanto/issues/new/choose">Nahlásit chybu</a>
   ·
   <a href="CHANGELOG.md">Změny</a>
   ·
@@ -29,7 +29,7 @@
 
 Aplikace pro Mac (Apple Silicon), která připojí ke vzdálené ploše Windows přes **Vzdálenou bránu
 (RD Gateway) s přihlášením čipovou kartou**. Klasičtí klienti pro Mac (Windows App a další) tento
-způsob přihlášení k bráně neumí. CardGate ano, včetně přihlášení kartou do samotného Windows.
+způsob přihlášení k bráně neumí. Distanto ano, včetně přihlášení kartou do samotného Windows.
 
 - Velké tlačítko **Připojit**, nastavení připojení a import souborů `.rdp` od IT oddělení.
 - Vlastní okno pro zadání PINu s ochranou proti nechtěnému chybnému PINu; PIN se nikde neukládá.
@@ -44,15 +44,15 @@ způsob přihlášení k bráně neumí. CardGate ano, včetně přihlášení k
 - Čeština, slovenština a angličtina.
 
 <p align="center">
-  <img width="720" src="docs/images/cs/main-window.png" alt="Hlavní okno CardGate">
+  <img width="720" src="docs/images/cs/main-window.png" alt="Hlavní okno Distanto">
 </p>
 
 ## Stažení a instalace
 
 1. Nainstalujte software ke své čipové kartě s modulem PKCS#11 (např. **ProID+** od Monet+).
-2. Stáhněte `CardGate-….zip` z [posledního vydání](https://github.com/JK-SW/cardgate/releases/latest)
+2. Stáhněte `Distanto-….zip` z [posledního vydání](https://github.com/JK-SW/Distanto/releases/latest)
    a poklepáním ho rozbalte.
-3. Přetáhněte **CardGate** do složky **Aplikace**.
+3. Přetáhněte **Distanto** do složky **Aplikace**.
 4. Při prvním spuštění macOS aplikaci zablokuje, protože není notarizovaná Applem. Otevřete
    **Nastavení systému → Soukromí a zabezpečení** a klikněte na **Přesto otevřít**.
    (Proč a jak to změnit: [Podpora](#podpora).)
@@ -65,7 +65,7 @@ s modulem PKCS#11.
 
 ## Podpora
 
-CardGate je zdarma a takový zůstane. Pokud vám pomáhá, můžete autora podpořit na
+Distanto je zdarma a takový zůstane. Pokud vám pomáhá, můžete autora podpořit na
 [Ko-fi](https://ko-fi.com/jirikubinek).
 
 Příspěvky půjdou nejdřív na **podpis aplikace od Applu** (Apple Developer Program, 99 USD ročně).
@@ -76,18 +76,23 @@ bude jednodušší pro všechny.
 
 | Co se stalo | Kam to nahlásit |
 |---|---|
-| Něco nefunguje, chybná hláška, nápad na vylepšení | **Veřejně** v [Issues](https://github.com/JK-SW/cardgate/issues/new/choose) – vyberte *Chyba* nebo *Námět*. |
-| Bezpečnostní problém: může někdo získat PIN, zneužít kartu, podvrhnout bránu nebo aktualizaci, obejít ochranu aplikace | **Neveřejně** přes [Report a vulnerability](https://github.com/JK-SW/cardgate/security/advisories/new) (vidí to jen autor). Ne do Issues. Podrobnosti v [SECURITY.md](SECURITY.md). |
+| Něco nefunguje, chybná hláška, nápad na vylepšení | **Veřejně** v [Issues](https://github.com/JK-SW/Distanto/issues/new/choose) – vyberte *Chyba* nebo *Námět*. |
+| Bezpečnostní problém: může někdo získat PIN, zneužít kartu, podvrhnout bránu nebo aktualizaci, obejít ochranu aplikace | **Neveřejně** přes [Report a vulnerability](https://github.com/JK-SW/Distanto/security/advisories/new) (vidí to jen autor). Ne do Issues. Podrobnosti v [SECURITY.md](SECURITY.md). |
 
 Pokud si nejste jistí, hlaste neveřejně. Podporovaná je jen poslední verze – nejdřív aktualizujte
-(**CardGate → Zkontrolovat aktualizace…**). K chybě přiložte archiv z **Okno → Log připojení → Uložit log…** –
-obsahuje verzi CardGate a macOS, software karty i log a jména počítače a brány, název připojení a účet Windows
+(**Distanto → Zkontrolovat aktualizace…**). K chybě přiložte archiv z **Okno → Log připojení → Uložit log…** –
+obsahuje verzi Distanto a macOS, software karty i log a jména počítače a brány, název připojení a účet Windows
 jsou v něm nahrazená `***`, takže ho stačí přiložit bez úprav. Nikdy nepřikládejte PIN ani certifikát; skutečné
 adresy brány a počítače v popisu a na snímcích nahraďte např. `gateway.example.com`.
 
 ## Licence
 
-Apache License 2.0, viz [LICENSE](LICENSE). Aplikace obsahuje upravený klient
+[PolyForm Shield 1.0.0](LICENSE): Distanto smí kdokoli zdarma používat (i firmy a úřady), zkoumat a upravovat,
+nesmí ho ale nabízet ani prodávat jako vlastní či konkurenční produkt. Platí pro celý repozitář včetně úprav FreeRDP
+v `patches/freerdp`. Verze vydané pod názvem CardGate (do 0.7.4) zůstávají pod Apache License 2.0. Příspěvky
+(pull requesty) se přijímají po odsouhlasení [CLA](CLA.md).
+
+Aplikace obsahuje upravený klient
 [FreeRDP](https://github.com/FreeRDP/FreeRDP) a další komponenty s vlastními licencemi
 (FreeRDP a OpenSSL – Apache 2.0, SDL a SDL_ttf – zlib, FreeType – FreeType License, cJSON a Sparkle
 – MIT, MIT Kerberos – licence MIT a další podobné, viz jeho NOTICE); jejich texty jsou v aplikaci
@@ -95,7 +100,7 @@ v okně **O aplikaci**.
 
 ## Vývoj s pomocí AI
 
-Při vývoji CardGate byla použita umělá inteligence (Claude od Anthropicu): pomáhala s návrhem,
+Při vývoji Distanto byla použita umělá inteligence (Claude od Anthropicu): pomáhala s návrhem,
 kódem, testy a dokumentací. Autor vývoj řídil, o změnách rozhodoval a aplikaci testoval se
 skutečnou kartou.
 

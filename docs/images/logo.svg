@@ -1,5 +1,5 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 132 104" width="264" height="208" role="img" aria-label="CardGate">
-  <!-- The app's picture (AppIllustration in app/CardGate/Views/StatusViews.swift), for the README. -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 132 104" width="264" height="208" role="img" aria-label="Distanto">
+  <!-- The app's picture (AppIllustration in app/Distanto/Views/StatusViews.swift), for the README. -->
   <style>
     .stand { stroke: #1747B5; }
     .card { fill: #FFFFFF; stroke: #D6DBE6; }

@@ -6,7 +6,7 @@
 source "$(dirname "$0")/common.sh"
 cd "$ROOT"
 "$ROOT/scripts/generate-project.sh" >/dev/null
-DEBUG_APP="$BUILD/DerivedData/Build/Products/Debug/CardGate.app"
+DEBUG_APP="$BUILD/DerivedData/Build/Products/Debug/Distanto.app"
 LANGUAGES=("$@"); [[ ${#LANGUAGES[@]} -gt 0 ]] || LANGUAGES=(cs sk en)
 
 # capture NAME PID DIR: the frontmost window of process PID, without its shadow
@@ -33,16 +33,16 @@ for lang in "${LANGUAGES[@]}"; do
   swift "$ROOT/scripts/screenshot-server.swift" "$work" "$DEBUG_APP" >"$work/server.log" 2>&1 &
   server_pid=$!
   until grep -q ready "$work/server.log" 2>/dev/null; do sleep 0.5; done
-  TEST_RUNNER_CARDGATE_SCREENSHOTS_LANGUAGE="$lang" \
-  TEST_RUNNER_CARDGATE_DEMO_CARD="$holder" TEST_RUNNER_CARDGATE_SCREENSHOTS_CONNECTION="$connection" \
-    xcodebuild -project app/CardGate.xcodeproj -scheme CardGate -configuration Debug \
+  TEST_RUNNER_DISTANTO_SCREENSHOTS_LANGUAGE="$lang" \
+  TEST_RUNNER_DISTANTO_DEMO_CARD="$holder" TEST_RUNNER_DISTANTO_SCREENSHOTS_CONNECTION="$connection" \
+    xcodebuild -project app/Distanto.xcodeproj -scheme Distanto -configuration Debug \
       -destination "platform=macOS,arch=arm64" -derivedDataPath "$BUILD/DerivedData" \
-      -resultBundlePath "$work/result.xcresult" -only-testing:CardGateUITests/ScreenshotTests -quiet test \
+      -resultBundlePath "$work/result.xcresult" -only-testing:DistantoUITests/ScreenshotTests -quiet test \
       >"$work/xcodebuild.log" 2>&1 || { kill "$server_pid"; tail -20 "$work/xcodebuild.log"; die "screenshot test failed ($lang)"; }
   kill "$server_pid" 2>/dev/null || true
 
   # The PIN dialog: started the way the RDP client starts it, without a module (no card access).
-  CARDGATE_APPEARANCE=light "$DEBUG_APP/Contents/MacOS/CardGate" --askpass \
+  DISTANTO_APPEARANCE=light "$DEBUG_APP/Contents/MacOS/Distanto" --askpass \
     "Credentials required for rdg.example.com" -AppleLanguages "($lang)" >/dev/null 2>&1 &
   pin_pid=$!
   sleep 3

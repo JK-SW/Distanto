@@ -1,8 +1,8 @@
-# CardGate – návod
+# Distanto – návod
 
-CardGate pripojí váš Mac k vzdialenej ploche pracovného počítača cez bránu (RD Gateway),
+Distanto pripojí váš Mac k vzdialenej ploche pracovného počítača cez bránu (RD Gateway),
 ktorá vyžaduje prihlásenie čipovou kartou alebo tokenom.
-Tento návod otvoríte aj z aplikácie: **Pomocník → Návod na CardGate**.
+Tento návod otvoríte aj z aplikácie: **Pomocník → Návod na Distanto**.
 
 ## Čo budete potrebovať
 
@@ -13,16 +13,16 @@ Tento návod otvoríte aj z aplikácie: **Pomocník → Návod na CardGate**.
 
 ## Inštalácia
 
-1. Stiahnite `CardGate-X.Y.Z.zip` zo stránky Releases a rozbaľte ho (dvojklik).
-2. Presuňte **CardGate** do priečinka **Aplikácie**.
+1. Stiahnite `Distanto-X.Y.Z.zip` zo stránky Releases a rozbaľte ho (dvojklik).
+2. Presuňte **Distanto** do priečinka **Aplikácie**.
 3. Pri prvom spustení macOS aplikáciu zablokuje, pretože nie je notarizovaná u Apple.
    Kliknite na **Hotovo**, otvorte **Nastavenia systému → Súkromie a bezpečnosť**, posuňte sa nadol
-   k hláseniu o aplikácii CardGate a kliknite na **Aj tak otvoriť**. Potvrďte heslom a znova **Otvoriť**.
+   k hláseniu o aplikácii Distanto a kliknite na **Aj tak otvoriť**. Potvrďte heslom a znova **Otvoriť**.
    Tento krok je potrebný len raz.
 
 ## Nastavenie pripojenia
 
-1. Spustite CardGate a kliknite na **Nastaviť pripojenie**
+1. Spustite Distanto a kliknite na **Nastaviť pripojenie**
    (alebo **Importovať súbor .rdp…**, ak vám ho IT oddelenie poslalo). Pripájajte sa len k adresám
    od IT oddelenia: počas pripojenia môže vzdialený počítač používať vašu kartu.
 2. Vyplňte **Počítač** (napr. `pc01.example.com`) a **Bránu**.
@@ -36,7 +36,7 @@ Pripojení môžete mať aj viac: sú v zozname vľavo. Každé upravíte tlači
 pridáte tlačidlom **Nové pripojenie…** pod zoznamom.
 
 Menej používané voľby sú v časti **Pokročilé** (otvorí sa kliknutím; certifikát karty, zabezpečenie,
-prihlásenie do Windows a modul karty). **Zabezpečenie** nechajte na **Automaticky**: CardGate použije
+prihlásenie do Windows a modul karty). **Zabezpečenie** nechajte na **Automaticky**: Distanto použije
 najsilnejšie zabezpečenie, ktoré počítač prijme (NLA, TLS, alebo Zabezpečenie RDP), zapamätá si ho a
 približne po mesiaci skúsi, či počítač neprijme silnejšie. V zátvorke je vidieť, čo sa práve používa, napr.
 **Automaticky (NLA)**. NLA, TLS alebo Zabezpečenie RDP voľte len na pokyn IT oddelenia.
@@ -47,7 +47,7 @@ Windows na počítači prihlásenie kartou neprijme (napr. pred prihlasovacou ob
 opýta sa na heslo. Ak Windows ponúkne PIN karty, zvoľte **Možnosti prihlásenia** a heslo; nabudúce zvyčajne
 ponúkne rovno heslo. Karta zostane vo Windows k dispozícii (napr. na podpisy).
 
-<img src="images/sk/welcome.png" width="560" alt="Uvítacia obrazovka CardGate">
+<img src="images/sk/welcome.png" width="560" alt="Uvítacia obrazovka Distanto">
 <img src="images/sk/connection-settings.png" width="560" alt="Nastavenie pripojenia">
 
 ## Pripojenie
@@ -57,24 +57,24 @@ ponúkne rovno heslo. Karta zostane vo Windows k dispozícii (napr. na podpisy).
 3. Zadajte **PIN** ku karte. Pozor: po niekoľkých chybných pokusoch sa karta zablokuje.
    S NLA vás tento PIN prihlási aj do Windows. Bez NLA si Windows na prihlasovacej obrazovke vypýta PIN
    ešte raz (ak ponúkne heslo, zvoľte prihlásenie čipovou kartou).
-4. Otvorí sa okno so vzdialenou plochou a okno CardGate sa skryje. V Docku je stále len ikona
-   CardGate: kliknutím na ňu (alebo cez ⌘Tab) sa vrátite k vzdialenej ploche. Zelené tlačidlo
+4. Otvorí sa okno so vzdialenou plochou a okno Distanto sa skryje. V Docku je stále len ikona
+   Distanto: kliknutím na ňu (alebo cez ⌘Tab) sa vrátite k vzdialenej ploche. Zelené tlačidlo
    v záhlaví okna prepína celú obrazovku. Pravým tlačidlom na ikone v Docku zvolíte **Odpojiť**.
    Vpravo v záhlaví je mierka vzdialenej plochy (napr. 150 %): lupami ju zmenšíte alebo zväčšíte,
    kliknutím na číslo vyberiete zo zoznamu (aj mierku pri pripojení). Windows zmení veľkosť textu
    a aplikácií hneď, bez odpojenia; pri ďalšom pripojení platí opäť mierka z nastavenia pripojenia.
    Tlačidlo vedľa otvorí log pripojenia. Na celej obrazovke sa záhlavie ukáže po prejdení myšou k hornému okraju.
-5. Po odpojení alebo zatvorení vzdialenej plochy sa okno CardGate znova zobrazí.
+5. Po odpojení alebo zatvorení vzdialenej plochy sa okno Distanto znova zobrazí.
 
-V **CardGate → Nastavenia…** (⌘,) sú tri voľby, všetky predvolene zapnuté:
-- **Udržiavať pripojenie a po výpadku ho obnoviť** – pri krátkom výpadku siete sa CardGate pripojí
+V **Distanto → Nastavenia…** (⌘,) sú tri voľby, všetky predvolene zapnuté:
+- **Udržiavať pripojenie a po výpadku ho obnoviť** – pri krátkom výpadku siete sa Distanto pripojí
   znova sám, bez nového PINu. Plocha medzitým ukazuje posledný obraz a nereaguje; nad ňou je okienko
   „Pripojenie sa prerušilo. Obnovujem…“ s tlačidlom Odpojiť. Po 2,5–5 minútach to vzdá. Karta musí byť
-  v čítačke: bez nej sa obnova nepodarí (CardGate ukáže, že na karte nenašiel certifikát).
+  v čítačke: bez nej sa obnova nepodarí (Distanto ukáže, že na karte nenašiel certifikát).
 - **Počas pripojenia nenechať Mac uspať** – Mac sa pri nečinnosti neuspí a pripojenie vydrží; displej
   môže zhasnúť podľa nastavení macOS. Zatvorenie veka alebo ručné uspanie Mac uspí aj tak.
 - **Pýtať sa pred odpojením** – zatvorenie okna vzdialenej plochy (alebo ⌘Q v ňom) sa najprv opýta.
-  **Odpojiť** v CardGate alebo v Docku sa nepýta.
+  **Odpojiť** v Distanto alebo v Docku sa nepýta.
 
 <img src="images/sk/main-window.png" width="560" alt="Hlavné okno s pripravenou kartou">
 <img src="images/sk/pin.png" width="290" alt="Okno na zadanie PINu">
@@ -84,9 +84,9 @@ a písmenom (napr. **Enter** = celá obrazovka).
 
 ## Aktualizácie
 
-Pri druhom spustení sa CardGate opýta, či má nové verzie hľadať automaticky (raz denne).
-Voľbu zmeníte v **CardGate → Nastavenia…** (⌘,).
-Ručne: menu **CardGate → Skontrolovať aktualizácie…**. Nová verzia sa nainštaluje jedným kliknutím;
+Pri druhom spustení sa Distanto opýta, či má nové verzie hľadať automaticky (raz denne).
+Voľbu zmeníte v **Distanto → Nastavenia…** (⌘,).
+Ručne: menu **Distanto → Skontrolovať aktualizácie…**. Nová verzia sa nainštaluje jedným kliknutím;
 aplikácia prijme len aktualizáciu podpísanú kľúčom autora. Kontrola len stiahne zoznam verzií
 z GitHubu a nič o vás neodosiela.
 
@@ -109,13 +109,13 @@ z GitHubu a nič o vás neodosiela.
 - Spojenie medzi bránou a počítačom je pri NLA a TLS šifrované protokolom TLS. Zabezpečenie RDP používa
   staršiu šifru RC4; automatika ho použije len pri počítači, ktorý nič iné neprijme. S NLA navyše
   počítač overí vašu kartu ešte pred zobrazením prihlasovacej obrazovky.
-- Certifikát počítača si CardGate zapamätá pri prvom pripojení. Keď sa neskôr zmení, pripojenie
+- Certifikát počítača si Distanto zapamätá pri prvom pripojení. Keď sa neskôr zmení, pripojenie
   zastaví (**Certifikát počítača sa zmenil**). Tlačidlom **Dôverovať novému certifikátu** ho prijmite,
   len keď správca počítača potvrdí, že bol obnovený, a jeho odtlačok SHA-256 súhlasí s odtlačkom v hlásení.
-  S NLA prijme CardGate obnovený certifikát sám: počítač pri prihlásení kartou (Kerberos) preukáže, že je
-  to stále on, ešte predtým, ako mu CardGate pošle vaše prihlasovacie údaje.
+  S NLA prijme Distanto obnovený certifikát sám: počítač pri prihlásení kartou (Kerberos) preukáže, že je
+  to stále on, ešte predtým, ako mu Distanto pošle vaše prihlasovacie údaje.
 - Automatické zabezpečenie nikdy potichu neprejde na slabšie. Keď počítač predtým prijímal TLS alebo NLA
-  a teraz ponúka len slabšie zabezpečenie, CardGate sa nepripojí, kým nekliknete na **Pripojiť sa
+  a teraz ponúka len slabšie zabezpečenie, Distanto sa nepripojí, kým nekliknete na **Pripojiť sa
   slabším zabezpečením**; bez potvrdenia správcu to nerobte.
 
 ## Keď niečo nefunguje
@@ -128,7 +128,7 @@ z GitHubu a nič o vás neodosiela.
 | Karta prihlásenie odmietla | PIN mohol byť chybný, alebo zlyhala karta či čítačka. Vytiahnite kartu, vložte ju znova a pripojte sa. Opakované chybné PINy kartu zablokujú. |
 | Typ kľúča na karte nie je podporovaný | K bráne sa dá prihlásiť len kartou s kľúčom RSA. Kontaktujte IT oddelenie. |
 | Bránu nie je možné kontaktovať | Skontrolujte pripojenie k internetu a adresu brány. |
-| Pripojenie nemá zadanú bránu | CardGate sa pripája len cez bránu. Kliknite na **Upraviť pripojenie** a doplňte adresu brány. |
+| Pripojenie nemá zadanú bránu | Distanto sa pripája len cez bránu. Kliknite na **Upraviť pripojenie** a doplňte adresu brány. |
 | Spojenie bolo prerušené | Sieť vypadla a obnovenie sa nepodarilo (alebo je v Nastaveniach vypnuté). Skontrolujte pripojenie k internetu a pripojte sa znova. |
 | Modul čipovej karty nie je od overeného vydavateľa | Modul ku karte nepochádza od overeného výrobcu. Použite ho (**Použiť tento modul…**), len ak viete, odkiaľ je (napr. od IT oddelenia). |
 | Modul čipovej karty nastavený pre toto pripojenie sa nenašiel | Opravte cestu v **Upraviť pripojenie** (časť Pokročilé), alebo ju nechajte prázdnu. |
@@ -144,7 +144,7 @@ z GitHubu a nič o vás neodosiela.
 | Počítač nemá licenciu pre vzdialenú plochu | Kontaktujte IT oddelenie. |
 | Program vzdialenej plochy neočakávane skončil | Pripojte sa znova. Ak sa to opakuje, nahláste chybu v Issues a priložte archív z **Uložiť log…** (pozri nižšie). |
 | Windows pri prihlásení kartou ukáže chybu (napr. „Hash generation … is not enabled on the server“) | Windows na tomto počítači prihlásenie kartou neprijíma. V nastaveniach pripojenia zvoľte **Prihlásenie do Windows: Menom a heslom**. |
-| Prihlásenie k počítaču kartou sa nepodarilo | Pripojte sa znova, CardGate sa potom pripojí bez NLA. Ak počítač NLA vyžaduje, kontaktujte IT oddelenie (brána potrebuje KDC proxy). |
+| Prihlásenie k počítaču kartou sa nepodarilo | Pripojte sa znova, Distanto sa potom pripojí bez NLA. Ak počítač NLA vyžaduje, kontaktujte IT oddelenie (brána potrebuje KDC proxy). |
 | Pri tomto pripojení nemožno použiť NLA | Zadajte celé meno počítača s doménou (napr. `pc01.example.com`) a skontrolujte pripojenie k internetu, prípadne k sieti organizácie (kvôli stiahnutiu certifikačnej autority karty). |
 
 Podrobnosti nájdete v menu **Okno → Log pripojenia**. V predvolenom zobrazení **Dôležité** ukazuje
@@ -156,11 +156,11 @@ správy (`important.txt`), celý log so všetkými podrobnosťami (`connection.l
 údaje (`diagnostics.txt`: verzia aplikácie a macOS, model Macu, displeje, softvér a typ karty, nastavenia
 pripojenia bez adries) – aby ste ho mohli poslať IT oddeleniu. Mená počítača a brány, názov pripojenia
 a účet Windows sú v archíve nahradené `***`, takže ho môžete poslať bez úprav. Log nikdy neobsahuje PIN.
-Logy posledných piatich pripojení sú aj v priečinku `~/Library/Logs/CardGate`.
+Logy posledných piatich pripojení sú aj v priečinku `~/Library/Logs/Distanto`.
 
-Chybu aplikácie alebo námet nahláste v [Issues](https://github.com/JK-SW/cardgate/issues) a priložte archív
+Chybu aplikácie alebo námet nahláste v [Issues](https://github.com/JK-SW/Distanto/issues) a priložte archív
 z **Uložiť log…** (skopírovaný log mená počítača a brány obsahuje). Bezpečnostný problém hláste neverejne
-([Report a vulnerability](https://github.com/JK-SW/cardgate/security/advisories/new)).
+([Report a vulnerability](https://github.com/JK-SW/Distanto/security/advisories/new)).
 
 ## Pre správcov IT
 
@@ -168,22 +168,22 @@ Po dlhšom používaní (20 úspešných pripojení, najskôr po týždni) aplik
 podporu autora; po zatvorení sa už nikdy neukáže. Ponuku možno plošne vypnúť:
 
 ```sh
-defaults write io.github.jk-sw.cardgate DonationPromptDisabled -bool true
+defaults write io.github.jk-sw.distanto DonationPromptDisabled -bool true
 ```
 
-(alebo konfiguračným profilom pre doménu `io.github.jk-sw.cardgate`).
+(alebo konfiguračným profilom pre doménu `io.github.jk-sw.distanto`).
 
-**Zabezpečenie pripojenia k počítaču.** CardGate podporuje NLA, TLS aj Zabezpečenie RDP; automatika použije
+**Zabezpečenie pripojenia k počítaču.** Distanto podporuje NLA, TLS aj Zabezpečenie RDP; automatika použije
 najsilnejšie, ktoré počítač prijme. Odporúčame NLA (jeden PIN, počítač overí kartu pred prihlásením).
 NLA s kartou potrebuje:
-- na bráne RD Gateway zverejnenú službu KDC proxy (`https://<brána>/KdcProxy`), cez ktorú CardGate
+- na bráne RD Gateway zverejnenú službu KDC proxy (`https://<brána>/KdcProxy`), cez ktorú Distanto
   overí kartu u radiča domény (Kerberos PKINIT),
 - meno počítača v DNS doméne Active Directory: realm je prípona mena veľkými písmenami
-  (`pc01.example.com` → `EXAMPLE.COM`); pri počítači v inej DNS zóne NLA zlyhá a CardGate sa pripojí bez neho,
+  (`pc01.example.com` → `EXAMPLE.COM`); pri počítači v inej DNS zóne NLA zlyhá a Distanto sa pripojí bez neho,
 - certifikáty radičov domény vydané pod rovnakou koreňovou certifikačnou autoritou ako certifikáty kariet
-  (CardGate ju stiahne podľa adries v certifikáte karty a uloží),
+  (Distanto ju stiahne podľa adries v certifikáte karty a uloží),
 - používateľa s oprávnením prihlásiť sa cez Vzdialenú pracovnú plochu,
-- čas na Macu zhodný s časom v doméne (Kerberos; inak CardGate ohlási rozdiel času a pripojí sa bez NLA).
+- čas na Macu zhodný s časom v doméne (Kerberos; inak Distanto ohlási rozdiel času a pripojí sa bez NLA).
 
 Na počítači sa zabezpečenie nastavuje politikami skupiny v **Konfigurácia počítača → Šablóny na správu →
 Súčasti systému Windows → Služby vzdialenej pracovnej plochy → Hostiteľ relácie vzdialenej pracovnej plochy →

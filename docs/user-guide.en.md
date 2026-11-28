@@ -1,8 +1,8 @@
-# CardGate – user guide
+# Distanto – user guide
 
-CardGate connects your Mac to the remote desktop of your work computer through a Remote Desktop
+Distanto connects your Mac to the remote desktop of your work computer through a Remote Desktop
 Gateway that requires smart card (or token) sign-in.
-You can also open this guide from the app: **Help → CardGate User Guide**.
+You can also open this guide from the app: **Help → Distanto User Guide**.
 
 ## Requirements
 
@@ -13,15 +13,15 @@ You can also open this guide from the app: **Help → CardGate User Guide**.
 
 ## Installation
 
-1. Download `CardGate-X.Y.Z.zip` from the Releases page and unzip it (double-click).
-2. Move **CardGate** to the **Applications** folder.
+1. Download `Distanto-X.Y.Z.zip` from the Releases page and unzip it (double-click).
+2. Move **Distanto** to the **Applications** folder.
 3. On first launch macOS blocks the app because it is not notarized by Apple. Click **Done**, open
-   **System Settings → Privacy & Security**, scroll down to the message about CardGate and click
+   **System Settings → Privacy & Security**, scroll down to the message about Distanto and click
    **Open Anyway**. Confirm with your password and click **Open**. This is needed only once.
 
 ## Setting up a connection
 
-1. Start CardGate and click **Set Up Connection** (or **Import .rdp File…**). Connect only to
+1. Start Distanto and click **Set Up Connection** (or **Import .rdp File…**). Connect only to
    addresses from your IT department: while connected, the remote computer can use your card.
 2. Enter the **Computer** (e.g. `pc01.example.com`) and the **Gateway**.
 3. Optionally choose the display mode (full screen by default, or a window), for full screen with several
@@ -35,7 +35,7 @@ You can have several connections: they are listed on the left. Edit one with the
 name; add another with **New Connection…** below the list.
 
 Settings you rarely change are under **Advanced** (click to open; card certificate, security, sign-in to
-Windows and card module). Leave **Security** at **Automatic**: CardGate uses the strongest security the
+Windows and card module). Leave **Security** at **Automatic**: Distanto uses the strongest security the
 computer accepts (NLA, TLS or RDP Security), remembers it and after about a month tries whether the computer
 accepts stronger security. The parentheses show what is used now, e.g. **Automatic (NLA)**. Choose NLA, TLS
 or RDP Security only if your IT department tells you to.
@@ -47,7 +47,7 @@ Windows shows its sign-in screen and asks for your password. If Windows offers t
 **Sign-in options** and the password; next time it usually offers the password right away. The card stays
 available in Windows (e.g. for signing).
 
-<img src="images/en/welcome.png" width="560" alt="CardGate welcome screen">
+<img src="images/en/welcome.png" width="560" alt="Distanto welcome screen">
 <img src="images/en/connection-settings.png" width="560" alt="Connection settings">
 
 ## Connecting
@@ -57,7 +57,7 @@ available in Windows (e.g. for signing).
 3. Enter the **PIN** of your card. Several wrong attempts lock the card.
    With NLA this PIN signs you in to Windows too. Without NLA, Windows asks for the PIN once more on its
    sign-in screen (if it offers a password, choose the smart card sign-in).
-4. The remote desktop opens and the CardGate window hides. The Dock still shows only CardGate:
+4. The remote desktop opens and the Distanto window hides. The Dock still shows only Distanto:
    click it (or use ⌘Tab) to return to the remote desktop. The green button in the window's title
    bar switches full screen. Right-click the Dock icon for **Disconnect**.
    On the right of the title bar is the scale of the remote desktop (e.g. 150%): the magnifiers make it
@@ -65,18 +65,18 @@ available in Windows (e.g. for signing).
    resizes text and apps at once, without disconnecting; the next connection uses the scale of the
    connection settings again. The button next to it opens the connection log. In full screen, move the
    pointer to the top edge to show the title bar.
-5. When you disconnect or close the remote desktop, the CardGate window comes back.
+5. When you disconnect or close the remote desktop, the Distanto window comes back.
 
-**CardGate → Settings…** (⌘,) has three options, all on by default:
+**Distanto → Settings…** (⌘,) has three options, all on by default:
 - **Keep the connection alive and restore it after an outage** – after a short network outage
-  CardGate connects again on its own, without a new PIN. Meanwhile the desktop shows its last picture
+  Distanto connects again on its own, without a new PIN. Meanwhile the desktop shows its last picture
   and does not respond; a small window over it says "The connection was interrupted. Reconnecting…"
   and has a Disconnect button. It gives up after 2.5–5 minutes. The card must be in the reader: without
-  it reconnecting fails (CardGate says no certificate was found on the card).
+  it reconnecting fails (Distanto says no certificate was found on the card).
 - **Keep the Mac awake while connected** – the Mac does not sleep when idle and the connection stays
   up; the display may turn off as set in macOS. Closing the lid or choosing Sleep still puts it to sleep.
 - **Ask before disconnecting** – closing the remote desktop window (or ⌘Q in it) asks first.
-  **Disconnect** in CardGate or in the Dock does not ask.
+  **Disconnect** in Distanto or in the Dock does not ask.
 
 <img src="images/en/main-window.png" width="560" alt="Main window with a ready card">
 <img src="images/en/pin.png" width="290" alt="PIN dialog">
@@ -85,9 +85,9 @@ Client hotkeys use **left Control + left Option + left Shift** plus a key (e.g. 
 
 ## Updates
 
-On its second launch CardGate asks whether to look for new versions automatically (once a day).
-Change it in **CardGate → Settings…** (⌘,).
-Manually: **CardGate → Check for Updates…**. A new version installs with one click; the app only
+On its second launch Distanto asks whether to look for new versions automatically (once a day).
+Change it in **Distanto → Settings…** (⌘,).
+Manually: **Distanto → Check for Updates…**. A new version installs with one click; the app only
 accepts updates signed with the author's key. A check only downloads the list of versions from
 GitHub and sends nothing about you.
 
@@ -111,14 +111,14 @@ GitHub and sends nothing about you.
 - With NLA and TLS the connection between the gateway and the computer is encrypted with TLS. RDP
   Security uses the older RC4 cipher; Automatic uses it only for a computer that accepts nothing else.
   With NLA the computer also verifies your card before it shows its sign-in screen.
-- CardGate remembers the computer's certificate on the first connection. If it changes later, the
+- Distanto remembers the computer's certificate on the first connection. If it changes later, the
   connection is stopped (**The computer's certificate changed**). Accept it with **Trust the New
   Certificate** only if the computer's administrator confirms it was renewed and its SHA-256
-  fingerprint matches the one in the message. With NLA, CardGate accepts a renewed certificate by
+  fingerprint matches the one in the message. With NLA, Distanto accepts a renewed certificate by
   itself: when you sign in with the card (Kerberos), the computer proves it is still the same one
-  before CardGate sends it your sign-in credentials.
+  before Distanto sends it your sign-in credentials.
 - Automatic security never silently switches to weaker security. If the computer used to accept TLS or
-  NLA and now offers only weaker security, CardGate does not connect until you click **Connect with
+  NLA and now offers only weaker security, Distanto does not connect until you click **Connect with
   Weaker Security**; do not do that without the administrator's confirmation.
 
 ## Troubleshooting
@@ -131,7 +131,7 @@ GitHub and sends nothing about you.
 | The card refused the sign-in | The PIN may have been wrong, or the card or reader failed. Remove the card, insert it again and connect. Repeated wrong PINs lock the card. |
 | The card's key type is not supported | Only cards with an RSA key can sign in to the gateway. Contact your IT department. |
 | The gateway cannot be reached | Check your internet connection and the gateway address. |
-| The connection has no gateway | CardGate connects only through an RD Gateway. Click **Edit Connection** and add the gateway address. |
+| The connection has no gateway | Distanto connects only through an RD Gateway. Click **Edit Connection** and add the gateway address. |
 | The connection was interrupted | The network failed and reconnecting did not succeed (or it is off in Settings). Check your internet connection and connect again. |
 | The smart card module is not from a verified publisher | The card module does not come from a verified maker. Use it (**Use This Module…**) only if you know where it is from (e.g. your IT department). |
 | The smart card module set for this connection was not found | Fix the path in **Edit Connection** (section Advanced), or leave it empty. |
@@ -147,7 +147,7 @@ GitHub and sends nothing about you.
 | The computer has no remote desktop license | Contact your IT department. |
 | The remote desktop program quit unexpectedly | Connect again. If it happens again, report it in Issues and attach the archive from **Save Log…** (see below). |
 | Windows shows an error when signing in with the card (e.g. "Hash generation … is not enabled on the server") | Windows on this computer does not accept the card. In the connection settings choose **Sign in to Windows: With user name and password**. |
-| Signing in to the computer with the card failed | Connect again; CardGate then connects without NLA. If the computer requires NLA, contact your IT department (the gateway needs a KDC proxy). |
+| Signing in to the computer with the card failed | Connect again; Distanto then connects without NLA. If the computer requires NLA, contact your IT department (the gateway needs a KDC proxy). |
 | NLA cannot be used for this connection | Enter the computer's full name with its domain (e.g. `pc01.example.com`) and check your internet connection, or the connection to your organization's network (the card's certification authority is downloaded). |
 
 Details are in **Window → Connection Log**. By default (**Important**) it shows the course of the
@@ -160,11 +160,11 @@ anonymous diagnostic information (`diagnostics.txt`: app and macOS versions, Mac
 card's software and type, connection settings without addresses) – to send it to your IT department. The
 computer's and gateway's names, the connection's name and the Windows account are replaced with `***` in
 the archive, so it can be sent as it is. The log never contains the PIN.
-The logs of the last five connections are also in the folder `~/Library/Logs/CardGate`.
+The logs of the last five connections are also in the folder `~/Library/Logs/Distanto`.
 
-Report a bug or an idea in [Issues](https://github.com/JK-SW/cardgate/issues) and attach the archive from
+Report a bug or an idea in [Issues](https://github.com/JK-SW/Distanto/issues) and attach the archive from
 **Save Log…** (a copied log contains the computer's and gateway's names). Report a security problem privately
-([Report a vulnerability](https://github.com/JK-SW/cardgate/security/advisories/new)).
+([Report a vulnerability](https://github.com/JK-SW/Distanto/security/advisories/new)).
 
 ## For IT administrators
 
@@ -172,23 +172,23 @@ After a while (20 successful connections, at the earliest after a week) the app 
 unobtrusive offer to support the author; once closed it never appears again. To turn it off:
 
 ```sh
-defaults write io.github.jk-sw.cardgate DonationPromptDisabled -bool true
+defaults write io.github.jk-sw.distanto DonationPromptDisabled -bool true
 ```
 
-(or with a configuration profile for the `io.github.jk-sw.cardgate` domain).
+(or with a configuration profile for the `io.github.jk-sw.distanto` domain).
 
-**Security of the connection to the computer.** CardGate supports NLA, TLS and RDP Security; Automatic
+**Security of the connection to the computer.** Distanto supports NLA, TLS and RDP Security; Automatic
 uses the strongest one the computer accepts. NLA is recommended (one PIN, the computer verifies the card
 before the sign-in). NLA with the card needs:
-- the KDC proxy published on the RD Gateway (`https://<gateway>/KdcProxy`), through which CardGate
+- the KDC proxy published on the RD Gateway (`https://<gateway>/KdcProxy`), through which Distanto
   authenticates the card with a domain controller (Kerberos PKINIT),
 - the computer's name in the Active Directory DNS domain: the realm is the name's suffix in upper case
-  (`pc01.example.com` → `EXAMPLE.COM`); for a computer in another DNS zone NLA fails and CardGate connects
+  (`pc01.example.com` → `EXAMPLE.COM`); for a computer in another DNS zone NLA fails and Distanto connects
   without it,
 - domain controller certificates issued under the same root certification authority as the card
-  certificates (CardGate downloads it from the addresses in the card certificate and keeps it),
+  certificates (Distanto downloads it from the addresses in the card certificate and keeps it),
 - users allowed to sign in through Remote Desktop,
-- the Mac's clock in step with the domain's (Kerberos; otherwise CardGate reports the time difference and
+- the Mac's clock in step with the domain's (Kerberos; otherwise Distanto reports the time difference and
   connects without NLA).
 
 On the computer, security is set by Group Policy in **Computer Configuration → Administrative Templates →

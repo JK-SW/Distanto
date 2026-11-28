@@ -5,6 +5,17 @@ verze se číslují podle [Semantic Versioning](https://semver.org/lang/cs/). Ak
 
 ## [Unreleased]
 
+### Změněno
+- Aplikace se jmenuje **Distanto** (dříve CardGate) – název CardGate už používá jiný produkt. Jinak se nic
+  nemění. Stávající instalace se aktualizují samy: aktualizace nainstaluje Distanto, při prvním spuštění
+  převezme připojení, nastavení, certifikáty počítačů a logy a starou aplikaci přesune do Koše. Kdo měl
+  aplikaci v Docku, přidá tam Distanto znovu.
+- Licence: od této verze PolyForm Shield 1.0.0 – Distanto smí kdokoli zdarma používat, zkoumat
+  a upravovat, ne však nabízet nebo prodávat jako vlastní či konkurenční produkt. Dřívější verze zůstávají
+  pod Apache License 2.0.
+- Pro správce: předvolby mají novou doménu `io.github.jk-sw.distanto` (dříve `io.github.jk-sw.cardgate`);
+  konfigurační profily (MDM) je potřeba převést. Repozitář je nově na https://github.com/JK-SW/Distanto.
+
 ## [0.7.4] - 2026-11-26
 
 Srozumitelnější log a důvody selhání připojení, archiv logu k odeslání bez úprav, měřítko plochy přímo
