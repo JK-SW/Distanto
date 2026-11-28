@@ -238,10 +238,15 @@ struct ConnectionSecurityTests {
     /// The result when it comes in time, the fallback when it does not.
     @Test func timeout() async {
         #expect(await withTimeout(.seconds(5), fallback: 0) { 1 } == 1)
-        #expect(
-            await withTimeout(.milliseconds(50), fallback: 0) {
-                Thread.sleep(forTimeInterval: 1); return 1
-            } == 0)
+        // The work ends only after the result is in, so a late timer (a busy machine) cannot let it
+        // win; its own deadline makes a broken withTimeout fail the test instead of hanging it.
+        let release = DispatchSemaphore(value: 0)
+        let result = await withTimeout(.milliseconds(50), fallback: 0) {
+            _ = release.wait(timeout: .now() + 5)
+            return 1
+        }
+        release.signal()
+        #expect(result == 0)
     }
 
     /// Root CAs found once are kept (by card certificate).
