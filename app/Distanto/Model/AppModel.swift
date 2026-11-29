@@ -396,23 +396,10 @@ final class AppModel {
 /// Texts the client shows, in the user's language.
 extension AppModel {
     /// The controls in the remote desktop window's title bar.
-    static var titleBarControls: TitleBarControls {
-        TitleBarControls(
-            scale: String(localized: "Scale of the remote desktop"),
-            smaller: String(localized: "Smaller"),
-            larger: String(localized: "Larger"),
-            connectionScale: String(localized: "Scale When Connected"),
-            log: LogWindow.title.translated())
-    }
+    static var titleBarControls: TitleBarControls { TitleBarControls { $0.translated() } }
 
     /// What the remote desktop window asks when it is closed (Distanto → Settings can turn it off).
-    static var disconnectQuestion: DisconnectQuestion {
-        DisconnectQuestion(
-            title: String(localized: "Disconnect from the remote desktop?"),
-            detail: String(localized: "You can turn off this question in Distanto → Settings."),
-            disconnect: SessionButton.disconnect.title.translated(),
-            cancel: String(localized: "Cancel"))
-    }
+    static var disconnectQuestion: DisconnectQuestion { DisconnectQuestion { $0.translated() } }
 }
 
 extension ConnectedDisplay {

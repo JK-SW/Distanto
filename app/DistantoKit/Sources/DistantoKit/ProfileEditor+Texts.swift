@@ -30,6 +30,11 @@ extension ProfileEditor {
             case .importedConnection, .display, .sharingAndInput: nil
             }
         }
+
+        /// The state of a section that opens and closes (`advanced`), for accessibility.
+        public static func openState(_ isOpen: Bool) -> LocalizedText {
+            isOpen ? "Shown" : "Hidden"
+        }
     }
 
     /// The fields of the form.

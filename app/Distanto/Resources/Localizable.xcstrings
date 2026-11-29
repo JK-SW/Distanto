@@ -1582,6 +1582,7 @@
       }
     },
     "Disconnect from the remote desktop?": {
+      "extractionState": "manual",
       "localizations": {
         "cs": {
           "stringUnit": {
@@ -2159,6 +2160,7 @@
       }
     },
     "Hidden": {
+      "extractionState": "manual",
       "localizations": {
         "cs": {
           "stringUnit": {
@@ -2684,6 +2686,7 @@
       }
     },
     "Larger": {
+      "extractionState": "manual",
       "localizations": {
         "cs": {
           "stringUnit": {
@@ -3242,6 +3245,7 @@
       }
     },
     "Remote desktop connection (Distanto)": {
+      "extractionState": "manual",
       "localizations": {
         "cs": {
           "stringUnit": {
@@ -3394,6 +3398,7 @@
       }
     },
     "Scale When Connected": {
+      "extractionState": "manual",
       "localizations": {
         "cs": {
           "stringUnit": {
@@ -3410,6 +3415,7 @@
       }
     },
     "Scale of the remote desktop": {
+      "extractionState": "manual",
       "localizations": {
         "cs": {
           "stringUnit": {
@@ -3613,6 +3619,7 @@
       }
     },
     "Shown": {
+      "extractionState": "manual",
       "localizations": {
         "cs": {
           "stringUnit": {
@@ -3782,6 +3789,7 @@
       }
     },
     "Smaller": {
+      "extractionState": "manual",
       "localizations": {
         "cs": {
           "stringUnit": {
@@ -5886,6 +5894,7 @@
       }
     },
     "You can turn off this question in Distanto → Settings.": {
+      "extractionState": "manual",
       "localizations": {
         "cs": {
           "stringUnit": {
@@ -5897,6 +5906,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Túto otázku môžete vypnúť v Distanto → Nastavenia."
+          }
+        }
+      }
+    },
+    "You can turn off this question in the Distanto settings.": {
+      "extractionState": "manual",
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tento dotaz můžete vypnout v nastavení Distanta."
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Túto otázku môžete vypnúť v nastaveniach Distanta."
           }
         }
       }

@@ -32,7 +32,7 @@ struct ProfileEditorView: View {
         }
         .buttonStyle(.plain)
         .accessibilityIdentifier("profile.advanced")
-        .accessibilityValue(showAdvanced ? Text("Shown") : Text("Hidden"))
+        .accessibilityValue(Text(shared: ProfileEditor.Section.openState(showAdvanced)))
     }
 
     /// Settings most connections never change.
