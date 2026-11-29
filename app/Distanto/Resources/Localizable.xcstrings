@@ -2992,6 +2992,7 @@
       }
     },
     "OK": {
+      "extractionState": "manual",
       "localizations": {
         "cs": {
           "stringUnit": {

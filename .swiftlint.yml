@@ -2,6 +2,7 @@ included:
   - app
 excluded:
   - app/DistantoKit/.build
+  - app/DistantoLinux/.build
   - app/build
   - app/Distanto.xcodeproj
 disabled_rules:

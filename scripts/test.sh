@@ -8,7 +8,8 @@ log "SwiftLint"
 swiftlint lint --strict --quiet
 
 log "swift-format"
-swift format lint --strict -r app/DistantoKit/Sources app/DistantoKit/Tests app/Distanto app/DistantoUITests app/RenameBridge
+swift format lint --strict -r app/DistantoKit/Sources app/DistantoKit/Tests app/Distanto app/DistantoUITests app/RenameBridge \
+  app/DistantoLinux/Sources app/DistantoLinux/Tests app/DistantoLinux/Package.swift
 
 log "Unit tests (DistantoKit)"
 # With the assembled helper the tests also check it accepts Distanto's arguments and still logs

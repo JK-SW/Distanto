@@ -61,6 +61,8 @@ extension AppCatalogTests {
             .clientSettingsNotSaved, .modulePathUnusable, .gatewayMissing, .nlaUnavailable,
         ]
         var texts = alerts.flatMap { [$0.title, $0.message] }
+        // The button that closes them (Linux; the macOS alerts have the system's): the same in every language.
+        for language in ["cs", "sk"] { #expect(catalog.string(AppAlert.dismiss, language: language) == "OK") }
         let problems: [ModuleProblem] = [
             .configuredMissing(path: "/m"), .needsApproval(path: "/m", sha256: "aa"), .invalidSignature(path: "/m"),
             .unreadable(path: "/m"),

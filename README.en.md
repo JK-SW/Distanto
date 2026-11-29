@@ -82,7 +82,7 @@ A Linux version is being prepared; so far the same scripts build the patched RDP
 sudo apt install build-essential clang cmake ninja-build pkg-config patchelf curl rsync libpcsclite-dev \
   libx11-dev libxext-dev libxrandr-dev libxcursor-dev libxi-dev libxss-dev libxtst-dev \
   libxkbcommon-dev libwayland-dev wayland-protocols libdecor-0-dev libegl-dev libgl-dev \
-  libdrm-dev libgbm-dev libpulse-dev libdbus-1-dev libudev-dev libcurl4-openssl-dev
+  libdrm-dev libgbm-dev libpulse-dev libdbus-1-dev libudev-dev libcurl4-openssl-dev libadwaita-1-dev
 scripts/build-deps.sh        # as on macOS, without Sparkle
 scripts/assemble-helper.sh   # build/helper: bin/sdl-freerdp, lib/ (paths relative to $ORIGIN)
 ```
@@ -92,6 +92,15 @@ from [swift.org](https://www.swift.org/install/linux/) (e.g. through swiftly):
 
 ```sh
 swift test --package-path app/DistantoKit   # tests that need macOS frameworks are left out of the build
+```
+
+The Linux app (`app/DistantoLinux`, GTK 4 and libadwaita through their C API) is at its beginning:
+it shows the connections and their state from the shared logic; connecting follows.
+
+```sh
+swift build --package-path app/DistantoLinux
+DISTANTO_HELPER=build/helper app/DistantoLinux/.build/debug/distanto
+scripts/linux-screenshot.sh shot.png [data directory] [language]   # headless GNOME Shell, debug build
 ```
 
 The version is kept only in `VERSION`; changing it on `main` publishes a GitHub Release with the
