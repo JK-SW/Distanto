@@ -20,7 +20,7 @@ extension CardReadiness {
 struct MiddlewareDownloadLink: View {
     var body: some View {
         if let url = PKCS11ModuleLocator.knownMiddleware.first?.downloadURL {
-            Link("Download ProID+", destination: url)
+            Link(destination: url) { Text(shared: CardReadiness.downloadMiddleware) }
                 .font(.callout.weight(.semibold))
         }
     }
@@ -67,7 +67,7 @@ struct CardStatusTile: View {
                         .font(.callout.weight(.semibold))
                         .lineLimit(1)
                 } else {
-                    Text("Smart Card")
+                    Text(shared: CardReadiness.tileTitle)
                         .font(.callout.weight(.semibold))
                 }
                 Text(shared: readiness.summary)
@@ -100,7 +100,9 @@ struct CardCheckIndicator: View {
     var body: some View {
         if model.isCardActive {
             ProgressView().controlSize(.small)
-                .help(model.cards.isChecking ? Text("Checking the card…") : Text(shared: CardReadiness.reading.summary))
+                .help(
+                    model.cards.isChecking
+                        ? Text(shared: CardReadiness.checking) : Text(shared: CardReadiness.reading.summary))
         }
     }
 }

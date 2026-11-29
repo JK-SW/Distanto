@@ -18,9 +18,9 @@ struct WelcomeView: View {
         VStack(spacing: 16) {
             AppIllustration(width: 96)
             VStack(spacing: 8) {
-                Text("Welcome to Distanto")
+                Text(shared: Welcome.title)
                     .font(.largeTitle.weight(.bold))
-                Text("Connect to your work computer with your smart card.")
+                Text(shared: Welcome.subtitle)
                     .font(.title3)
                     .foregroundStyle(.secondary)
                     .multilineTextAlignment(.center)
@@ -31,9 +31,9 @@ struct WelcomeView: View {
                 HStack(alignment: .firstTextBaseline, spacing: 12) {
                     StepNumber(number: 2)
                     VStack(alignment: .leading, spacing: 2) {
-                        Text("Set up the connection")
+                        Text(shared: Welcome.setUpStep)
                             .fontWeight(.semibold)
-                        Text("Your IT department gives you the addresses of the computer and the gateway.")
+                        Text(shared: Welcome.setUpStepDetail)
                             .font(.callout)
                             .foregroundStyle(.secondary)
                     }
@@ -55,7 +55,7 @@ struct WelcomeView: View {
                 Button {
                     model.beginNewProfile()
                 } label: {
-                    Text("Set Up Connection")
+                    Text(shared: Welcome.setUp)
                         .frame(minWidth: 240)
                 }
                 .buttonStyle(.borderedProminent)
@@ -97,34 +97,20 @@ private struct WelcomeCardStep: View {
     }
 
     @ViewBuilder private func details(_ readiness: CardReadiness) -> some View {
-        switch readiness {
-        case .ready(let certificate, let days, _):
-            Text("Card ready: \(certificate.holderName)")
-                .fontWeight(.semibold)
-            if days != nil {
-                Text(shared: readiness.title)
-                    .font(.callout)
-                    .foregroundStyle(.orange)
-                if let advice = readiness.advice {
-                    Text(shared: advice)
-                        .font(.callout)
-                        .foregroundStyle(.secondary)
-                }
-            } else if let notAfter = certificate.notAfter {
-                Text("Certificate valid until \(notAfter.formatted(date: .long, time: .omitted))")
-                    .font(.callout)
-                    .foregroundStyle(.secondary)
-            }
-        default:
-            Text(shared: readiness.title)
-                .fontWeight(.semibold)
-            if case .noMiddleware = readiness {
-                MiddlewareDownloadLink()
-            } else if let advice = readiness.advice {
-                Text(shared: advice)
-                    .font(.callout)
-                    .foregroundStyle(.secondary)
-            }
+        let step = Welcome.CardStep(readiness, locale: .app)
+        Text(shared: step.title)
+            .fontWeight(.semibold)
+        if let detail = step.detail {
+            Text(shared: detail)
+                .font(.callout)
+                .foregroundStyle(step.detailIsWarning ? AnyShapeStyle(.orange) : AnyShapeStyle(.secondary))
+        }
+        if step.offersMiddlewareDownload {
+            MiddlewareDownloadLink()
+        } else if let advice = step.advice {
+            Text(shared: advice)
+                .font(.callout)
+                .foregroundStyle(.secondary)
         }
     }
 }

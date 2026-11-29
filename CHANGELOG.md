@@ -8,7 +8,7 @@ verze se číslují podle [Semantic Versioning](https://semver.org/lang/cs/). Ak
 ### Opraveno
 - Po smazání připojení, které bylo vybrané jen proto, že bylo první v seznamu, se pro nově vybrané
   připojení znovu načte modul karty a ověří brána (dřív zůstal stav brány z předchozího připojení).
-- Datum platnosti certifikátu v přehledu připojení a procenta měřítka v záznamu připojení se píší podle
+- Datum platnosti certifikátu (v přehledu připojení i na uvítací obrazovce) a procenta měřítka v záznamu připojení se píší podle
   jazyka aplikace (dřív podle regionu systému, takže česká věta mohla mít anglický formát a naopak).
 
 ## [0.7.5] - 2026-11-28

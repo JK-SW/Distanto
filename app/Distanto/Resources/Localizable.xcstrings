@@ -562,6 +562,7 @@
       }
     },
     "Card ready: %@": {
+      "extractionState": "manual",
       "localizations": {
         "cs": {
           "stringUnit": {
@@ -679,6 +680,7 @@
       }
     },
     "Certificate valid until %@": {
+      "extractionState": "manual",
       "localizations": {
         "cs": {
           "stringUnit": {
@@ -729,6 +731,7 @@
       }
     },
     "Changes you make now will not be saved. Update Distanto to keep your connections up to date.": {
+      "extractionState": "manual",
       "localizations": {
         "cs": {
           "stringUnit": {
@@ -796,6 +799,7 @@
       }
     },
     "Check that the file exists and that you may read it, or install the card software again. A module set in the connection can be changed in its settings.": {
+      "extractionState": "manual",
       "localizations": {
         "cs": {
           "stringUnit": {
@@ -931,6 +935,7 @@
       }
     },
     "Check the module path in the connection settings (section Advanced), or leave it empty.": {
+      "extractionState": "manual",
       "localizations": {
         "cs": {
           "stringUnit": {
@@ -981,6 +986,7 @@
       }
     },
     "Checking the card…": {
+      "extractionState": "manual",
       "localizations": {
         "cs": {
           "stringUnit": {
@@ -1235,6 +1241,7 @@
       }
     },
     "Connect to your work computer with your smart card.": {
+      "extractionState": "manual",
       "localizations": {
         "cs": {
           "stringUnit": {
@@ -1353,6 +1360,7 @@
       }
     },
     "Connections could not be saved": {
+      "extractionState": "manual",
       "localizations": {
         "cs": {
           "stringUnit": {
@@ -1369,6 +1377,7 @@
       }
     },
     "Connections that could not be read are not shown (%lld). The file as it was is kept as %@.": {
+      "extractionState": "manual",
       "localizations": {
         "cs": {
           "stringUnit": {
@@ -1385,6 +1394,7 @@
       }
     },
     "Connections were saved by a newer Distanto": {
+      "extractionState": "manual",
       "localizations": {
         "cs": {
           "stringUnit": {
@@ -1709,6 +1719,7 @@
       }
     },
     "Distanto cannot save the settings for the connection. Check the free disk space.": {
+      "extractionState": "manual",
       "localizations": {
         "cs": {
           "stringUnit": {
@@ -1725,6 +1736,7 @@
       }
     },
     "Distanto cannot verify who made %@. A harmful module could misuse your PIN and card. Distanto asks again if the file changes.": {
+      "extractionState": "manual",
       "localizations": {
         "cs": {
           "stringUnit": {
@@ -1758,6 +1770,7 @@
       }
     },
     "Distanto connects only through an RD Gateway, which protects the connection and your PIN. Add the gateway address in the connection settings.": {
+      "extractionState": "manual",
       "localizations": {
         "cs": {
           "stringUnit": {
@@ -1807,6 +1820,7 @@
       }
     },
     "Download ProID+": {
+      "extractionState": "manual",
       "localizations": {
         "cs": {
           "stringUnit": {
@@ -2345,6 +2359,7 @@
       }
     },
     "Install the software for your smart card (for example ProID+) and try again.": {
+      "extractionState": "manual",
       "localizations": {
         "cs": {
           "stringUnit": {
@@ -2378,6 +2393,7 @@
       }
     },
     "It gets your PIN and access to the card. Use it only if you got it from your IT department.": {
+      "extractionState": "manual",
       "localizations": {
         "cs": {
           "stringUnit": {
@@ -2394,6 +2410,7 @@
       }
     },
     "It is not a valid Remote Desktop file or it does not contain a computer address.": {
+      "extractionState": "manual",
       "localizations": {
         "cs": {
           "stringUnit": {
@@ -2410,6 +2427,7 @@
       }
     },
     "It is not loaded. Install the card software again or contact your IT department.": {
+      "extractionState": "manual",
       "localizations": {
         "cs": {
           "stringUnit": {
@@ -2798,6 +2816,7 @@
       }
     },
     "NLA cannot be used for this connection": {
+      "extractionState": "manual",
       "localizations": {
         "cs": {
           "stringUnit": {
@@ -2814,6 +2833,7 @@
       }
     },
     "NLA is set for this connection, or the computer accepted it before. It needs the computer's full name with its domain (for example pc.corp.example) and the certification authority that issued your card, which is downloaded from the internet: check your connection and try again. If the computer no longer requires NLA, choose another Security in the connection settings.": {
+      "extractionState": "manual",
       "localizations": {
         "cs": {
           "stringUnit": {
@@ -3336,6 +3356,7 @@
       }
     },
     "Saved connections cannot be read": {
+      "extractionState": "manual",
       "localizations": {
         "cs": {
           "stringUnit": {
@@ -3452,6 +3473,7 @@
       }
     },
     "Set Up Connection": {
+      "extractionState": "manual",
       "localizations": {
         "cs": {
           "stringUnit": {
@@ -3468,6 +3490,7 @@
       }
     },
     "Set up the connection": {
+      "extractionState": "manual",
       "localizations": {
         "cs": {
           "stringUnit": {
@@ -3768,6 +3791,7 @@
       }
     },
     "Smart Card": {
+      "extractionState": "manual",
       "localizations": {
         "cs": {
           "stringUnit": {
@@ -3784,6 +3808,7 @@
       }
     },
     "Smart card software is missing": {
+      "extractionState": "manual",
       "localizations": {
         "cs": {
           "stringUnit": {
@@ -3800,6 +3825,7 @@
       }
     },
     "Some saved connections cannot be read": {
+      "extractionState": "manual",
       "localizations": {
         "cs": {
           "stringUnit": {
@@ -4002,6 +4028,7 @@
       }
     },
     "The application is incomplete. Download and install it again.": {
+      "extractionState": "manual",
       "localizations": {
         "cs": {
           "stringUnit": {
@@ -4697,6 +4724,7 @@
       }
     },
     "The file cannot be imported": {
+      "extractionState": "manual",
       "localizations": {
         "cs": {
           "stringUnit": {
@@ -4713,6 +4741,7 @@
       }
     },
     "The file with your connections cannot be read or backed up. To keep it intact, changes will not be saved. Restart Distanto; if this keeps happening, contact your IT department.": {
+      "extractionState": "manual",
       "localizations": {
         "cs": {
           "stringUnit": {
@@ -4729,6 +4758,7 @@
       }
     },
     "The file with your connections is damaged. It was kept as %@. Set up the connection again.": {
+      "extractionState": "manual",
       "localizations": {
         "cs": {
           "stringUnit": {
@@ -5050,6 +5080,7 @@
       }
     },
     "The path of the smart card software contains a comma or a line break. Move the module to another folder or contact your IT department.": {
+      "extractionState": "manual",
       "localizations": {
         "cs": {
           "stringUnit": {
@@ -5083,6 +5114,7 @@
       }
     },
     "The remote desktop client cannot be started": {
+      "extractionState": "manual",
       "localizations": {
         "cs": {
           "stringUnit": {
@@ -5318,6 +5350,7 @@
       }
     },
     "The smart card module cannot be read.": {
+      "extractionState": "manual",
       "localizations": {
         "cs": {
           "stringUnit": {
@@ -5334,6 +5367,7 @@
       }
     },
     "The smart card module is not from a verified publisher.": {
+      "extractionState": "manual",
       "localizations": {
         "cs": {
           "stringUnit": {
@@ -5350,6 +5384,7 @@
       }
     },
     "The smart card module set for this connection was not found.": {
+      "extractionState": "manual",
       "localizations": {
         "cs": {
           "stringUnit": {
@@ -5366,6 +5401,7 @@
       }
     },
     "The smart card module was changed after it was signed.": {
+      "extractionState": "manual",
       "localizations": {
         "cs": {
           "stringUnit": {
@@ -5586,6 +5622,7 @@
       }
     },
     "Use Module": {
+      "extractionState": "manual",
       "localizations": {
         "cs": {
           "stringUnit": {
@@ -5602,6 +5639,7 @@
       }
     },
     "Use This Module…": {
+      "extractionState": "manual",
       "localizations": {
         "cs": {
           "stringUnit": {
@@ -5618,6 +5656,7 @@
       }
     },
     "Use a module from an unverified publisher?": {
+      "extractionState": "manual",
       "localizations": {
         "cs": {
           "stringUnit": {
@@ -5685,6 +5724,7 @@
       }
     },
     "Welcome to Distanto": {
+      "extractionState": "manual",
       "localizations": {
         "cs": {
           "stringUnit": {
@@ -5887,6 +5927,7 @@
       }
     },
     "Your IT department gives you the addresses of the computer and the gateway.": {
+      "extractionState": "manual",
       "localizations": {
         "cs": {
           "stringUnit": {
@@ -6039,6 +6080,7 @@
       }
     },
     "Your changes will be lost when the app quits. Check the free disk space.": {
+      "extractionState": "manual",
       "localizations": {
         "cs": {
           "stringUnit": {
