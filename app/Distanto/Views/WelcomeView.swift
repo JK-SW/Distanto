@@ -102,11 +102,11 @@ private struct WelcomeCardStep: View {
             Text("Card ready: \(certificate.holderName)")
                 .fontWeight(.semibold)
             if days != nil {
-                readiness.title
+                Text(shared: readiness.title)
                     .font(.callout)
                     .foregroundStyle(.orange)
                 if let advice = readiness.advice {
-                    advice
+                    Text(shared: advice)
                         .font(.callout)
                         .foregroundStyle(.secondary)
                 }
@@ -116,12 +116,12 @@ private struct WelcomeCardStep: View {
                     .foregroundStyle(.secondary)
             }
         default:
-            readiness.title
+            Text(shared: readiness.title)
                 .fontWeight(.semibold)
             if case .noMiddleware = readiness {
                 MiddlewareDownloadLink()
             } else if let advice = readiness.advice {
-                advice
+                Text(shared: advice)
                     .font(.callout)
                     .foregroundStyle(.secondary)
             }

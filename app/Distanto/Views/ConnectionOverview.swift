@@ -33,7 +33,7 @@ struct ConnectionOverview: View {
                     Text("Valid until \(notAfter.formatted(date: .long, time: .omitted))")
                 } status: {
                     if let expiry = readiness.expiryShort {
-                        OverviewStatus(tone: .warning, text: expiry)
+                        OverviewStatus(tone: .warning, text: Text(shared: expiry))
                     }
                 }
             }
@@ -49,7 +49,7 @@ struct ConnectionOverview: View {
         if case .ready(let certificate, _, _) = readiness {
             Text(certificate.holderName)
         } else {
-            readiness.summary
+            Text(shared: readiness.summary)
                 .foregroundStyle(.secondary)
         }
     }
