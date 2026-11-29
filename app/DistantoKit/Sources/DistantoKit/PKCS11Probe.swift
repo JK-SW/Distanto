@@ -1,6 +1,11 @@
 import CPKCS11
-import CryptoKit
 import Foundation
+
+#if canImport(CryptoKit)
+    import CryptoKit
+#else
+    import Crypto
+#endif
 
 /// What the PKCS#11 module of the middleware sees – the same view the FreeRDP client gets.
 ///

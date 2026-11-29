@@ -14,8 +14,7 @@ public struct SessionLogFiles: Sendable {
     }
 
     public static var standard: SessionLogFiles {
-        SessionLogFiles(
-            directory: FileManager.default.homeDirectoryForCurrentUser.appending(path: "Library/Logs/Distanto"))
+        SessionLogFiles(directory: AppDirectories.logs())
     }
 
     /// Log of the most recent connection.

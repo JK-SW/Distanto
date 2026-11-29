@@ -1,4 +1,8 @@
-public import CoreGraphics
+#if canImport(CoreGraphics)
+    public import CoreGraphics
+#else
+    public import Foundation  // CGRect and CGFloat
+#endif
 
 /// Which window Distanto shows while a connection runs: one at a time – Distanto's window until
 /// the remote desktop appears, then the remote desktop (the client has no Dock icon, so Distanto

@@ -8,6 +8,22 @@ let strict: [SwiftSetting] = [
     .enableUpcomingFeature("InternalImportsByDefault"),
 ]
 
+// CryptoKit is only on Apple platforms; elsewhere swift-crypto provides the same API (on Apple it
+// would just re-export CryptoKit, so macOS keeps no extra dependency).
+#if os(Linux)
+    let packageDependencies: [Package.Dependency] = [
+        .package(url: "https://github.com/apple/swift-crypto.git", exact: "5.1.1"),
+        // swift-crypto's own dependency, pinned too (no Package.resolved is kept).
+        .package(url: "https://github.com/apple/swift-asn1.git", exact: "1.7.4"),
+    ]
+    let kitDependencies: [Target.Dependency] = ["CPKCS11", .product(name: "Crypto", package: "swift-crypto")]
+    let testDependencies: [Target.Dependency] = ["DistantoKit", .product(name: "Crypto", package: "swift-crypto")]
+#else
+    let packageDependencies: [Package.Dependency] = []
+    let kitDependencies: [Target.Dependency] = ["CPKCS11"]
+    let testDependencies: [Target.Dependency] = ["DistantoKit"]
+#endif
+
 let package = Package(
     name: "DistantoKit",
     defaultLocalization: "en",
@@ -15,11 +31,12 @@ let package = Package(
     products: [
         .library(name: "DistantoKit", targets: ["DistantoKit"])
     ],
+    dependencies: packageDependencies,
     targets: [
         // Minimal PKCS#11 access (public domain pkcs11.h) to check a card without a PIN.
         .target(name: "CPKCS11"),
-        .target(name: "DistantoKit", dependencies: ["CPKCS11"], swiftSettings: strict),
-        .testTarget(name: "DistantoKitTests", dependencies: ["DistantoKit"], swiftSettings: strict),
+        .target(name: "DistantoKit", dependencies: kitDependencies, swiftSettings: strict),
+        .testTarget(name: "DistantoKitTests", dependencies: testDependencies, swiftSettings: strict),
     ],
     swiftLanguageModes: [.v6]
 )

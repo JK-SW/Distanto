@@ -1,7 +1,12 @@
-import CryptoKit
 import DistantoKit
 import Foundation
 import Testing
+
+#if canImport(CryptoKit)
+    import CryptoKit
+#else
+    import Crypto
+#endif
 
 struct BytesTests {
     @Test func hexOfBytesAndDigests() {

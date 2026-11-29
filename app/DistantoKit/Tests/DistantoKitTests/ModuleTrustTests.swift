@@ -139,32 +139,34 @@ struct ModuleTrustTests {
         #expect(after == .needsApproval(sha256: try #require(ModuleTrustChecker.sha256(second.path))))
     }
 
-    /// An ad-hoc signature is intact but says nothing about who made the library; changing the code
-    /// afterwards breaks it.
-    @Test func adHocAndBrokenSignatures() throws {
-        let url = FileManager.default.temporaryDirectory.appending(path: "cg-adhoc-\(UUID().uuidString).dylib")
-        defer { try? FileManager.default.removeItem(at: url) }
-        // One architecture only, so the byte changed below is inside the signed code whatever the
-        // layout of the universal original.
-        let architecture = try #require(
-            try Self.run("/usr/bin/lipo", ["-archs", "/usr/lib/dyld"]).split(separator: " ").first)
-        try Self.run(
-            "/usr/bin/lipo",
-            ["/usr/lib/dyld", "-thin", String(architecture), "-output", url.path(percentEncoded: false)])
-        try Self.run("/usr/bin/codesign", ["-f", "-s", "-", url.path(percentEncoded: false)])
-        #expect(CodeSignature.check(atPath: url.path(percentEncoded: false)) == .unverified)
+    #if canImport(Security)
+        /// An ad-hoc signature is intact but says nothing about who made the library; changing the code
+        /// afterwards breaks it.
+        @Test func adHocAndBrokenSignatures() throws {
+            let url = FileManager.default.temporaryDirectory.appending(path: "cg-adhoc-\(UUID().uuidString).dylib")
+            defer { try? FileManager.default.removeItem(at: url) }
+            // One architecture only, so the byte changed below is inside the signed code whatever the
+            // layout of the universal original.
+            let architecture = try #require(
+                try Self.run("/usr/bin/lipo", ["-archs", "/usr/lib/dyld"]).split(separator: " ").first)
+            try Self.run(
+                "/usr/bin/lipo",
+                ["/usr/lib/dyld", "-thin", String(architecture), "-output", url.path(percentEncoded: false)])
+            try Self.run("/usr/bin/codesign", ["-f", "-s", "-", url.path(percentEncoded: false)])
+            #expect(CodeSignature.check(atPath: url.path(percentEncoded: false)) == .unverified)
 
-        // A byte in the first third: the code, well before the signature at the end of the file.
-        let size = try #require(ModuleTrustChecker.fileIdentity(url.path(percentEncoded: false))?.size)
-        let offset = UInt64(size / 3)
-        let handle = try FileHandle(forUpdating: url)
-        try handle.seek(toOffset: offset)
-        let byte = try #require(try handle.read(upToCount: 1)).first ?? 0
-        try handle.seek(toOffset: offset)
-        try handle.write(contentsOf: Data([byte ^ 0xFF]))
-        try handle.close()
-        #expect(CodeSignature.check(atPath: url.path(percentEncoded: false)) == .invalid)
-    }
+            // A byte in the first third: the code, well before the signature at the end of the file.
+            let size = try #require(ModuleTrustChecker.fileIdentity(url.path(percentEncoded: false))?.size)
+            let offset = UInt64(size / 3)
+            let handle = try FileHandle(forUpdating: url)
+            try handle.seek(toOffset: offset)
+            let byte = try #require(try handle.read(upToCount: 1)).first ?? 0
+            try handle.seek(toOffset: offset)
+            try handle.write(contentsOf: Data([byte ^ 0xFF]))
+            try handle.close()
+            #expect(CodeSignature.check(atPath: url.path(percentEncoded: false)) == .invalid)
+        }
+    #endif
 
     /// Runs a tool and returns its output (trimmed).
     @discardableResult

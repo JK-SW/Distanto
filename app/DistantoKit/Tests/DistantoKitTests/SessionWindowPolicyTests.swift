@@ -1,6 +1,11 @@
-import CoreGraphics
 import DistantoKit
 import Testing
+
+#if canImport(CoreGraphics)
+    import CoreGraphics
+#else
+    import Foundation
+#endif
 
 struct SessionWindowPolicyTests {
     @Test func keepsDistantoUntilTheDesktopAppears() {

@@ -20,7 +20,7 @@ struct ProcessGroupTests {
     }
 
     static func isAlive(_ pid: pid_t) -> Bool {
-        Darwin.kill(pid, 0) == 0
+        kill(pid, 0) == 0
     }
 
     /// Up to 10 s (a busy CI runner may take seconds); returns as soon as the process is gone.

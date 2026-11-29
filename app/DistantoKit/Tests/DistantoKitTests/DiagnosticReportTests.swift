@@ -28,25 +28,27 @@ struct DiagnosticReportTests {
         #expect(DiagnosticReport.time(date, timeZone: newYork).hasSuffix("(local time UTC-05:00)"))
     }
 
-    @Test func archive() throws {
-        let data = try LogArchive.make(
-            folder: "Distanto-log-2026-11-26-1639",
-            files: [("important.txt", Data("a\n".utf8)), ("connection.log", Data("b\n".utf8))])
-        let work = FileManager.default.temporaryDirectory.appending(path: "DistantoTest-\(UUID().uuidString)")
-        defer { try? FileManager.default.removeItem(at: work) }
-        try FileManager.default.createDirectory(at: work, withIntermediateDirectories: true)
-        let zip = work.appending(path: "a.zip")
-        try data.write(to: zip)
-        let unzip = Process()
-        unzip.executableURL = URL(filePath: "/usr/bin/ditto")
-        unzip.arguments = ["-x", "-k", zip.path, work.path]
-        try unzip.run()
-        unzip.waitUntilExit()
-        let folder = work.appending(path: "Distanto-log-2026-11-26-1639")
-        #expect(try String(contentsOf: folder.appending(path: "important.txt"), encoding: .utf8) == "a\n")
-        #expect(try String(contentsOf: folder.appending(path: "connection.log"), encoding: .utf8) == "b\n")
-        #expect(LogArchive.name(at: Date(timeIntervalSince1970: 0)).hasSuffix(".zip"))
-    }
+    #if os(macOS)  // ditto; Linux gets its own archive with the Linux app
+        @Test func archive() throws {
+            let data = try LogArchive.make(
+                folder: "Distanto-log-2026-11-26-1639",
+                files: [("important.txt", Data("a\n".utf8)), ("connection.log", Data("b\n".utf8))])
+            let work = FileManager.default.temporaryDirectory.appending(path: "DistantoTest-\(UUID().uuidString)")
+            defer { try? FileManager.default.removeItem(at: work) }
+            try FileManager.default.createDirectory(at: work, withIntermediateDirectories: true)
+            let zip = work.appending(path: "a.zip")
+            try data.write(to: zip)
+            let unzip = Process()
+            unzip.executableURL = URL(filePath: "/usr/bin/ditto")
+            unzip.arguments = ["-x", "-k", zip.path, work.path]
+            try unzip.run()
+            unzip.waitUntilExit()
+            let folder = work.appending(path: "Distanto-log-2026-11-26-1639")
+            #expect(try String(contentsOf: folder.appending(path: "important.txt"), encoding: .utf8) == "a\n")
+            #expect(try String(contentsOf: folder.appending(path: "connection.log"), encoding: .utf8) == "b\n")
+            #expect(LogArchive.name(at: Date(timeIntervalSince1970: 0)).hasSuffix(".zip"))
+        }
+    #endif
 
     /// The module and the card travel from the check process with the state and the reader.
     @Test func moduleInfoRoundTrip() throws {

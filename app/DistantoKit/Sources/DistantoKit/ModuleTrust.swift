@@ -1,6 +1,13 @@
-import CryptoKit
 public import Foundation
-import Security
+
+#if canImport(CryptoKit)
+    import CryptoKit
+#else
+    import Crypto
+#endif
+#if canImport(Security)
+    import Security
+#endif
 
 /// Whether a PKCS#11 module may be loaded. The module runs inside the RDP client, the PIN dialog and
 /// the card check, so it sees the PIN: only a module from a verified publisher (Developer ID) is
@@ -58,9 +65,9 @@ public struct ModuleTrustChecker: Sendable {
         public var modified: timespec
         public var changed: timespec
         public var inode: UInt64
-        public var device: Int32
+        public var device: UInt64
 
-        public init(size: Int64, modified: timespec, changed: timespec, inode: UInt64, device: Int32) {
+        public init(size: Int64, modified: timespec, changed: timespec, inode: UInt64, device: UInt64) {
             self.size = size
             self.modified = modified
             self.changed = changed
@@ -133,9 +140,10 @@ public struct ModuleTrustChecker: Sendable {
     @Sendable public static func fileIdentity(_ path: String) -> FileIdentity? {
         var info = stat()
         guard stat(path, &info) == 0, info.st_mode & S_IFMT == S_IFREG else { return nil }
+        // The C types differ in width and sign between Darwin and glibc.
         return FileIdentity(
-            size: info.st_size, modified: info.st_mtimespec, changed: info.st_ctimespec, inode: info.st_ino,
-            device: info.st_dev)
+            size: Int64(info.st_size), modified: info.modified, changed: info.changed, inode: UInt64(info.st_ino),
+            device: UInt64(truncatingIfNeeded: info.st_dev))
     }
 
     @Sendable public static func sha256(_ path: String) -> String? {
@@ -144,34 +152,42 @@ public struct ModuleTrustChecker: Sendable {
     }
 }
 
-/// Code signature checks of libraries loaded into the RDP client (PKCS#11 modules).
-public enum CodeSignature {
-    /// Checks the signature for all architectures. An intact signature alone proves nothing (on
-    /// Apple silicon all code is signed, at least ad-hoc); only a Developer ID names the publisher.
-    /// Only a signature that no longer matches the code or is damaged counts as broken; any other
-    /// problem (e.g. an unusual layout the strict check refuses) is treated like an unverified module.
-    public static func check(atPath path: String) -> ModuleSignature {
-        var code: SecStaticCode?
-        var requirement: SecRequirement?
-        guard SecStaticCodeCreateWithPath(URL(filePath: path) as CFURL, [], &code) == errSecSuccess, let code,
-            SecRequirementCreateWithString(developerID as CFString, [], &requirement) == errSecSuccess
-        else { return .unverified }
-        // One validation: the signature first, then the requirement.
-        let flags = SecCSFlags(rawValue: kSecCSCheckAllArchitectures | kSecCSStrictValidate)
-        switch SecStaticCodeCheckValidity(code, flags, requirement) {
-        case errSecSuccess: return .developerID
-        case errSecCSUnsigned: return .unsigned
-        // The code no longer matches its signature, or the signature itself is damaged.
-        case errSecCSSignatureFailed, errSecCSSignatureInvalid: return .invalid
-        default: return .unverified  // e.g. `errSecCSReqFailed`: intact, but not a Developer ID
+#if canImport(Security)
+    /// Code signature checks of libraries loaded into the RDP client (PKCS#11 modules).
+    public enum CodeSignature {
+        /// Checks the signature for all architectures. An intact signature alone proves nothing (on
+        /// Apple silicon all code is signed, at least ad-hoc); only a Developer ID names the publisher.
+        /// Only a signature that no longer matches the code or is damaged counts as broken; any other
+        /// problem (e.g. an unusual layout the strict check refuses) is treated like an unverified module.
+        public static func check(atPath path: String) -> ModuleSignature {
+            var code: SecStaticCode?
+            var requirement: SecRequirement?
+            guard SecStaticCodeCreateWithPath(URL(filePath: path) as CFURL, [], &code) == errSecSuccess, let code,
+                SecRequirementCreateWithString(developerID as CFString, [], &requirement) == errSecSuccess
+            else { return .unverified }
+            // One validation: the signature first, then the requirement.
+            let flags = SecCSFlags(rawValue: kSecCSCheckAllArchitectures | kSecCSStrictValidate)
+            switch SecStaticCodeCheckValidity(code, flags, requirement) {
+            case errSecSuccess: return .developerID
+            case errSecCSUnsigned: return .unsigned
+            // The code no longer matches its signature, or the signature itself is damaged.
+            case errSecCSSignatureFailed, errSecCSSignatureInvalid: return .invalid
+            default: return .unverified  // e.g. `errSecCSReqFailed`: intact, but not a Developer ID
+            }
         }
-    }
 
-    /// Apple's anchor, the Developer ID intermediate and a Developer ID Application leaf.
-    static let developerID =
-        "anchor apple generic and certificate 1[field.1.2.840.113635.100.6.2.6] exists "
-        + "and certificate leaf[field.1.2.840.113635.100.6.1.13] exists"
-}
+        /// Apple's anchor, the Developer ID intermediate and a Developer ID Application leaf.
+        static let developerID =
+            "anchor apple generic and certificate 1[field.1.2.840.113635.100.6.2.6] exists "
+            + "and certificate leaf[field.1.2.840.113635.100.6.1.13] exists"
+    }
+#else
+    /// Code signature checks of libraries loaded into the RDP client (PKCS#11 modules).
+    public enum CodeSignature {
+        /// Shared libraries carry no signature here: every module needs the user's approval.
+        public static func check(atPath _: String) -> ModuleSignature { .unsigned }
+    }
+#endif
 
 /// Why no PKCS#11 module is used although one is set or installed (it is then not loaded).
 public enum ModuleProblem: Equatable, Sendable {
@@ -218,4 +234,15 @@ extension ModuleApprovals {
     public func save(in defaults: UserDefaults) {
         defaults.set(hashes, forKey: Self.defaultsKey)
     }
+}
+
+extension stat {
+    // The time fields have other names in glibc.
+    #if canImport(Darwin)
+        fileprivate var modified: timespec { st_mtimespec }
+        fileprivate var changed: timespec { st_ctimespec }
+    #else
+        fileprivate var modified: timespec { st_mtim }
+        fileprivate var changed: timespec { st_ctim }
+    #endif
 }

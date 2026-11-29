@@ -87,6 +87,13 @@ scripts/build-deps.sh        # as on macOS, without Sparkle
 scripts/assemble-helper.sh   # build/helper: bin/sdl-freerdp, lib/ (paths relative to $ORIGIN)
 ```
 
+The shared logic (`app/DistantoKit`) builds and is tested on Linux too, with the Swift toolchain
+from [swift.org](https://www.swift.org/install/linux/) (e.g. through swiftly):
+
+```sh
+swift test --package-path app/DistantoKit   # tests that need macOS frameworks are left out of the build
+```
+
 The version is kept only in `VERSION`; changing it on `main` publishes a GitHub Release with the
 notes from `CHANGELOG.md` (written in Czech for the app's users).
 
