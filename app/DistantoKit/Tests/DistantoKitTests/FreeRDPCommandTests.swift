@@ -397,3 +397,14 @@ extension FreeRDPCommandTests {
         #expect(!without.environment.keys.contains { $0.hasPrefix("FREERDP_TITLEBAR") })
     }
 }
+
+struct FreeRDPLinuxHelperTests {
+    /// Where `scripts/assemble-helper-linux.sh` puts them (`scripts/test-linux.sh` checks the helper).
+    @Test func theLinuxHelperHoldsTheClientAndTheKerberosPlugins() {
+        let helper = URL(filePath: "/usr/lib/distanto", directoryHint: .isDirectory)
+        #expect(FreeRDPCommand.LinuxHelper.client(in: helper).path == "/usr/lib/distanto/bin/sdl-freerdp")
+        #expect(
+            FreeRDPCommand.LinuxHelper.kerberosPlugins(in: helper).path(percentEncoded: false)
+                == "/usr/lib/distanto/lib/krb5/plugins/")
+    }
+}

@@ -24,4 +24,10 @@ log "PKCS#11 module binds its own PC/SC library (patch 0025)"
 "$dir/open-module" "$dir/stub-module.so" \
   || die "the module called WinPR's SCardEstablishContext instead of its own library's"
 
+# Where the Linux app looks for them (DistantoKit `FreeRDPCommand.LinuxHelper`).
+log "client and Kerberos plugins where the app looks for them"
+for file in bin/sdl-freerdp lib/krb5/plugins/preauth/pkinit.so lib/krb5/plugins/tls/k5tls.so; do
+  [[ -f "$HELPER/$file" ]] || die "$file is missing from the helper (FreeRDPCommand.LinuxHelper)"
+done
+
 log "Linux checks passed"

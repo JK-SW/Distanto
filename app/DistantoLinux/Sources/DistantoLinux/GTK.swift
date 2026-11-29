@@ -1,0 +1,127 @@
+internal import CAdw
+import DistantoKit
+
+// A thin layer over GTK's C API: GObject casts and signals are C macros Swift does not import.
+
+typealias Widget = UnsafeMutablePointer<GtkWidget>
+
+/// A GObject pointer as another type of the same object (GTK_WINDOW(), ADW_PREFERENCES_ROW(), …).
+func cast<T, U>(_ pointer: UnsafeMutablePointer<U>?) -> UnsafeMutablePointer<T>? {
+    UnsafeMutableRawPointer(pointer)?.assumingMemoryBound(to: T.self)
+}
+
+/// Final GObject types (AdwNavigationSplitView, …) are opaque structs, imported as OpaquePointer.
+func cast<U>(_ pointer: UnsafeMutablePointer<U>?) -> OpaquePointer? {
+    pointer.map { OpaquePointer($0) }
+}
+
+/// An opaque object as another opaque type (GtkSnapshot as GdkSnapshot).
+func cast(_ pointer: OpaquePointer?) -> OpaquePointer? { pointer }
+
+func widget(_ pointer: OpaquePointer?) -> Widget? {
+    UnsafeMutableRawPointer(pointer)?.assumingMemoryBound(to: GtkWidget.self)
+}
+
+/// A Swift closure for a signal; kept alive until GTK lets go of the signal.
+private final class SignalAction {
+    let action: @MainActor (UnsafeMutableRawPointer?) -> Void
+    init(_ action: @escaping @MainActor (UnsafeMutableRawPointer?) -> Void) { self.action = action }
+}
+
+private let releaseAction: GClosureNotify = { data, _ in
+    data.map { Unmanaged<SignalAction>.fromOpaque($0).release() }
+}
+
+// GTK emits signals on the main thread. The pointers cross into the main actor as addresses.
+
+/// Signals with the instance only (`clicked`).
+private let simpleSignal: @convention(c) (gpointer?, gpointer?) -> Void = { _, data in
+    let action = Int(bitPattern: data)
+    MainActor.assumeIsolated { run(action, argument: 0) }
+}
+
+/// Signals with one argument (`row-selected`).
+private let argumentSignal: @convention(c) (gpointer?, gpointer?, gpointer?) -> Void = { _, argument, data in
+    let (action, argument) = (Int(bitPattern: data), Int(bitPattern: argument))
+    MainActor.assumeIsolated { run(action, argument: argument) }
+}
+
+@MainActor
+private func run(_ action: Int, argument: Int) {
+    guard let data = UnsafeMutableRawPointer(bitPattern: action) else { return }
+    Unmanaged<SignalAction>.fromOpaque(data).takeUnretainedValue().action(UnsafeMutableRawPointer(bitPattern: argument))
+}
+
+@MainActor
+func on<U>(_ instance: UnsafeMutablePointer<U>?, _ signal: String, _ action: @escaping @MainActor () -> Void) {
+    let box = Unmanaged.passRetained(SignalAction { _ in action() }).toOpaque()
+    g_signal_connect_data(
+        instance, signal, unsafeBitCast(simpleSignal, to: GCallback.self), box, releaseAction,
+        GConnectFlags(rawValue: 0))
+}
+
+@MainActor
+func on<U>(
+    _ instance: UnsafeMutablePointer<U>?, _ signal: String,
+    with action: @escaping @MainActor (UnsafeMutableRawPointer?) -> Void
+) {
+    let box = Unmanaged.passRetained(SignalAction(action)).toOpaque()
+    g_signal_connect_data(
+        instance, signal, unsafeBitCast(argumentSignal, to: GCallback.self), box, releaseAction,
+        GConnectFlags(rawValue: 0))
+}
+
+@MainActor
+func styled(_ widget: Widget?, _ classes: String...) -> Widget? {
+    for name in classes { gtk_widget_add_css_class(widget, name) }
+    return widget
+}
+
+@MainActor
+func label(_ text: String, _ classes: String..., xalign: Float = 0, wraps: Bool = false) -> Widget? {
+    let widget = gtk_label_new(text)
+    for name in classes { gtk_widget_add_css_class(widget, name) }
+    gtk_label_set_xalign(cast(widget), xalign)
+    if wraps {
+        gtk_label_set_wrap(cast(widget), 1)
+        if xalign == 0.5 { gtk_label_set_justify(cast(widget), GTK_JUSTIFY_CENTER) }
+    }
+    return widget
+}
+
+@MainActor
+func box(_ orientation: GtkOrientation, spacing: Int32, _ children: [Widget?]) -> Widget? {
+    let widget = gtk_box_new(orientation, spacing)
+    for child in children { gtk_box_append(cast(widget), child) }
+    return widget
+}
+
+@MainActor
+func margins(_ widget: Widget?, vertical: Int32, horizontal: Int32) -> Widget? {
+    gtk_widget_set_margin_top(widget, vertical)
+    gtk_widget_set_margin_bottom(widget, vertical)
+    gtk_widget_set_margin_start(widget, horizontal)
+    gtk_widget_set_margin_end(widget, horizontal)
+    return widget
+}
+
+@MainActor
+func icon(_ name: String, size: Int32 = 16, _ classes: String...) -> Widget? {
+    let image = gtk_image_new_from_icon_name(name)
+    gtk_image_set_pixel_size(cast(image), size)
+    for name in classes { gtk_widget_add_css_class(image, name) }
+    return image
+}
+
+extension StatusTone {
+    /// libadwaita's style class for the tone (`success`, `warning`, `error`; dimmed for the rest).
+    var styleClass: String {
+        switch self {
+        case .success: "success"
+        case .warning: "warning"
+        case .error: "error"
+        case .info: "accent"
+        case .neutral: "dim-label"
+        }
+    }
+}

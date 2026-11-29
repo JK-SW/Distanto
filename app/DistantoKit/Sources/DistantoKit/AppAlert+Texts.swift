@@ -1,4 +1,7 @@
 extension AppAlert {
+    /// The button that closes the alert (the macOS app's alerts have the system's OK).
+    public static let dismiss: LocalizedText = "OK"
+
     public var title: LocalizedText {
         switch self {
         case .profilesUnreadable: "Saved connections cannot be read"

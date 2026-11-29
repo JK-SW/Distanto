@@ -80,7 +80,8 @@ jobs:
             pkg-config patchelf curl rsync libpcsclite-dev \
             libx11-dev libxext-dev libxrandr-dev libxcursor-dev libxi-dev libxss-dev libxtst-dev \
             libxkbcommon-dev libwayland-dev wayland-protocols libdecor-0-dev libegl-dev libgl-dev \
-            libdrm-dev libgbm-dev libpulse-dev libdbus-1-dev libudev-dev libcurl4-openssl-dev
+            libdrm-dev libgbm-dev libpulse-dev libdbus-1-dev libudev-dev libcurl4-openssl-dev \
+            libadwaita-1-dev
 
       - name: Show toolchain
         run: clang --version && cmake --version
@@ -142,3 +143,6 @@ jobs:
 
       - name: Unit tests (DistantoKit)
         run: swift test --package-path app/DistantoKit
+
+      - name: Build and test the Linux app
+        run: swift test --package-path app/DistantoLinux

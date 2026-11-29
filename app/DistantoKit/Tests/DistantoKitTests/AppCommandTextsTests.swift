@@ -74,7 +74,7 @@ extension AppCatalogTests {
         let catalog = try #require(try JSONSerialization.jsonObject(with: data) as? [String: Any])
         let strings = try #require(catalog["strings"] as? [String: [String: Any]])
         // The same in every language: names and examples.
-        let unchanged: Set = ["NLA", "PIN", "TLS", "rdg.example.com"]
+        let unchanged: Set = ["NLA", "OK", "PIN", "TLS", "rdg.example.com"]
         // The kinds only: a translation may take them by position (`%2$@`), a plural form may leave one out.
         func placeholders(_ text: String) -> Set<String> {
             Set(text.matches(of: /%(?:\d+\$)?(@|lld|d)/).map { String($0.output.1) })

@@ -55,3 +55,10 @@ defaults delete io.github.jk-sw.distanto AllowKeepSessionActive
 Distanto keeps its own state in these keys; do not set them: `RememberedSecurity`, `PKINITAnchors`,
 `ApprovedPKCS11Modules` (smart card modules approved in the app; only approvals saved by the app
 count, not values from a configuration profile or the command line).
+
+## Linux (in development)
+
+The Linux app logs errors to standard error, which the desktop session's journal keeps
+(`journalctl --user`). Its other messages, which macOS does not keep by default either, are written
+too when it is started with `DISTANTO_LOG=info`, for example while looking for a problem. Addresses
+and names are left out or replaced by hashes, as on macOS.

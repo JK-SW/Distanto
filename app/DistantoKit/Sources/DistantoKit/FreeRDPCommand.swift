@@ -40,6 +40,21 @@ public struct FreeRDPCommand: Equatable, Sendable {
         app.appending(path: "Contents/PlugIns/krb5")
     }
 
+    /// The client of the Linux app: its helper directory (`scripts/assemble-helper-linux.sh`; checked
+    /// by `scripts/test-linux.sh`) holds the executable and the Kerberos plugins.
+    public enum LinuxHelper {
+        public static let clientPath = "bin/sdl-freerdp"
+        public static let kerberosPluginsPath = "lib/krb5/plugins"
+
+        public static func client(in helper: URL) -> URL {
+            helper.appending(path: clientPath)
+        }
+
+        public static func kerberosPlugins(in helper: URL) -> URL {
+            helper.appending(path: kerberosPluginsPath, directoryHint: .isDirectory)
+        }
+    }
+
     public enum BuildError: Error, Equatable, Sendable {
         /// The PKCS#11 module path cannot be passed safely as a FreeRDP sub-option.
         case invalidModulePath
