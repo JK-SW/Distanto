@@ -8,9 +8,11 @@ public import Foundation
 /// The key is made as SwiftUI makes it from a string literal: `"Expires in \(days) days"` is the key
 /// `Expires in %lld days` with the argument `days`, and an interpolated string becomes `%@`.
 public struct LocalizedText: Hashable, Sendable, ExpressibleByStringInterpolation {
-    public enum Argument: Hashable, Sendable {
+    public indirect enum Argument: Hashable, Sendable {
         case text(String)
         case number(Int)
+        /// Another text of the catalog, translated into the same language before it is put in.
+        case localized(LocalizedText)
     }
 
     /// The key in the catalog (the English text with `%@` / `%lld` placeholders).
@@ -57,6 +59,12 @@ public struct LocalizedText: Hashable, Sendable, ExpressibleByStringInterpolatio
             key += "%lld"
             arguments.append(.number(value))
         }
+
+        /// A text inside a text: `"A reconnection attempt failed: \(failure.title)"`.
+        public mutating func appendInterpolation(_ value: LocalizedText) {
+            key += "%@"
+            arguments.append(.localized(value))
+        }
     }
 
     /// The number that chooses the plural form (the catalog's variations have one number).
@@ -66,7 +74,7 @@ public struct LocalizedText: Hashable, Sendable, ExpressibleByStringInterpolatio
 
     /// `format` (the translation of the key) with the arguments put in: `%@`, `%lld`, `%d` in
     /// order, `%1$@` and the like by position, `%%` as a percent sign.
-    public func filling(_ format: String) -> String {
+    func filling(_ format: String) -> String {
         var result = ""
         var next = 0
         var rest = Substring(format)
@@ -93,10 +101,20 @@ public struct LocalizedText: Hashable, Sendable, ExpressibleByStringInterpolatio
             switch arguments.indices.contains(index) ? arguments[index] : nil {
             case .text(let value)?: result += value
             case .number(let value)?: result += String(value)
+            case .localized(let text)?: result += text.key  // not translated yet: see `resolved`
             case nil: result += "%" + specifier
             }
         }
         return result + rest
+    }
+
+    /// The texts inside this one translated by `translate` (`.localized` → `.text`).
+    public func resolved(_ translate: (LocalizedText) -> String) -> LocalizedText {
+        LocalizedText(
+            key: key,
+            arguments: arguments.map {
+                if case .localized(let text) = $0 { .text(translate(text)) } else { $0 }
+            })
     }
 
     /// Longest first, so `lld` is not read as `l`.
@@ -120,10 +138,11 @@ extension Locale {
         /// with an American region would otherwise read "3 dní" instead of "3 dny").
         public func translated(bundle: Bundle, language: String) -> String {
             let format = bundle.localizedString(forKey: key, value: nil, table: nil)
-            let values: [any CVarArg] = arguments.map {
+            let values: [any CVarArg] = resolved { $0.translated(bundle: bundle, language: language) }.arguments.map {
                 switch $0 {
                 case .text(let value): value
                 case .number(let value): value
+                case .localized(let text): text.key  // resolved above
                 }
             }
             guard !values.isEmpty else { return format }

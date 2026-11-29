@@ -28,37 +28,54 @@ struct LogView: View {
         }
         .overlay {
             if !hasLog, entries.isEmpty {
-                ContentUnavailableView(
-                    "No connection yet", systemImage: "text.alignleft",
-                    description: Text("The log of the last connection appears here."))
+                ContentUnavailableView {
+                    Label {
+                        Text(shared: LogWindow.noConnection)
+                    } icon: {
+                        Image(systemName: "text.alignleft")
+                    }
+                } description: {
+                    Text(shared: LogWindow.noConnectionDetail)
+                }
             } else if !hasLog, !importantOnly {
-                ContentUnavailableView(
-                    "The client has not written anything yet", systemImage: "text.alignleft",
-                    description: Text("Its lines appear here once it starts."))
+                ContentUnavailableView {
+                    Label {
+                        Text(shared: LogWindow.nothingWritten)
+                    } icon: {
+                        Image(systemName: "text.alignleft")
+                    }
+                } description: {
+                    Text(shared: LogWindow.nothingWrittenDetail)
+                }
             }
         }
         .toolbar {
-            Picker("Show", selection: $importantOnly) {
-                Text("Important").tag(true)
-                Text("Details").tag(false)
+            Picker(selection: $importantOnly) {
+                Text(shared: LogWindow.important).tag(true)
+                Text(shared: LogWindow.details).tag(false)
+            } label: {
+                Text(shared: LogWindow.show)
             }
             .pickerStyle(.segmented)
-            .help("Important: the steps and problems of the connection in words. Details: every line of the log.")
+            .help(Text(shared: LogWindow.showHelp))
             .accessibilityIdentifier("log.view")
             Button(action: copyLog) {
-                Label("Copy Log", systemImage: "doc.on.doc")
+                Label {
+                    Text(shared: LogWindow.copy)
+                } icon: {
+                    Image(systemName: "doc.on.doc")
+                }
             }
-            .help("Copy what the window shows: the important messages, or every line of the log")
+            .help(Text(shared: LogWindow.copyHelp))
             .disabled(importantOnly ? entries.isEmpty : !hasLog && logFile == nil)
             Button(action: saveLog) {
-                Label("Save Log…", systemImage: "square.and.arrow.down")
+                Label {
+                    Text(shared: LogWindow.save)
+                } icon: {
+                    Image(systemName: "square.and.arrow.down")
+                }
             }
-            .help(
-                """
-                Save a ZIP archive with the important messages, the whole log and diagnostic information, \
-                without the names of the computer, the gateway and your account, to send it to your IT department
-                """
-            )
+            .help(Text(shared: LogWindow.saveHelp))
             .disabled(entries.isEmpty && !hasLog && logFile == nil)
         }
     }
@@ -144,7 +161,7 @@ extension LogView {
                 case .error: "✖ "
                 }
             let text: String =
-                if case .unknown(let text, _) = entry.event { text } else { entry.event.message ?? "" }
+                if case .unknown(let text, _) = entry.event { text } else { entry.event.appMessage ?? "" }
             return "\(entry.time)  \(mark)\(text)"
         }
         .joined(separator: "\n") + "\n"
@@ -226,7 +243,7 @@ private struct EventList: View {
     private func message(of event: ConnectionLogEvent) -> some View {
         if case .unknown(let text, _) = event {
             Text(verbatim: text).font(.system(.caption, design: .monospaced))
-        } else if let message = event.message {
+        } else if let message = event.appMessage {
             Text(message)
         }
     }
@@ -248,54 +265,11 @@ private struct EventList: View {
     }
 
     static func label(of severity: ConnectionLogEvent.Severity) -> Text {
-        switch severity {
-        case .info: Text("Information")
-        case .warning: Text("Warning")
-        case .error: Text("Error")
-        }
+        Text(shared: severity.label)
     }
 }
 
 extension ConnectionLogEvent {
-    /// The sentence of the important messages view; `nil` for a line of the client (`unknown`).
-    var message: String? {
-        switch self {
-        case .connecting: String(localized: "Connecting…")
-        case .signingInToGateway: String(localized: "Signing in to the gateway with the card…")
-        case .gatewayAccepted: String(localized: "The gateway accepted the card.")
-        case .security(.nla): String(localized: "The connection to the computer is secured with NLA.")
-        case .security(.tls): String(localized: "The connection to the computer is secured with TLS.")
-        case .security(.rdp):
-            String(
-                localized: """
-                    The computer uses RDP Security with the older RC4 encryption. Windows asks for your sign-in \
-                    details again.
-                    """)
-        case .desktopShown: String(localized: "The remote desktop is open.")
-        case .signedIn: String(localized: "Signed in to Windows.")
-        case .changedCertificateTrusted:
-            String(localized: "The computer's changed certificate was trusted (confirmed by its fingerprint).")
-        case .renewedCertificateVerified:
-            String(localized: "The computer's renewed certificate was verified by Kerberos and saved.")
-        case .connectionInterrupted: SessionStatus.reconnectingTitle.translated()
-        case .gatewaySessionExpired:
-            String(localized: "The gateway ended the connection when its time limit ran out. Reconnecting…")
-        case .soundFailed: String(localized: "Playing sound failed.")
-        case .reconnecting(let attempt, let total): String(localized: "Reconnecting (attempt \(attempt) of \(total))…")
-        case .reconnected: String(localized: "The connection was restored.")
-        case .reconnectFailed(let failure):
-            String(localized: "A reconnection attempt failed: \(failure.title.translated())")
-        case .cardRemoved: String(localized: "The card was removed from the reader.")
-        case .cardInserted: String(localized: "The card is back in the reader.")
-        case .scaleChanged(let percent?):
-            String(
-                localized:
-                    "The scale of the remote desktop was changed to \((Double(percent) / 100).formatted(.percent)).")
-        case .scaleChanged(nil): String(localized: "The remote desktop uses the scale of each display again.")
-        case .ended(.closedByUser): String(localized: "Disconnected.")
-        case .ended(.failed(.other(let code))): String(localized: "The connection failed (\(code))")
-        case .ended(.failed(let failure)): failure.title.translated()
-        case .unknown: nil
-        }
-    }
+    /// The sentence of the important messages view in the app's language.
+    var appMessage: String? { message(locale: .app)?.translated() }
 }

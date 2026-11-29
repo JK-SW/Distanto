@@ -64,9 +64,13 @@ struct AppToolbar: ToolbarContent {
             Button {
                 openWindow(id: WindowID.log)
             } label: {
-                Label("Connection Log", systemImage: "doc.text.magnifyingglass")
+                Label {
+                    Text(shared: LogWindow.title)
+                } icon: {
+                    Image(systemName: "doc.text.magnifyingglass")
+                }
             }
-            .help("Connection Log")
+            .help(Text(shared: LogWindow.title))
             .accessibilityIdentifier("toolbar.log")
 
             Button {

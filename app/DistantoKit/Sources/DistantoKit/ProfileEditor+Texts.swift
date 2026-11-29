@@ -174,7 +174,7 @@ extension ProfileEditor {
         "Automatic (\(percent(ScreenMetrics.defaultWindowPercent, locale: locale)) of the screen)"
     }
 
-    public static func percent(_ scale: Int, locale: Locale) -> String {
+    nonisolated public static func percent(_ scale: Int, locale: Locale) -> String {
         (Double(scale) / 100).formatted(.percent.locale(locale))
     }
 

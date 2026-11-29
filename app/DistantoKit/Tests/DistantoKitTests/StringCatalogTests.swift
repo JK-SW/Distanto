@@ -261,7 +261,9 @@ struct AppCatalogTests {
             for match in key.replacingOccurrences(of: "%%", with: "").matches(of: pattern) {
                 let index = match.1.flatMap { Int($0) }.map { $0 - 1 } ?? next
                 next = index + 1
-                arguments[index] = match.2 == "@" ? .text("Jan") : .number(number)
+                // A text inside the text (translated first) with odd numbers, a plain word otherwise.
+                let text: LocalizedText.Argument = number.isMultiple(of: 2) ? .text("Jan") : .localized("Connected")
+                arguments[index] = match.2 == "@" ? text : .number(number)
             }
             return LocalizedText(
                 key: key,
