@@ -1,0 +1,119 @@
+import AppKit
+import CryptoKit
+@preconcurrency import CryptoTokenKit
+import DistantoKit
+import Security
+
+extension CardPlatform {
+    /// The cards on macOS: certificates from the keychain items of the tokens (the middleware's token
+    /// extension, CryptoTokenKit), insertion and removal from `TKTokenWatcher`, the readers from
+    /// `CardReaderWatcher`, waking from NSWorkspace.
+    @MainActor static var mac: CardPlatform {
+        #if DEBUG
+            // `DISTANTO_DEMO_CARD=<holder>`: screenshots of the documentation (never in a release).
+            let demoCardHolder = ProcessInfo.processInfo.environment["DISTANTO_DEMO_CARD"]
+        #else
+            let demoCardHolder: String? = nil
+        #endif
+        let logger = AppLogger.unified(category: "card")
+        return CardPlatform(
+            readCertificates: MacCardWatch.readCertificates,
+            watch: { report in MacCardWatch(logger: logger, report: report) },
+            checkExecutable: Bundle.main.executableURL, logger: logger, demoCardHolder: demoCardHolder)
+    }
+}
+
+/// Reports the system's card events to the monitor while it exists.
+@MainActor
+private final class MacCardWatch {
+    private let watcher = TKTokenWatcher()
+    private let readers = CardReaderWatcher()
+    private var observers: [any NSObjectProtocol] = []
+    private let logger: AppLogger
+
+    init(logger: AppLogger, report: @escaping @MainActor @Sendable (CardEvent) -> Void) {
+        self.logger = logger
+        readers.onChange = { present in report(.cardInSomeReader(present)) }
+        readers.onReaderChange = { reader, present in report(.reader(reader, cardIn: present)) }
+        // CryptoTokenKit calls its handlers on an XPC queue: they must not be main actor isolated
+        // (Swift would trap), so they are explicitly @Sendable and hop to the main actor.
+        watcher.setInsertionHandler { @Sendable [weak self] tokenID in
+            Task { @MainActor in self?.tokenInserted(tokenID, report: report) }
+        }
+        observers.append(
+            NSWorkspace.shared.notificationCenter.addObserver(
+                forName: NSWorkspace.didWakeNotification, object: nil, queue: .main
+            ) { @Sendable _ in
+                Task { @MainActor in report(.wokeUp) }
+            })
+    }
+
+    private func tokenInserted(_ tokenID: String, report: @escaping @MainActor @Sendable (CardEvent) -> Void) {
+        logger.info("Token inserted: \(public: tokenID)")
+        let logger = logger
+        watcher.addRemovalHandler(
+            { @Sendable removed in
+                Task { @MainActor in
+                    logger.info("Token removed: \(public: removed)")
+                    report(.tokensChanged)
+                }
+            }, forTokenID: tokenID)
+        report(.tokensChanged)
+    }
+
+    static func readCertificates() -> [CardCertificate] {
+        let query: [String: Any] = [
+            kSecClass as String: kSecClassIdentity,
+            kSecAttrAccessGroup as String: kSecAttrAccessGroupToken,
+            kSecMatchLimit as String: kSecMatchLimitAll,
+            kSecReturnRef as String: true,
+            kSecReturnAttributes as String: true,
+        ]
+        var result: CFTypeRef?
+        guard SecItemCopyMatching(query as CFDictionary, &result) == errSecSuccess,
+            let items = result as? [[String: Any]]
+        else { return [] }
+
+        return items.compactMap { item -> CardCertificate? in
+            guard let tokenID = item[kSecAttrTokenID as String] as? String,
+                let ref = item[kSecValueRef as String],
+                CFGetTypeID(ref as CFTypeRef) == SecIdentityGetTypeID()
+            else { return nil }
+            // swiftlint:disable:next force_cast
+            let identity = ref as! SecIdentity
+            var certificate: SecCertificate?
+            guard SecIdentityCopyCertificate(identity, &certificate) == errSecSuccess, let certificate else {
+                return nil
+            }
+            let name = SecCertificateCopySubjectSummary(certificate) as String? ?? tokenID
+            let der = SecCertificateCopyData(certificate) as Data
+            let sha1 = Insecure.SHA1.hash(data: der).lowercaseHex
+            let values =
+                SecCertificateCopyValues(
+                    certificate,
+                    [kSecOIDExtendedKeyUsage, kSecOIDX509V1ValidityNotBefore, kSecOIDX509V1ValidityNotAfter] as CFArray,
+                    nil) as? [String: Any] ?? [:]
+            return CardCertificate(
+                tokenID: tokenID, holderName: name, sha1: sha1,
+                extendedKeyUsages: extendedKeyUsages(in: values),
+                notBefore: date(in: values, key: kSecOIDX509V1ValidityNotBefore),
+                notAfter: date(in: values, key: kSecOIDX509V1ValidityNotAfter), der: der)
+        }
+        .sorted { $0.holderName < $1.holderName }
+    }
+
+    private static func extendedKeyUsages(in values: [String: Any]) -> [Data] {
+        guard let eku = values[kSecOIDExtendedKeyUsage as String] as? [String: Any],
+            let usages = eku[kSecPropertyKeyValue as String] as? [Data]
+        else { return [] }
+        return usages
+    }
+
+    /// Validity dates are given as seconds since the reference date (CFAbsoluteTime).
+    private static func date(in values: [String: Any], key: CFString) -> Date? {
+        guard let entry = values[key as String] as? [String: Any],
+            let seconds = entry[kSecPropertyKeyValue as String] as? NSNumber
+        else { return nil }
+        return Date(timeIntervalSinceReferenceDate: seconds.doubleValue)
+    }
+}

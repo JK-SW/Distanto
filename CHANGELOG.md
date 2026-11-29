@@ -10,6 +10,8 @@ verze se číslují podle [Semantic Versioning](https://semver.org/lang/cs/). Ak
   připojení znovu načte modul karty a ověří brána (dřív zůstal stav brány z předchozího připojení).
 - Datum platnosti certifikátu (v přehledu připojení i na uvítací obrazovce) a procenta měřítka v záznamu připojení se píší podle
   jazyka aplikace (dřív podle regionu systému, takže česká věta mohla mít anglický formát a naopak).
+- Když se karta vyjme nebo vymění během její kontroly (pár sekund po vložení), výsledek té kontroly se už nepoužije:
+  připojení počká na kontrolu karty, která je ve čtečce teď (dřív mohlo převzít čtečku vyjmuté karty).
 
 ## [0.7.5] - 2026-11-28
 

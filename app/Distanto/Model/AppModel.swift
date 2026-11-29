@@ -21,7 +21,7 @@ final class AppModel {
     var alert: AppAlert?
 
     let session = SessionController(platform: .mac)
-    let cards = CardMonitor()
+    let cards = CardMonitor(platform: .mac)
     private let donation = DonationPrompt()
     /// What automatic connection security remembered per connection.
     let securityMemory = SecurityMemory.standard()
