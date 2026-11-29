@@ -127,6 +127,87 @@ struct AppCatalogTests {
             ])
     }
 
+    static let failures: [SessionFailure] = [
+        .noCertificate, .wrongPIN, .cardLocked, .cardRefusedLogin, .gatewayUnreachable, .gatewayDenied,
+        .untrustedCertificate, .gatewayCertificateNotPublic, .multipleCertificates, .gatewayCertificateChanged,
+        .unsupportedCardKey, .pinTimedOut, .computerUnreachable, .securityRefused, .computerOffersOnlyWeakerSecurity,
+        .computerCertificateChanged, .notAllowedOnComputer, .kerberosFailed, .clockSkew, .domainUnreachable,
+        .computerUnknownToDomain, .accountUnknownToDomain, .accountRevoked, .domainNotTrusted,
+        .cardCertificateRejected, .accountDisabled, .accountLockedOut, .accountExpired, .accountRestricted,
+        .computerNotAllowedByGateway, .gatewayTemporarilyUnavailable, .gatewayNoSmartCard, .computerRefused,
+        .noLicense, .windowsFailed, .connectionLost, .sessionTakenOver, .idleTimeout, .disconnectedByServer,
+        .clientCrashed(signal: SIGKILL), .clientCrashed(signal: SIGSEGV), .other("ERRCONNECT_EXAMPLE"),
+    ]
+
+    /// Does not compile when `SessionFailure` gets a new case: add it here and to `failures`.
+    @Test(arguments: failures) func failuresListsEveryCase(failure: SessionFailure) {
+        switch failure {
+        case .noCertificate, .wrongPIN, .cardLocked, .cardRefusedLogin, .gatewayUnreachable, .gatewayDenied,
+            .untrustedCertificate, .gatewayCertificateNotPublic, .multipleCertificates, .gatewayCertificateChanged,
+            .unsupportedCardKey, .pinTimedOut, .computerUnreachable, .securityRefused,
+            .computerOffersOnlyWeakerSecurity, .computerCertificateChanged, .notAllowedOnComputer, .kerberosFailed,
+            .clockSkew, .domainUnreachable, .computerUnknownToDomain, .accountUnknownToDomain, .accountRevoked,
+            .domainNotTrusted, .cardCertificateRejected, .accountDisabled, .accountLockedOut, .accountExpired,
+            .accountRestricted, .computerNotAllowedByGateway, .gatewayTemporarilyUnavailable, .gatewayNoSmartCard,
+            .computerRefused, .noLicense, .windowsFailed, .connectionLost, .sessionTakenOver, .idleTimeout,
+            .disconnectedByServer, .clientCrashed, .other:
+            #expect(Self.failures.contains(failure))
+        }
+    }
+
+    /// Each flag on its own, so every branch of the advice is reached.
+    static var contexts: [FailureContext] {
+        var contexts = [FailureContext()]
+        let flags: [WritableKeyPath<FailureContext, Bool>] = [
+            \.computerMayRequireStrongerSecurity, \.requiresFailedNLA, \.requiresNLAWithoutAnchor,
+            \.securityWeakened, \.connectsWithoutNLANextTime,
+        ]
+        for flag in flags {
+            var context = FailureContext()
+            context[keyPath: flag] = true
+            contexts.append(context)
+        }
+        for method in [SecurityMethod.nla, .tls] {
+            var context = FailureContext()
+            context.computerRequires = method
+            contexts.append(context)
+        }
+        var trust = FailureContext()
+        trust.trustableFingerprint = "ab:cd"
+        contexts.append(trust)
+        return contexts
+    }
+
+    @Test func failureTextsAreTranslated() throws {
+        let catalog = try Self.catalog()
+        for failure in Self.failures {
+            for context in Self.contexts {
+                let texts = [failure.title, failure.advice(context), failure.action(context)?.title].compactMap { $0 }
+                for text in texts {
+                    for language in ["cs", "sk"] {
+                        let translated = catalog.string(text, language: language)
+                        #expect(translated != catalog.string(text, language: "en"), "\(language): \(text.key)")
+                        #expect(!translated.contains("%"), "\(language): \(text.key)")
+                    }
+                }
+            }
+        }
+    }
+
+    @Test func failureActions() {
+        var trust = FailureContext()
+        trust.trustableFingerprint = "ab:cd"
+        var weaker = FailureContext()
+        weaker.securityWeakened = true
+        var nla = FailureContext()
+        nla.requiresFailedNLA = true
+        #expect(SessionFailure.computerCertificateChanged.action(trust) == .trustNewComputerCertificate)
+        #expect(SessionFailure.computerCertificateChanged.action(FailureContext()) == nil)
+        #expect(SessionFailure.computerOffersOnlyWeakerSecurity.action(weaker) == .connectWithWeakerSecurity)
+        #expect(SessionFailure.securityRefused.action(nla) == .tryNLAAgain)
+        #expect(SessionFailure.wrongPIN.action(trust) == nil)
+    }
+
     /// Only what `StringCatalog` reads: plain translations and plurals by one number.
     @Test func catalogUsesOnlyWhatLinuxReads() throws {
         let json = try JSONSerialization.jsonObject(with: Data(contentsOf: Self.url)) as? [String: Any]

@@ -283,7 +283,8 @@ extension ConnectionLogEvent {
         case .soundFailed: String(localized: "Playing sound failed.")
         case .reconnecting(let attempt, let total): String(localized: "Reconnecting (attempt \(attempt) of \(total))…")
         case .reconnected: String(localized: "The connection was restored.")
-        case .reconnectFailed(let failure): String(localized: "A reconnection attempt failed: \(failure.title)")
+        case .reconnectFailed(let failure):
+            String(localized: "A reconnection attempt failed: \(failure.title.translated())")
         case .cardRemoved: String(localized: "The card was removed from the reader.")
         case .cardInserted: String(localized: "The card is back in the reader.")
         case .scaleChanged(let percent?):
@@ -293,7 +294,7 @@ extension ConnectionLogEvent {
         case .scaleChanged(nil): String(localized: "The remote desktop uses the scale of each display again.")
         case .ended(.closedByUser): String(localized: "Disconnected.")
         case .ended(.failed(.other(let code))): String(localized: "The connection failed (\(code))")
-        case .ended(.failed(let failure)): failure.title
+        case .ended(.failed(let failure)): failure.title.translated()
         case .unknown: nil
         }
     }
