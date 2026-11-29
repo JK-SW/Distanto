@@ -82,7 +82,7 @@ struct FreeRDPCommandTests {
         #expect(asking.arguments.contains("+sdl-allow-screensaver"))
     }
 
-    @Test func savedSettingsAreOnUntilTurnedOff() throws {
+    @Test(.usesPreferences) func savedSettingsAreOnUntilTurnedOff() throws {
         let (defaults, domain) = try TestDefaults.make()
         defer { TestDefaults.remove(domain) }
         let question = DisconnectQuestion(title: "Q", detail: "", disconnect: "D", cancel: "C")
@@ -98,7 +98,7 @@ struct FreeRDPCommandTests {
     }
 
     /// Keeping an idle session active is offered only after the hidden setting is turned on.
-    @Test func keepSessionActiveIsHiddenUntilAllowed() throws {
+    @Test(.usesPreferences) func keepSessionActiveIsHiddenUntilAllowed() throws {
         let (defaults, domain) = try TestDefaults.make()
         defer { TestDefaults.remove(domain) }
         let question = DisconnectQuestion(title: "Q", detail: "", disconnect: "D", cancel: "C")
