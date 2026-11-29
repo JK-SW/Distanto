@@ -61,9 +61,9 @@ struct DistantoApp: App {
             // Shows the connections again after the sidebar was dragged closed.
             SidebarCommands()
             CommandGroup(replacing: .appInfo) {
-                OpenWindowButton(title: Text("About Distanto"), id: WindowID.about)
+                OpenWindowButton(title: AppCommand.about.title, id: WindowID.about)
                 if updater.isAvailable {
-                    Button("Check for Updates…") { updater.checkForUpdates() }
+                    Button(shared: AppCommand.checkForUpdates.title) { updater.checkForUpdates() }
                         .disabled(!updater.canCheckForUpdates)
                 }
             }
@@ -77,14 +77,14 @@ struct DistantoApp: App {
                     .disabled(model.isBusy)
             }
             CommandGroup(replacing: .help) {
-                Link(
-                    "Distanto User Guide",
-                    destination: ProjectLinks.userGuide(language: Bundle.main.preferredLocalizations.first))
+                Link(destination: ProjectLinks.userGuide(language: Bundle.main.preferredLocalizations.first)) {
+                    Text(shared: AppCommand.userGuide.title)
+                }
                 // No shortcut: ⌘? (⌘⇧/) belongs to the system's Help menu search.
-                OpenWindowButton(title: Text("Keyboard Shortcuts"), id: WindowID.shortcuts)
+                OpenWindowButton(title: AppCommand.keyboardShortcuts.title, id: WindowID.shortcuts)
             }
             CommandGroup(after: .windowArrangement) {
-                OpenWindowButton(title: Text(shared: LogWindow.title), id: WindowID.log)
+                OpenWindowButton(title: LogWindow.title, id: WindowID.log)
                     .keyboardShortcut("l", modifiers: [.command, .option])
             }
         }
@@ -93,12 +93,12 @@ struct DistantoApp: App {
             SettingsView(updater: updater)
         }
 
-        Window("Keyboard Shortcuts", id: WindowID.shortcuts) {
+        Window(Text(shared: ClientShortcut.title), id: WindowID.shortcuts) {
             KeyboardShortcutsView()
         }
         .windowResizability(.contentSize)
 
-        Window("About Distanto", id: WindowID.about) {
+        Window(Text(shared: AboutDistanto.title), id: WindowID.about) {
             AboutView()
         }
         .windowResizability(.contentSize)
@@ -121,16 +121,12 @@ enum WindowID {
 }
 
 private struct OpenWindowButton: View {
-    let title: Text
+    let title: LocalizedText
     let id: String
     @Environment(\.openWindow) private var openWindow
 
     var body: some View {
-        Button {
-            openWindow(id: id)
-        } label: {
-            title
-        }
+        Button(shared: title) { openWindow(id: id) }
     }
 }
 
@@ -339,10 +335,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         // E.g. Quit in the Dock menu while the remote desktop is in front.
         NSApp.activate()
         let alert = NSAlert()
-        alert.messageText = String(localized: "Quit Distanto and disconnect?")
-        alert.informativeText = String(localized: "The remote desktop connection will be closed.")
-        alert.addButton(withTitle: String(localized: "Quit and Disconnect"))
-        alert.addButton(withTitle: String(localized: "Cancel"))
+        alert.messageText = QuitQuestion.title.translated()
+        alert.informativeText = QuitQuestion.message.translated()
+        alert.addButton(withTitle: QuitQuestion.quit.translated())
+        alert.addButton(withTitle: QuitQuestion.cancel.translated())
         guard alert.runModal() == .alertFirstButtonReturn else { return .terminateCancel }
         let connected = session.phase?.hasDesktop == true
         session.stop()

@@ -29,9 +29,9 @@ struct ConnectView: View {
                             Button {
                                 withAnimation { columns = .all }
                             } label: {
-                                Label("Show Connections", systemImage: "sidebar.left")
+                                Label(shared: AppCommand.showConnections.title, systemImage: "sidebar.left")
                             }
-                            .help("Show Connections")
+                            .help(Text(shared: AppCommand.showConnections.title))
                             .accessibilityIdentifier("toolbar.showSidebar")
                         }
                     }
@@ -64,11 +64,7 @@ struct AppToolbar: ToolbarContent {
             Button {
                 openWindow(id: WindowID.log)
             } label: {
-                Label {
-                    Text(shared: LogWindow.title)
-                } icon: {
-                    Image(systemName: "doc.text.magnifyingglass")
-                }
+                Label(shared: LogWindow.title, systemImage: "doc.text.magnifyingglass")
             }
             .help(Text(shared: LogWindow.title))
             .accessibilityIdentifier("toolbar.log")
@@ -76,9 +72,9 @@ struct AppToolbar: ToolbarContent {
             Button {
                 openWindow(id: WindowID.shortcuts)
             } label: {
-                Label("Keyboard Shortcuts", systemImage: "keyboard")
+                Label(shared: AppCommand.keyboardShortcuts.title, systemImage: "keyboard")
             }
-            .help("Keyboard Shortcuts")
+            .help(Text(shared: AppCommand.keyboardShortcuts.title))
             .accessibilityIdentifier("toolbar.shortcuts")
         }
     }

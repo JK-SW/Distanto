@@ -31,3 +31,14 @@ extension Button where Label == Text {
         self.init(action: action) { Text(shared: title) }
     }
 }
+
+extension Label where Title == Text, Icon == Image {
+    /// A label titled with a text of the shared code (toolbar buttons and the like).
+    init(shared title: LocalizedText, systemImage: String) {
+        self.init {
+            Text(shared: title)
+        } icon: {
+            Image(systemName: systemImage)
+        }
+    }
+}
