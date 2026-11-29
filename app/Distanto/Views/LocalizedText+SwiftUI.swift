@@ -12,6 +12,11 @@ extension Text {
     }
 }
 
+extension Locale {
+    /// Dates and numbers in the app's language (`Locale.texts(in:)`).
+    static var app: Locale { .texts(in: Bundle.main.preferredLocalizations.first ?? "en") }
+}
+
 extension LocalizedText {
     /// The text in the app's language. (Not a `String(localized:)` overload: a string literal would
     /// pick it instead of Foundation's, and Xcode would no longer find the app's own texts.)

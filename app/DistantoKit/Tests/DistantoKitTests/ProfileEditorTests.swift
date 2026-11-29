@@ -113,7 +113,7 @@ extension AppCatalogTests {
         texts += ProfileEditor.Action.allCases.map(\.title)
         texts += [ProfileEditor.importWarning, ProfileEditor.keepSessionActiveNote, ProfileEditor.deleteQuestion]
         texts += [ProfileEditor.automatic, ProfileEditor.mainDisplay, ProfileEditor.automaticCertificate]
-        texts += [ProfileEditor.certificateNotOnCard, ProfileEditor.automaticWindowSize()]
+        texts += [ProfileEditor.certificateNotOnCard, ProfileEditor.automaticWindowSize(locale: .texts(in: "en"))]
         texts += DisplaySettings.Mode.allCases.map(\.title) + WindowsSignIn.allCases.map(\.title)
         texts += ConnectionSecurity.allCases.flatMap { security in
             [nil, SecurityMethod.nla, .tls, .rdp].map { security.title(remembered: $0) }
@@ -131,7 +131,7 @@ extension AppCatalogTests {
         let certificate = CardCertificate(
             tokenID: "t", holderName: "Jan", sha1: "aa", extendedKeyUsages: [], notAfter: Date(timeIntervalSince1970: 0)
         )
-        texts += [ProfileEditor.display(option), ProfileEditor.certificate(certificate)]
+        texts += [ProfileEditor.display(option), ProfileEditor.certificate(certificate, locale: .texts(in: "en"))]
         return texts.compactMap { $0 }
     }
 

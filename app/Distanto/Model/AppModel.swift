@@ -171,8 +171,7 @@ final class AppModel {
     /// The gateway check to show: none during a session (it would be stale) or after an attempt
     /// that failed because the gateway did not answer (the failure says so).
     var shownGatewayStatus: GatewayReachability? {
-        guard !session.isRunning, session.phase != .ended(.failed(.gatewayUnreachable)) else { return nil }
-        return gatewayStatus
+        GatewayReachability.shown(gatewayStatus, sessionRunning: session.isRunning, phase: session.phase)
     }
 
     /// The card is being read or checked (a spinner next to its state).
@@ -411,7 +410,7 @@ extension AppModel {
         DisconnectQuestion(
             title: String(localized: "Disconnect from the remote desktop?"),
             detail: String(localized: "You can turn off this question in Distanto → Settings."),
-            disconnect: String(localized: "Disconnect"),
+            disconnect: SessionButton.disconnect.title.translated(),
             cancel: String(localized: "Cancel"))
     }
 }

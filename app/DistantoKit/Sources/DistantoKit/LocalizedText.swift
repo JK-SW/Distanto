@@ -1,9 +1,4 @@
-// Foundation is public only where `translated(bundle:language:)` (Bundle) exists.
-#if canImport(Darwin)
-    public import Foundation
-#else
-    import Foundation
-#endif
+public import Foundation
 
 /// A text of the app's string catalog (`Localizable.xcstrings`) with its arguments. The shared code
 /// says what to show; each app turns it into the user's language: the macOS app through its compiled
@@ -106,6 +101,16 @@ public struct LocalizedText: Hashable, Sendable, ExpressibleByStringInterpolatio
 
     /// Longest first, so `lld` is not read as `l`.
     static let specifiers = ["lld", "llu", "ld", "lu", "@", "d", "u"]
+}
+
+extension Locale {
+    /// For dates and numbers next to the texts: the language the texts are shown in (not the
+    /// system's, the app may have its own), with the region's conventions.
+    public static func texts(in language: String, region: Locale.Region? = Locale.current.region) -> Locale {
+        var components = Locale.Components(identifier: language)
+        components.region = region
+        return Locale(components: components)
+    }
 }
 
 #if canImport(Darwin)

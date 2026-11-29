@@ -170,11 +170,11 @@ extension ProfileEditor {
     public static let automatic: LocalizedText = "Automatic"
 
     /// "Automatic (80 % of the screen)".
-    public static func automaticWindowSize(locale: Locale = .current) -> LocalizedText {
+    public static func automaticWindowSize(locale: Locale) -> LocalizedText {
         "Automatic (\(percent(ScreenMetrics.defaultWindowPercent, locale: locale)) of the screen)"
     }
 
-    public static func percent(_ scale: Int, locale: Locale = .current) -> String {
+    public static func percent(_ scale: Int, locale: Locale) -> String {
         (Double(scale) / 100).formatted(.percent.locale(locale))
     }
 
@@ -188,7 +188,7 @@ extension ProfileEditor {
     public static let certificateNotOnCard: LocalizedText = "Certificate not on the inserted card"
 
     /// "Jan Novák – valid until 1 Dec 2027".
-    public static func certificate(_ certificate: CardCertificate, locale: Locale = .current) -> LocalizedText {
+    public static func certificate(_ certificate: CardCertificate, locale: Locale) -> LocalizedText {
         guard let notAfter = certificate.notAfter else { return .verbatim(certificate.holderName) }
         let day = notAfter.formatted(Date.FormatStyle(date: .abbreviated, time: .omitted).locale(locale))
         return "\(certificate.holderName) – valid until \(day)"

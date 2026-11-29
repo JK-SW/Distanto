@@ -155,13 +155,13 @@ private struct ConnectButton: View {
     @Environment(AppModel.self) private var model
 
     var body: some View {
-        if model.session.isRunning {
+        let button = SessionButton(phase: model.session.phase, running: model.session.isRunning)
+        if button != .connect {
             // Until the desktop is shown there is nothing to disconnect: the attempt is cancelled.
-            let connected = model.session.phase?.hasDesktop == true
             Button(role: .destructive) {
                 model.session.stop()
             } label: {
-                Text(connected ? "Disconnect" : "Cancel").frame(minWidth: 220)
+                Text(shared: button.title).frame(minWidth: 220)
             }
             .controlSize(.extraLarge)
             .disabled(model.session.isStopping)
@@ -174,7 +174,7 @@ private struct ConnectButton: View {
                     if model.isPreparingConnection {
                         ProgressView().controlSize(.small)
                     } else {
-                        Text("Connect")
+                        Text(shared: SessionButton.connect.title)
                     }
                 }
                 .frame(minWidth: 220)
@@ -194,10 +194,10 @@ private struct MissingGatewayView: View {
     let profile: ConnectionProfile
 
     var body: some View {
+        let notice = ConnectionNotice.missingGateway
         NoticeView(
-            tone: .warning, systemImage: "exclamationmark.shield.fill", title: Text("The connection has no gateway"),
-            message: Text(
-                "Distanto connects only through an RD Gateway, which protects the connection and your PIN.")
+            tone: notice.tone, systemImage: "exclamationmark.shield.fill", title: Text(shared: notice.title),
+            message: notice.message.map { Text(shared: $0) }
         ) {
             Button(shared: ConnectionCommand.editConnection.title) { model.beginEditing(profile) }
                 .disabled(model.isBusy)
@@ -216,10 +216,8 @@ private struct GatewayStatusView: View {
         // Not next to a failure that already says the gateway is unreachable; after an interrupted
         // connection it shows whether the network is back.
         if model.shownGatewayStatus == .unreachable {
-            NoticeView(
-                tone: .warning, systemImage: "wifi.exclamationmark",
-                title: Text(
-                    "The gateway cannot be reached. Check your internet connection and the gateway address."))
+            let notice = ConnectionNotice.gatewayUnreachable
+            NoticeView(tone: notice.tone, systemImage: "wifi.exclamationmark", title: Text(shared: notice.title))
         }
     }
 }
@@ -231,19 +229,21 @@ struct SessionStatusView: View {
     var stopping = false
 
     var body: some View {
-        if stopping {
-            NoticeView(
-                tone: .neutral, systemImage: nil,
-                title: phase?.hasDesktop == true ? Text("Disconnecting…") : Text("Cancelling…"), inProgress: true)
-        } else if let phase {
-            switch phase {
-            case .ended(.closedByUser):
-                EmptyView()
-            case .starting, .waitingForPIN, .authenticatingGateway, .connectingComputer:
-                ConnectionStepsView(phase: phase)
+        if let status = SessionStatus(phase: phase, stopping: stopping) {
+            switch status {
+            case .stopping(let hadDesktop):
+                NoticeView(
+                    tone: status.tone, systemImage: nil,
+                    title: Text(shared: SessionStatus.stoppingTitle(hadDesktop: hadDesktop)), inProgress: true)
+            case .reconnecting:
+                NoticeView(
+                    tone: status.tone, systemImage: nil, title: Text(shared: SessionStatus.reconnectingTitle),
+                    inProgress: true)
+            case .steps(let current):
+                ConnectionStepsView(current: current)
             case .connected:
                 Label {
-                    Text("Connected")
+                    Text(shared: SessionStatus.connectedTitle)
                 } icon: {
                     Image(systemName: "checkmark.circle.fill")
                         .foregroundStyle(.green)
@@ -251,12 +251,8 @@ struct SessionStatusView: View {
                 .font(.title3.weight(.semibold))
                 .padding(.horizontal, 18)
                 .padding(.vertical, 10)
-                .background(StatusTone.success.background, in: Capsule())
-            case .reconnecting:
-                NoticeView(
-                    tone: .info, systemImage: nil, title: Text("The connection was interrupted. Reconnecting…"),
-                    inProgress: true)
-            case .ended(.failed(let failure)):
+                .background(status.tone.background, in: Capsule())
+            case .failed(let failure):
                 FailureView(failure: failure)
             }
         }
@@ -275,9 +271,9 @@ private struct DonationOfferView: View {
                 .foregroundStyle(.pink)
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 6) {
-                Text("You have been using Distanto for a while. If it helps you, you can support the author.")
+                Text(shared: DonationOffer.message)
                     .fixedSize(horizontal: false, vertical: true)
-                Button("Support on Ko-fi") { model.finishDonationOffer(openingPage: true) }
+                Button(shared: DonationOffer.support) { model.finishDonationOffer(openingPage: true) }
                     .buttonStyle(.link)
             }
         }
@@ -292,8 +288,8 @@ private struct DonationOfferView: View {
                 Image(systemName: "xmark")
             }
             .buttonStyle(.borderless)
-            .help("Close and do not show again")
-            .accessibilityLabel(Text("Close and do not show again"))
+            .help(Text(shared: DonationOffer.close))
+            .accessibilityLabel(Text(shared: DonationOffer.close))
             .padding(12)
         }
         .background(.quaternary.opacity(0.5), in: RoundedRectangle(cornerRadius: 10))
