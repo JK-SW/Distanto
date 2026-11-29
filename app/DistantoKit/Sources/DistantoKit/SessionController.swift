@@ -1,92 +1,114 @@
-import AppKit
-import DistantoKit
-import OSLog
-import Observation
+public import Foundation
+public import Observation
+
+/// What a session needs from the platform it runs on.
+/// Gets what a PIN dialog reports and the session ID it names.
+public typealias PINDialogObserver = @MainActor @Sendable (PINDialogEvent, String?) -> Void
+
+public struct SessionPlatform: Sendable {
+    /// Keeps the computer awake (the display may turn off), saying why with
+    /// `SessionOptions.preventSleepReason`; returns what lets it sleep again, or `nil` if it cannot.
+    public var preventSleep: @MainActor @Sendable () -> (@MainActor @Sendable () -> Void)?
+    /// Passes on what the PIN dialogs (their own processes) report: the event and the session ID
+    /// they name (`PINDialogMessages`). Called once, when the session controller is made.
+    public var observePINDialogs: @MainActor @Sendable (@escaping PINDialogObserver) -> Void
+    /// Closes the PIN dialog of the session with this ID at once (`PINDialogMessages`).
+    public var closePINDialog: @MainActor @Sendable (String) -> Void
+    public var logger: AppLogger
+    /// Where the logs of the last connections are kept.
+    public var logFiles: SessionLogFiles
+
+    public init(
+        preventSleep: @escaping @MainActor @Sendable () -> (@MainActor @Sendable () -> Void)?,
+        observePINDialogs: @escaping @MainActor @Sendable (@escaping PINDialogObserver) -> Void,
+        closePINDialog: @escaping @MainActor @Sendable (String) -> Void, logger: AppLogger,
+        logFiles: SessionLogFiles = .standard
+    ) {
+        self.preventSleep = preventSleep
+        self.observePINDialogs = observePINDialogs
+        self.closePINDialog = closePINDialog
+        self.logger = logger
+        self.logFiles = logFiles
+    }
+}
 
 /// Runs the bundled FreeRDP client and follows its progress through the log it writes.
 @MainActor
 @Observable
-final class SessionController {
+public final class SessionController {
     /// `nil` before the first connection.
-    private(set) var phase: SessionPhase?
+    public private(set) var phase: SessionPhase?
     /// Recent client log lines for the log window (never contains the PIN; the client never logs it).
-    @ObservationIgnored private(set) var log = LogBuffer(capacity: 5000) {
+    @ObservationIgnored public private(set) var log = LogBuffer(capacity: 5000) {
         didSet { if log.lines.isEmpty != !hasLog { hasLog = !log.lines.isEmpty } }
     }
     /// Observed instead of `log` where only its presence matters: it changes once per connection,
     /// not with every line.
-    private(set) var hasLog = false
+    public private(set) var hasLog = false
     /// Observed by the detailed view of the log window, which shows `log`.
-    private(set) var logRevision = 0
+    public private(set) var logRevision = 0
     /// The important events of the connection, in words (the log window's default view). Only
     /// these entries are observed: most client lines change nothing in them.
-    private(set) var eventEntries: [ConnectionLog.Entry] = []
+    public private(set) var eventEntries: [ConnectionLog.Entry] = []
     @ObservationIgnored private var events = ConnectionLog()
     /// The log file of the shown connection; `nil` before the client started or if it could not be
     /// written. Copy Log and Save Log take the whole log from it.
-    private(set) var logFileURL: URL?
+    public private(set) var logFileURL: URL?
 
     private var process: Process?
     /// The last sessions' logs are also kept in files for support (never contain the PIN).
     private var logFile: FileHandle?
-    static let logFiles = SessionLogFiles.standard
+    private let platform: SessionPlatform
+    private var logger: AppLogger { platform.logger }
     private var parser = SessionLogParser()
-    private let logger = Logger(subsystem: "io.github.jk-sw.distanto", category: "session")
 
     /// The gateway is being checked before the client starts.
     private var preflight: Task<Void, Never>?
-    /// Keeps the Mac awake while the client runs (Distanto → Settings); the display may turn off.
-    @ObservationIgnored private var awake: (any NSObjectProtocol)? {
-        didSet { oldValue.map(ProcessInfo.processInfo.endActivity) }
+    /// Lets the computer sleep again; set while the client runs (settings: prevent sleep).
+    @ObservationIgnored private var awake: (@MainActor @Sendable () -> Void)? {
+        didSet { oldValue?() }
     }
     /// How the PIN dialog of the current session ended, if it did not deliver a PIN.
-    private var pinOutcome: PINPrompt.Event?
+    private var pinOutcome: PINDialogEvent?
     /// Names the current connection in the messages of its PIN dialog (`PINDialogMessages`).
     private var pinSession: String?
     /// The reader redirected to the computer in the current session (`FreeRDPCommand.smartCardReader`).
     private var redirectedReader: String?
 
-    var isRunning: Bool { process != nil || preflight != nil }
+    public var isRunning: Bool { process != nil || preflight != nil }
     /// The security the client negotiated with the computer in the current or last session.
-    var negotiatedSecurity: SecurityMethod? { parser.negotiatedSecurity }
+    public var negotiatedSecurity: SecurityMethod? { parser.negotiatedSecurity }
     /// The computer whose certificate changed (`SessionFailure.computerCertificateChanged`).
-    var changedCertificateFingerprint: String? { parser.changedCertificateFingerprint }
-    var computerOffers: SecurityMethod? { parser.computerOffers }
-    var computerRequires: SecurityMethod? { parser.computerRequires }
+    public var changedCertificateFingerprint: String? { parser.changedCertificateFingerprint }
+    public var computerOffers: SecurityMethod? { parser.computerOffers }
+    public var computerRequires: SecurityMethod? { parser.computerRequires }
     /// Cancel or Disconnect was chosen; the client is quitting (see `ClientStop`).
-    private(set) var isStopping = false
+    public private(set) var isStopping = false
 
-    /// The running client (an agent app without a Dock icon), to bring its window forward.
-    var clientApplication: NSRunningApplication? {
-        process.flatMap { NSRunningApplication(processIdentifier: $0.processIdentifier) }
-    }
+    /// The process ID of the running client, to bring its window forward.
+    public var clientProcessID: Int32? { process?.processIdentifier }
 
     /// Called when a connection reached the remote desktop and when a session ended.
-    var onConnected: (() -> Void)?
-    var onEnded: ((SessionEnd) -> Void)?
+    public var onConnected: (() -> Void)?
+    public var onEnded: ((SessionEnd) -> Void)?
     /// The client asked to show the connection log (its title bar).
-    var onShowLog: (() -> Void)?
+    public var onShowLog: (() -> Void)?
 
-    init() {
-        let center = DistributedNotificationCenter.default()
-        for event in PINPrompt.Event.allCases {
-            let handler: @Sendable (Notification) -> Void = { [weak self] notification in
-                let sender = notification.object as? String
-                Task { @MainActor in self?.pinPrompt(event, client: sender) }
-            }
-            center.addObserver(forName: event.notification, object: nil, queue: .main, using: handler)
-        }
+    public init(platform: SessionPlatform) {
+        self.platform = platform
+        platform.observePINDialogs { [weak self] event, client in self?.pinDialog(event, from: client) }
     }
 
-    /// The PIN dialog runs in its own process and reports what happens to it. It names the
-    /// connection it belongs to, so a dialog of another app instance or another process is ignored.
-    private func pinPrompt(_ event: PINPrompt.Event, client: String?) {
+    /// The PIN dialog runs in its own process and reports what happens to it (the platform passes
+    /// its messages on). It names the connection it belongs to (`client`), so a dialog of another
+    /// app instance or another process is ignored.
+    func pinDialog(_ event: PINDialogEvent, from client: String?) {
         guard process != nil, let pinSession, PINDialogMessages.isFrom(session: pinSession, sender: client) else {
             return
         }
         if isStopping {
             // The client opened it after Cancel, before it ended: nobody should type a PIN now.
-            if event == .shown { PINPrompt.close(session: pinSession) }
+            if event == .shown { platform.closePINDialog(pinSession) }
             return
         }
         switch (event, phase) {
@@ -104,14 +126,10 @@ final class SessionController {
 
     /// Checks the gateway with the system's certificate trust (keychain, revocation) and starts
     /// the client only if it is trusted, so a bad certificate never reaches the card.
-    /// - Parameter preventSleep: keep the Mac awake until the client ends.
-    func connect(_ command: FreeRDPCommand, gateway: HostAddress?, preventSleep: Bool = false) {
+    /// - Parameter preventSleep: keep the computer awake until the client ends.
+    public func connect(_ command: FreeRDPCommand, gateway: HostAddress?, preventSleep: Bool = false) {
         guard !isRunning else { return }
-        awake =
-            preventSleep
-            ? ProcessInfo.processInfo.beginActivity(
-                options: .idleSystemSleepDisabled,
-                reason: SessionOptions.preventSleepReason.translated()) : nil
+        awake = preventSleep ? platform.preventSleep() : nil
         log.removeAll()
         logRevision += 1
         logFileURL = nil
@@ -127,8 +145,7 @@ final class SessionController {
             let result = await GatewayCheckResult.probe(url)
             guard let self, !Task.isCancelled else { return }
             self.preflight = nil
-            self.logger.info(
-                "Gateway check \(url, privacy: .private(mask: .hash)): \(String(describing: result), privacy: .public)")
+            self.logger.info("Gateway check \(hashed: url): \(public: result)")
             if result == .untrusted || result == .unreachable {
                 self.recordBeforeClient("gateway check before connecting: \(result)")
             }
@@ -147,7 +164,7 @@ final class SessionController {
         do {
             try start(command, gatewayTrusted: gatewayTrusted)
         } catch {
-            logger.error("Cannot start client: \(error.localizedDescription, privacy: .public)")
+            logger.error("Cannot start client: \(public: error.localizedDescription)")
             recordBeforeClient("cannot start the client: \(error.localizedDescription)")
             end(.failed(.other(error.localizedDescription)))
         }
@@ -191,24 +208,24 @@ final class SessionController {
         // connection log file gets the full command line.
         logger.info("Starting client (\(command.arguments.count) arguments)")
         try process.run()
+        // Only after it started: otherwise nothing would ever close the pipe and end the reading.
+        let output = pipe.fileHandleForReading.outputLines { [logger] reason in
+            logger.error("Reading client output failed: \(public: reason)")
+        }
         self.process = process
         self.pinSession = pinSession
         // Only now: a client that cannot start would leave an empty log and push out an old one.
-        logFile = Self.openLogFile()
-        logFileURL = logFile == nil ? nil : Self.logFiles.latest
+        logFile = openLogFile()
+        logFileURL = logFile == nil ? nil : platform.logFiles.latest
         try? logFile?.write(contentsOf: Data("Distanto: \(command.arguments.joined(separator: " "))\n".utf8))
 
         let reader = OutputReader()
         Task { [weak self] in
-            do {
-                for try await line in pipe.fileHandleForReading.bytes.lines {
-                    // A process the client started (the PIN dialog) may keep the pipe open after
-                    // the client ended; what it writes then belongs to no session.
-                    guard self?.process === process else { break }
-                    self?.receive(line)
-                }
-            } catch {
-                self?.logger.error("Reading client output failed: \(error.localizedDescription, privacy: .public)")
+            for await line in output {
+                // A process the client started (the PIN dialog) may keep the pipe open after
+                // the client ended; what it writes then belongs to no session.
+                guard self?.process === process else { break }
+                self?.receive(line)
             }
             reader.done = true
         }
@@ -233,13 +250,13 @@ final class SessionController {
     }
 
     /// Forgets the result of a finished connection (e.g. after the card was replaced).
-    func clearFinished() {
+    public func clearFinished() {
         if process == nil, case .ended = phase { phase = nil }
     }
 
     /// Cancels the connection attempt or disconnects: cancels the gateway check, or asks the client
     /// to quit and kills it if it does not (`ClientStop`). An open PIN dialog closes at once.
-    func stop() {
+    public func stop() {
         if let preflight {
             preflight.cancel()
             self.preflight = nil
@@ -250,7 +267,7 @@ final class SessionController {
         parser.stopRequested()
         events.stopRequested()
         let pid = process.processIdentifier
-        if let pinSession { PINPrompt.close(session: pinSession) }
+        if let pinSession { platform.closePINDialog(pinSession) }
         Task { [weak self] in
             await ClientStop.run(
                 connected: self?.phase?.hasDesktop == true,
@@ -258,14 +275,14 @@ final class SessionController {
                 isRunning: { self?.process === process && process.isRunning },
                 kill: {
                     self?.logger.error("Client did not quit, killing it")
-                    Darwin.kill(pid, SIGKILL)
+                    _ = systemForceKill(pid)
                 })
         }
     }
 
     /// A card was taken out of a reader or put in (`CardReaderWatcher`): listed while the client
     /// runs, if the reader is the one redirected to the computer.
-    func cardInReader(_ reader: String, present: Bool) {
+    public func cardInReader(_ reader: String, present: Bool) {
         guard process != nil, ReaderSlots.isRedirected(reader, filter: redirectedReader) else { return }
         changeEvents { $0.cardInReader(present) }
     }
@@ -298,10 +315,10 @@ final class SessionController {
     private func recordBeforeClient(_ text: String) {
         let line = "Distanto: \(text)"
         appendLog(line, kind: .error)
-        guard let file = Self.openLogFile() else { return }
+        guard let file = openLogFile() else { return }
         try? file.write(contentsOf: Data((line + "\n").utf8))
         try? file.close()
-        logFileURL = Self.logFiles.latest
+        logFileURL = platform.logFiles.latest
     }
 
     private func appendLog(_ line: String, kind: LogLineKind) {
@@ -320,7 +337,7 @@ final class SessionController {
     private func finished(status: Int32, crashed: Bool) {
         process = nil
         pinSession = nil
-        logger.info("Client exited with \(crashed ? "signal" : "status", privacy: .public) \(status)")
+        logger.info("Client exited with \(public: crashed ? "signal" : "status") \(status)")
         var result: SessionEnd
         if case .ended(let end) = parser.processExited(status: status, crashed: crashed) {
             result = end
@@ -350,7 +367,7 @@ final class SessionController {
         end(result)
     }
 
-    private static func openLogFile() -> FileHandle? {
-        try? logFiles.startNew()
+    private func openLogFile() -> FileHandle? {
+        try? platform.logFiles.startNew()
     }
 }

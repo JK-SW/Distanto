@@ -30,3 +30,8 @@ func systemKill(_ pid: pid_t, _ signal: Int32) -> Int32 {
         Musl.kill(pid, signal)
     #endif
 }
+
+/// Ends a process that did not quit when asked (`SIGKILL`).
+func systemForceKill(_ pid: pid_t) -> Int32 {
+    systemKill(pid, SIGKILL)
+}
