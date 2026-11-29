@@ -2,59 +2,6 @@ import DistantoKit
 import SwiftUI
 
 extension CardReadiness {
-    /// A few words for the card in the sidebar.
-    var summary: Text {
-        switch self {
-        case .moduleProblem(.needsApproval): Text("Card module needs approval")
-        case .moduleProblem(.configuredMissing): Text("Card module not found")
-        case .moduleProblem: Text("Card module cannot be used")
-        case .noMiddleware: Text("Card software missing")
-        case .needsReinsert: Text("Insert the card again")
-        case .ready(_, nil, _): Text("Card ready")
-        case .ready: Text("Certificate expires soon")
-        case .expired: Text("Certificate expired")
-        case .reading: Text("Reading the card…")
-        case .noCard: Text("No card")
-        case .noSignInCertificate: Text("No sign-in certificate")
-        }
-    }
-
-    /// What the notice and the welcome screen say; for a ready card, when its certificate expires soon.
-    var title: Text {
-        switch self {
-        case .noMiddleware: Text("No smart card software found")
-        case .needsReinsert: Text("The card is not available to sign in.")
-        case .ready(_, 0, _): Text("The sign-in certificate expires today.")
-        case .ready(_, let days?, _): Text("The sign-in certificate expires in \(days) days.")
-        case .expired: Text("The sign-in certificate on the card has expired.")
-        case .noCard: Text("Insert your card or token.")
-        case .noSignInCertificate: Text("The inserted card has no certificate for signing in.")
-        // A module problem is explained by `ModuleProblemView`, with the module's path and what to do.
-        case .moduleProblem, .ready, .reading: summary
-        }
-    }
-
-    /// A few words when the certificate expires soon (the overview's Certificate row).
-    var expiryShort: Text? {
-        switch self {
-        case .ready(_, 0, _): Text("Expires today")
-        case .ready(_, let days?, _): Text("Expires in \(days) days")
-        default: nil
-        }
-    }
-
-    /// What to do about it.
-    var advice: Text? {
-        switch self {
-        case .needsReinsert: Text("Remove the card or token and insert it again.")
-        case .ready(_, .some, true):
-            Text("A renewed certificate is on the card: choose it in the connection settings (section Advanced).")
-        case .ready(_, .some, false): Text("Ask your IT department to renew it in time.")
-        case .expired: Text("Contact your IT department to renew it.")
-        default: nil
-        }
-    }
-
     private var systemImage: String {
         switch self {
         case .ready, .expired: "calendar.badge.exclamationmark"
@@ -63,16 +10,9 @@ extension CardReadiness {
         }
     }
 
-    /// Nothing to tell while the card is ready (apart from a certificate that expires soon) or read.
-    var needsNotice: Bool {
-        switch self {
-        case .ready(_, nil, _), .reading: false
-        default: true
-        }
-    }
-
     @MainActor fileprivate var notice: NoticeView<EmptyView> {
-        NoticeView(tone: tone, systemImage: systemImage, title: title, message: advice)
+        NoticeView(
+            tone: tone, systemImage: systemImage, title: Text(shared: title), message: advice.map { Text(shared: $0) })
     }
 }
 
@@ -95,7 +35,9 @@ struct CardNoticeView: View {
         case .moduleProblem(let problem):
             ModuleProblemView(problem: problem)
         case .noMiddleware:
-            NoticeView(tone: readiness.tone, systemImage: "exclamationmark.triangle.fill", title: readiness.title) {
+            NoticeView(
+                tone: readiness.tone, systemImage: "exclamationmark.triangle.fill", title: Text(shared: readiness.title)
+            ) {
                 MiddlewareDownloadLink()
             }
         default:
@@ -128,7 +70,7 @@ struct CardStatusTile: View {
                     Text("Smart Card")
                         .font(.callout.weight(.semibold))
                 }
-                readiness.summary
+                Text(shared: readiness.summary)
                     .font(.caption)
                     .foregroundStyle(.secondary)
                     .lineLimit(2)
@@ -158,7 +100,7 @@ struct CardCheckIndicator: View {
     var body: some View {
         if model.isCardActive {
             ProgressView().controlSize(.small)
-                .help(model.cards.isChecking ? Text("Checking the card…") : Text("Reading the card…"))
+                .help(model.cards.isChecking ? Text("Checking the card…") : Text(shared: CardReadiness.reading.summary))
         }
     }
 }
