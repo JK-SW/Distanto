@@ -27,6 +27,11 @@ public struct LocalizedText: Hashable, Sendable, ExpressibleByStringInterpolatio
         self.arguments = arguments
     }
 
+    /// A text shown as it is (a name, not in the catalog): both apps leave the key `%@` untranslated.
+    public static func verbatim(_ text: String) -> LocalizedText {
+        LocalizedText(key: "%@", arguments: [.text(text)])
+    }
+
     public init(stringLiteral value: String) {
         self.init(key: value)
     }

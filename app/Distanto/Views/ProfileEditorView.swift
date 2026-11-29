@@ -4,14 +4,14 @@ import SwiftUI
 /// Sheet for creating or editing a connection.
 struct ProfileEditorView: View {
     @Environment(AppModel.self) private var model
-    @Bindable var editor: ProfileEditorModel
+    @Bindable var editor: ProfileEditor
     @State private var confirmDelete = false
     /// Displays connected now (updated when they change), for the full screen display.
     @State private var displays: [ConnectedDisplay] = []
     /// Open when the connection already uses an advanced setting; only the user closes it.
     @State private var showAdvanced: Bool
 
-    init(editor: ProfileEditorModel) {
+    init(editor: ProfileEditor) {
         self.editor = editor
         _showAdvanced = State(initialValue: editor.usesAdvancedSettings)
     }
@@ -22,7 +22,7 @@ struct ProfileEditorView: View {
             withAnimation { showAdvanced.toggle() }
         } label: {
             HStack {
-                Text("Advanced")
+                Text(shared: ProfileEditor.Section.advanced.title)
                 Spacer()
                 Image(systemName: "chevron.right")
                     .foregroundStyle(.secondary)
@@ -37,86 +37,53 @@ struct ProfileEditorView: View {
 
     /// Settings most connections never change.
     @ViewBuilder private var advancedSettings: some View {
-        Picker("Sign-in certificate", selection: $editor.certificateSHA1) {
-            Text("Automatic (newest valid)").tag(String?.none)
+        Picker(selection: $editor.certificateSHA1) {
+            Text(shared: ProfileEditor.automaticCertificate).tag(String?.none)
             ForEach(certificateChoices) { certificate in
-                Text(label(for: certificate)).tag(Optional(certificate.sha1))
+                Text(shared: ProfileEditor.certificate(certificate)).tag(Optional(certificate.sha1))
             }
-            if let chosen = editor.certificateSHA1, !certificateChoices.contains(where: { $0.sha1 == chosen }) {
-                Text("Certificate not on the inserted card").tag(Optional(chosen))
+            if editor.chosenCertificateIsMissing(from: certificateChoices) {
+                Text(shared: ProfileEditor.certificateNotOnCard).tag(editor.certificateSHA1)
             }
+        } label: {
+            title(.certificate)
         }
-        .help("Choose a certificate only if your card holds several valid sign-in certificates.")
+        .help(for: .certificate)
 
-        Picker("Security", selection: $editor.security) {
-            if let remembered = model.rememberedSecurity(for: editor.id) {
-                Text("Automatic (\(remembered.shortName))").tag(ConnectionSecurity.automatic)
-            } else {
-                Text("Automatic").tag(ConnectionSecurity.automatic)
+        let remembered = model.rememberedSecurity(for: editor.id)
+        Picker(selection: $editor.security) {
+            ForEach(ConnectionSecurity.allCases, id: \.self) { security in
+                Text(shared: security.title(remembered: remembered)).tag(security)
             }
-            Text("NLA").tag(ConnectionSecurity.nla)
-            Text("TLS").tag(ConnectionSecurity.tls)
-            Text("RDP Security").tag(ConnectionSecurity.rdp)
+        } label: {
+            title(.security)
         }
-        .help(securityHelp)
+        .help(Text(verbatim: editor.securityHelp.map { $0.translated() }.joined(separator: " ")))
         .accessibilityIdentifier("profile.security")
 
-        Picker("Sign in to Windows", selection: $editor.windowsSignIn) {
-            Text("With the card").tag(WindowsSignIn.smartCard)
-            Text("With user name and password").tag(WindowsSignIn.password)
+        Picker(selection: $editor.windowsSignIn) {
+            ForEach(WindowsSignIn.allCases, id: \.self) { signIn in
+                Text(shared: signIn.title).tag(signIn)
+            }
+        } label: {
+            title(.windowsSignIn)
         }
-        .help(
-            """
-            Choose user name and password if Windows on this computer does not accept \
-            the card. The card still signs you in to the gateway.
-            """
-        )
+        .help(for: .windowsSignIn)
         .accessibilityIdentifier("profile.windowsSignIn")
-        if editor.windowsSignIn == .password {
-            Text(
-                """
-                Windows shows its sign-in screen and asks for your password. The card still \
-                signs you in to the gateway and stays available in Windows.
-                """
-            )
-            .foregroundStyle(.secondary)
-            .font(.callout)
+        if let signInNote = editor.windowsSignInNote {
+            note(signInNote)
         }
 
         if editor.keepSessionActiveAvailable {
-            Toggle("Keep the session active when idle", isOn: $editor.keepSessionActive)
+            Toggle(isOn: $editor.keepSessionActive) { title(.keepSessionActive) }
                 .accessibilityIdentifier("profile.keepSessionActive")
-            Text(
-                """
-                Bypasses the idle limits set in Windows: the session is neither disconnected nor \
-                locked while you are away. Turn it on only where it is necessary and your IT \
-                department allows it. Lock your Mac when you leave.
-                """
-            )
-            .foregroundStyle(.secondary)
-            .font(.callout)
+            note(ProfileEditor.keepSessionActiveNote)
         }
 
-        TextField("PKCS#11 module", text: $editor.pkcs11Module, prompt: Text("Automatic"))
-            .help("Leave empty unless your IT department tells you otherwise.")
+        TextField(text: $editor.pkcs11Module, prompt: placeholder(.module)) { title(.module) }
+            .help(for: .module)
             .accessibilityIdentifier("profile.module")
-        if !editor.moduleIsValid {
-            moduleError
-        }
-    }
-
-    private var moduleError: some View {
-        Text("Enter the full path of the module, starting with /, without commas.")
-            .foregroundStyle(.red)
-            .font(.callout)
-    }
-
-    /// Without the PIN promise when Windows asks for a password.
-    private var securityHelp: Text {
-        let automatic = Text("Automatic uses the strongest security the computer accepts and remembers it.")
-        guard editor.windowsSignIn == .smartCard else { return automatic }
-        let pin = Text("With NLA you do not enter the PIN a second time when signing in to Windows.")
-        return automatic + Text(verbatim: " ") + pin
+        message(editor.moduleMessage)
     }
 
     var body: some View {
@@ -124,94 +91,101 @@ struct ProfileEditorView: View {
             Form {
                 if editor.isImported {
                     Section {
-                        Label(
-                            """
-                            Connect only to addresses you got from your IT department. While connected, the \
-                            remote computer can use your smart card.
-                            """,
-                            systemImage: "exclamationmark.shield.fill"
-                        )
+                        Label {
+                            Text(shared: ProfileEditor.importWarning)
+                        } icon: {
+                            Image(systemName: "exclamationmark.shield.fill")
+                        }
                         .foregroundStyle(.orange)
                         .fixedSize(horizontal: false, vertical: true)
                         .accessibilityIdentifier("profile.importWarning")
                     } header: {
-                        Text("Check the imported connection")
+                        Text(shared: ProfileEditor.Section.importedConnection.title)
                     }
                 }
                 Section {
-                    TextField("Name", text: $editor.name)
+                    TextField(text: $editor.name) { title(.name) }
                         .accessibilityIdentifier("profile.name")
-                    TextField("Computer", text: $editor.computer, prompt: Text("pc01.example.com"))
+                    TextField(text: $editor.computer, prompt: placeholder(.computer)) { title(.computer) }
                         .textContentType(.URL)
                         .accessibilityIdentifier("profile.computer")
-                    validation(editor.computerError, empty: "Enter the address of your work computer.")
-                    TextField("Gateway", text: $editor.gateway, prompt: Text("rdg.example.com"))
+                    message(editor.computerMessage)
+                    TextField(text: $editor.gateway, prompt: placeholder(.gateway)) { title(.gateway) }
                         .textContentType(.URL)
                         .accessibilityIdentifier("profile.gateway")
-                    validation(editor.gatewayError, empty: "Enter the address of the RD Gateway.")
+                    message(editor.gatewayMessage)
                 } header: {
-                    Text("Connection")
+                    Text(shared: ProfileEditor.Section.connection.title)
                 } footer: {
-                    Text("You get both addresses from your IT department or from its .rdp file.")
-                        .foregroundStyle(.secondary)
+                    footer(.connection)
                 }
 
-                Section("Display") {
-                    Picker("Show as", selection: $editor.displayMode) {
-                        Text("Window").tag(DisplaySettings.Mode.window)
-                        Text("Full screen").tag(DisplaySettings.Mode.fullScreen)
-                        Text("Full screen on all displays").tag(DisplaySettings.Mode.allDisplays)
+                Section {
+                    Picker(selection: $editor.displayMode) {
+                        ForEach(DisplaySettings.Mode.allCases, id: \.self) { mode in
+                            Text(shared: mode.title).tag(mode)
+                        }
+                    } label: {
+                        title(.showAs)
                     }
                     .accessibilityIdentifier("profile.displayMode")
-                    if editor.displayMode == .window {
-                        Picker("Initial window size", selection: $editor.windowSize) {
-                            Text("Automatic (\(Self.percent(ScreenMetrics.defaultWindowPercent)) of the screen)")
-                                .tag(WindowSize?.none)
+                    if editor.showsWindowSize {
+                        Picker(selection: $editor.windowSize) {
+                            Text(shared: ProfileEditor.automaticWindowSize()).tag(WindowSize?.none)
                             ForEach(sizes, id: \.self) { size in
                                 Text(size.description).tag(Optional(size))
                             }
+                        } label: {
+                            title(.windowSize)
                         }
                         .accessibilityIdentifier("profile.windowSize")
                     }
-                    if editor.displayMode == .fullScreen, displays.count > 1 || editor.fullScreenDisplay != nil {
-                        Picker("Show on", selection: $editor.fullScreenDisplay) {
-                            Text("Main display").tag(DisplayChoice?.none)
+                    if editor.showsFullScreenDisplay(connectedDisplays: displays.count) {
+                        Picker(selection: $editor.fullScreenDisplay) {
+                            Text(shared: ProfileEditor.mainDisplay).tag(DisplayChoice?.none)
                             ForEach(displayOptions, id: \.self) { option in
-                                Text(Self.label(option)).tag(Optional(option.choice))
+                                Text(shared: ProfileEditor.display(option)).tag(Optional(option.choice))
                             }
+                        } label: {
+                            title(.fullScreenDisplay)
                         }
-                        .help("The display the remote desktop opens on in full screen.")
+                        .help(for: .fullScreenDisplay)
                         .accessibilityIdentifier("profile.fullScreenDisplay")
                     }
-                    Picker("Scale", selection: $editor.scale) {
-                        Text("Automatic").tag(Int?.none)
-                        ForEach(scales, id: \.self) { scale in
-                            Text(Self.percent(scale)).tag(Optional(scale))
+                    Picker(selection: $editor.scale) {
+                        Text(shared: ProfileEditor.automatic).tag(Int?.none)
+                        ForEach(editor.scales, id: \.self) { scale in
+                            Text(ProfileEditor.percent(scale)).tag(Optional(scale))
                         }
+                    } label: {
+                        title(.scale)
                     }
-                    .help("Size of text and apps on the remote desktop.")
+                    .help(for: .scale)
                     .accessibilityIdentifier("profile.scale")
+                } header: {
+                    Text(shared: ProfileEditor.Section.display.title)
                 }
 
-                Section("Sharing and Input") {
-                    Toggle("Clipboard", isOn: $editor.clipboard)
+                Section {
+                    Toggle(isOn: $editor.clipboard) { title(.clipboard) }
                         .accessibilityIdentifier("profile.clipboard")
-                    Toggle("Play sound on this Mac", isOn: $editor.audio)
+                    Toggle(isOn: $editor.audio) { title(.audio) }
                         .accessibilityIdentifier("profile.audio")
-                    Toggle("Scroll in the same direction as on this Mac", isOn: $editor.scrollLikeThisMac)
+                    Toggle(isOn: $editor.scrollLikeThisMac) { title(.scrollDirection) }
+                } header: {
+                    Text(shared: ProfileEditor.Section.sharingAndInput.title)
                 }
 
                 Section {
                     advancedToggle
                     if showAdvanced {
                         advancedSettings
-                    } else if !editor.moduleIsValid {
+                    } else {
                         // Saving is blocked by a setting the closed section hides.
-                        moduleError
+                        message(editor.moduleMessage)
                     }
                 } footer: {
-                    Text("Change these only if you need to or your IT department tells you so.")
-                        .foregroundStyle(.secondary)
+                    footer(.advanced)
                 }
             }
             .formStyle(.grouped)
@@ -219,12 +193,20 @@ struct ProfileEditorView: View {
             Divider()
             HStack {
                 if !editor.isNew {
-                    Button("Delete Connection…", role: .destructive) { confirmDelete = true }
+                    Button(role: .destructive) {
+                        confirmDelete = true
+                    } label: {
+                        Text(shared: ProfileEditor.Action.delete.title)
+                    }
                 }
                 Spacer()
-                Button("Cancel", role: .cancel) { model.editing = nil }
-                    .keyboardShortcut(.cancelAction)
-                Button("Save") {
+                Button(role: .cancel) {
+                    model.editing = nil
+                } label: {
+                    Text(shared: ProfileEditor.Action.cancel.title)
+                }
+                .keyboardShortcut(.cancelAction)
+                Button(shared: ProfileEditor.Action.save.title) {
                     if let profile = editor.makeProfile() { model.save(profile) }
                 }
                 .keyboardShortcut(.defaultAction)
@@ -237,72 +219,60 @@ struct ProfileEditorView: View {
         .onReceive(Self.displaysChanged) { _ in displays = ConnectedDisplay.current }
         // Within the main window's smallest size (the form scrolls).
         .frame(height: 420)
-        .confirmationDialog("Delete this connection?", isPresented: $confirmDelete) {
-            Button("Delete", role: .destructive) {
+        .confirmationDialog(Text(shared: ProfileEditor.deleteQuestion), isPresented: $confirmDelete) {
+            Button(role: .destructive) {
                 if let profile = model.profiles.first(where: { $0.id == editor.id }) { model.delete(profile) }
+            } label: {
+                Text(shared: ProfileEditor.Action.confirmDelete.title)
             }
+        }
+    }
+
+    private func title(_ field: ProfileEditor.Field) -> Text { Text(shared: field.title) }
+
+    private func placeholder(_ field: ProfileEditor.Field) -> Text? { field.placeholder.map { Text(shared: $0) } }
+
+    private func footer(_ section: ProfileEditor.Section) -> some View {
+        Text(shared: section.footer ?? "").foregroundStyle(.secondary)
+    }
+
+    private func note(_ text: LocalizedText) -> some View {
+        Text(shared: text).foregroundStyle(.secondary).font(.callout)
+    }
+
+    /// Advice for an empty field in gray, an error that blocks saving in red.
+    @ViewBuilder private func message(_ message: ProfileEditor.Message?) -> some View {
+        if let message {
+            Text(shared: message.text).foregroundStyle(message.isError ? .red : .secondary).font(.callout)
         }
     }
 
     /// Valid sign-in certificates of the inserted card.
     private var certificateChoices: [CardCertificate] {
-        CardCertificate.signInCandidates(in: model.cards.certificates, at: Date())
+        ProfileEditor.certificates(on: model.cards.certificates, at: Date())
     }
 
-    private func label(for certificate: CardCertificate) -> String {
-        guard let notAfter = certificate.notAfter else { return certificate.holderName }
-        return String(
-            localized:
-                "\(certificate.holderName) – valid until \(notAfter.formatted(date: .abbreviated, time: .omitted))")
-    }
-
-    /// Presets that fit on this display, plus the current size if it is a custom one
-    /// (e.g. imported from an .rdp file).
+    /// Presets that fit on this display, plus the current size if it is a custom one.
     private var sizes: [WindowSize] {
         let screen = ScreenMetrics.current
-        var sizes = WindowSize.presets.filter { screen?.fits($0) ?? true }
-        if let current = editor.windowSize, !sizes.contains(current) { sizes.insert(current, at: 0) }
-        return sizes
+        return editor.windowSizes { screen?.fits($0) ?? true }
     }
 
     private var displayOptions: [ConnectedDisplay.Option] {
         ConnectedDisplay.options(chosen: editor.fullScreenDisplay, among: displays)
     }
 
-    private static func label(_ option: ConnectedDisplay.Option) -> String {
-        option.isConnected ? option.name : String(localized: "\(option.name) (not connected)")
-    }
-
     private static let displaysChanged = NotificationCenter.default.publisher(
         for: NSApplication.didChangeScreenParametersNotification)
+}
 
-    /// Presets plus the current scale if it is another valid one (from a profile edited by hand).
-    private var scales: [Int] {
-        var scales = DisplaySettings.scalePresets
-        if let current = editor.scale, !scales.contains(current) {
-            scales.append(current)
-            scales.sort()
-        }
-        return scales
-    }
-
-    private static func percent(_ scale: Int) -> String {
-        (Double(scale) / 100).formatted(.percent)
-    }
-
-    @ViewBuilder
-    private func validation(_ error: HostAddress.ParseError?, empty: LocalizedStringKey) -> some View {
-        switch error {
-        case nil:
-            EmptyView()
-        case .empty:
-            Text(empty).foregroundStyle(.secondary).font(.callout)
-        case .invalidHost:
-            Text("Enter a name like pc01.example.com, without spaces or other characters.")
-                .foregroundStyle(.red).font(.callout)
-        case .invalidPort:
-            Text("The port after the colon must be a number between 1 and 65535.")
-                .foregroundStyle(.red).font(.callout)
+extension View {
+    /// The field's explanation as a tooltip; nothing for a field without one (security has its own).
+    @ViewBuilder fileprivate func help(for field: ProfileEditor.Field) -> some View {
+        if let help = field.help {
+            self.help(Text(shared: help))
+        } else {
+            self
         }
     }
 }
