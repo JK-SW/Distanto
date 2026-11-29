@@ -402,7 +402,7 @@ extension AppModel {
             smaller: String(localized: "Smaller"),
             larger: String(localized: "Larger"),
             connectionScale: String(localized: "Scale When Connected"),
-            log: String(localized: "Connection Log"))
+            log: LogWindow.title.translated())
     }
 
     /// What the remote desktop window asks when it is closed (Distanto → Settings can turn it off).

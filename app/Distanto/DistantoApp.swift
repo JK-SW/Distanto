@@ -61,7 +61,7 @@ struct DistantoApp: App {
             // Shows the connections again after the sidebar was dragged closed.
             SidebarCommands()
             CommandGroup(replacing: .appInfo) {
-                OpenWindowButton(title: "About Distanto", id: WindowID.about)
+                OpenWindowButton(title: Text("About Distanto"), id: WindowID.about)
                 if updater.isAvailable {
                     Button("Check for Updates…") { updater.checkForUpdates() }
                         .disabled(!updater.canCheckForUpdates)
@@ -81,10 +81,10 @@ struct DistantoApp: App {
                     "Distanto User Guide",
                     destination: ProjectLinks.userGuide(language: Bundle.main.preferredLocalizations.first))
                 // No shortcut: ⌘? (⌘⇧/) belongs to the system's Help menu search.
-                OpenWindowButton(title: "Keyboard Shortcuts", id: WindowID.shortcuts)
+                OpenWindowButton(title: Text("Keyboard Shortcuts"), id: WindowID.shortcuts)
             }
             CommandGroup(after: .windowArrangement) {
-                OpenWindowButton(title: "Connection Log", id: WindowID.log)
+                OpenWindowButton(title: Text(shared: LogWindow.title), id: WindowID.log)
                     .keyboardShortcut("l", modifiers: [.command, .option])
             }
         }
@@ -104,7 +104,7 @@ struct DistantoApp: App {
         .windowResizability(.contentSize)
         .windowStyle(.hiddenTitleBar)
 
-        Window("Connection Log", id: WindowID.log) {
+        Window(Text(shared: LogWindow.title), id: WindowID.log) {
             LogView()
                 .environment(model)
                 .frame(minWidth: 600, minHeight: 300)
@@ -121,12 +121,16 @@ enum WindowID {
 }
 
 private struct OpenWindowButton: View {
-    let title: LocalizedStringKey
+    let title: Text
     let id: String
     @Environment(\.openWindow) private var openWindow
 
     var body: some View {
-        Button(title) { openWindow(id: id) }
+        Button {
+            openWindow(id: id)
+        } label: {
+            title
+        }
     }
 }
 

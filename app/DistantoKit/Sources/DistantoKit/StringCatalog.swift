@@ -65,7 +65,8 @@ public struct StringCatalog: Sendable {
 
     /// The text in `language`; a text not translated into it is shown in the source language.
     public func string(_ text: LocalizedText, language: String) -> String {
-        text.filling(format(text.key, language: language, count: text.count))
+        text.resolved { string($0, language: language) }.filling(
+            format(text.key, language: language, count: text.count))
     }
 
     func format(_ key: String, language: String, count: Int?) -> String {
