@@ -54,6 +54,13 @@ extension CardReadiness {
         }
     }
 
+    /// Above the card's state in the sidebar when no card holder is known.
+    public static let tileTitle: LocalizedText = "Smart Card"
+    /// While the card software checks the card (`CardReadiness.reading` while it is read).
+    public static let checking: LocalizedText = "Checking the card…"
+    /// The link to the card software a user most likely needs (`PKCS11ModuleLocator.knownMiddleware`).
+    public static let downloadMiddleware: LocalizedText = "Download ProID+"
+
     /// Nothing to tell while the card is ready (apart from a certificate that expires soon) or read.
     public var needsNotice: Bool {
         switch self {
