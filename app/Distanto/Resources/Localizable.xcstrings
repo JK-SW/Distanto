@@ -2,6 +2,7 @@
   "sourceLanguage": "en",
   "strings": {
     "%@ (not connected)": {
+      "extractionState": "manual",
       "localizations": {
         "cs": {
           "stringUnit": {
@@ -18,6 +19,7 @@
       }
     },
     "%@ – valid until %@": {
+      "extractionState": "manual",
       "localizations": {
         "cs": {
           "stringUnit": {
@@ -99,6 +101,7 @@
       }
     },
     "Advanced": {
+      "extractionState": "manual",
       "localizations": {
         "cs": {
           "stringUnit": {
@@ -263,6 +266,7 @@
       }
     },
     "Automatic": {
+      "extractionState": "manual",
       "localizations": {
         "cs": {
           "stringUnit": {
@@ -279,6 +283,7 @@
       }
     },
     "Automatic (%@ of the screen)": {
+      "extractionState": "manual",
       "localizations": {
         "cs": {
           "stringUnit": {
@@ -295,6 +300,7 @@
       }
     },
     "Automatic (%@)": {
+      "extractionState": "manual",
       "localizations": {
         "cs": {
           "stringUnit": {
@@ -310,7 +316,25 @@
         }
       }
     },
+    "Automatic (RDP Security)": {
+      "extractionState": "manual",
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Automaticky (Zabezpečení RDP)"
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Automaticky (Zabezpečenie RDP)"
+          }
+        }
+      }
+    },
     "Automatic (newest valid)": {
+      "extractionState": "manual",
       "localizations": {
         "cs": {
           "stringUnit": {
@@ -327,6 +351,7 @@
       }
     },
     "Automatic uses the strongest security the computer accepts and remembers it.": {
+      "extractionState": "manual",
       "localizations": {
         "cs": {
           "stringUnit": {
@@ -343,6 +368,7 @@
       }
     },
     "Bypasses the idle limits set in Windows: the session is neither disconnected nor locked while you are away. Turn it on only where it is necessary and your IT department allows it. Lock your Mac when you leave.": {
+      "extractionState": "manual",
       "localizations": {
         "cs": {
           "stringUnit": {
@@ -358,7 +384,25 @@
         }
       }
     },
+    "Bypasses the idle limits set in Windows: the session is neither disconnected nor locked while you are away. Turn it on only where it is necessary and your IT department allows it. Lock your computer when you leave.": {
+      "extractionState": "manual",
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Obchází limity nečinnosti nastavené ve Windows: relace se neodpojí ani nezamkne, ani když u počítače nejste. Zapněte jen tam, kde je to nezbytné a vaše IT oddělení to dovolí. Když odcházíte, zamkněte počítač."
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Obchádza limity nečinnosti nastavené vo Windows: relácia sa neodpojí ani nezamkne, ani keď pri počítači nie ste. Zapnite len tam, kde je to nevyhnutné a vaše IT oddelenie to dovolí. Keď odchádzate, zamknite počítač."
+          }
+        }
+      }
+    },
     "Cancel": {
+      "extractionState": "manual",
       "localizations": {
         "cs": {
           "stringUnit": {
@@ -606,6 +650,7 @@
       }
     },
     "Certificate not on the inserted card": {
+      "extractionState": "manual",
       "localizations": {
         "cs": {
           "stringUnit": {
@@ -638,6 +683,7 @@
       }
     },
     "Change these only if you need to or your IT department tells you so.": {
+      "extractionState": "manual",
       "localizations": {
         "cs": {
           "stringUnit": {
@@ -853,6 +899,7 @@
       }
     },
     "Check the imported connection": {
+      "extractionState": "manual",
       "localizations": {
         "cs": {
           "stringUnit": {
@@ -935,6 +982,7 @@
       }
     },
     "Choose a certificate only if your card holds several valid sign-in certificates.": {
+      "extractionState": "manual",
       "localizations": {
         "cs": {
           "stringUnit": {
@@ -968,6 +1016,7 @@
       }
     },
     "Choose user name and password if Windows on this computer does not accept the card. The card still signs you in to the gateway.": {
+      "extractionState": "manual",
       "localizations": {
         "cs": {
           "stringUnit": {
@@ -984,6 +1033,7 @@
       }
     },
     "Clipboard": {
+      "extractionState": "manual",
       "localizations": {
         "cs": {
           "stringUnit": {
@@ -1048,6 +1098,7 @@
       }
     },
     "Computer": {
+      "extractionState": "manual",
       "localizations": {
         "cs": {
           "stringUnit": {
@@ -1131,6 +1182,7 @@
       }
     },
     "Connect only to addresses you got from your IT department. While connected, the remote computer can use your smart card.": {
+      "extractionState": "manual",
       "localizations": {
         "cs": {
           "stringUnit": {
@@ -1228,6 +1280,7 @@
       }
     },
     "Connection": {
+      "extractionState": "manual",
       "localizations": {
         "cs": {
           "stringUnit": {
@@ -1391,6 +1444,7 @@
       }
     },
     "Delete": {
+      "extractionState": "manual",
       "localizations": {
         "cs": {
           "stringUnit": {
@@ -1407,6 +1461,7 @@
       }
     },
     "Delete Connection…": {
+      "extractionState": "manual",
       "localizations": {
         "cs": {
           "stringUnit": {
@@ -1423,6 +1478,7 @@
       }
     },
     "Delete this connection?": {
+      "extractionState": "manual",
       "localizations": {
         "cs": {
           "stringUnit": {
@@ -1553,6 +1609,7 @@
       }
     },
     "Display": {
+      "extractionState": "manual",
       "localizations": {
         "cs": {
           "stringUnit": {
@@ -1751,6 +1808,7 @@
       }
     },
     "Enter a name like pc01.example.com, without spaces or other characters.": {
+      "extractionState": "manual",
       "localizations": {
         "cs": {
           "stringUnit": {
@@ -1799,6 +1857,7 @@
       }
     },
     "Enter the address of the RD Gateway.": {
+      "extractionState": "manual",
       "localizations": {
         "cs": {
           "stringUnit": {
@@ -1815,6 +1874,7 @@
       }
     },
     "Enter the address of your work computer.": {
+      "extractionState": "manual",
       "localizations": {
         "cs": {
           "stringUnit": {
@@ -1848,6 +1908,7 @@
       }
     },
     "Enter the full path of the module, starting with /, without commas.": {
+      "extractionState": "manual",
       "localizations": {
         "cs": {
           "stringUnit": {
@@ -1997,6 +2058,7 @@
       }
     },
     "Full screen": {
+      "extractionState": "manual",
       "localizations": {
         "cs": {
           "stringUnit": {
@@ -2013,6 +2075,7 @@
       }
     },
     "Full screen on all displays": {
+      "extractionState": "manual",
       "localizations": {
         "cs": {
           "stringUnit": {
@@ -2029,6 +2092,7 @@
       }
     },
     "Gateway": {
+      "extractionState": "manual",
       "localizations": {
         "cs": {
           "stringUnit": {
@@ -2174,6 +2238,7 @@
       }
     },
     "Initial window size": {
+      "extractionState": "manual",
       "localizations": {
         "cs": {
           "stringUnit": {
@@ -2489,6 +2554,7 @@
       }
     },
     "Keep the session active when idle": {
+      "extractionState": "manual",
       "localizations": {
         "cs": {
           "stringUnit": {
@@ -2553,6 +2619,7 @@
       }
     },
     "Leave empty unless your IT department tells you otherwise.": {
+      "extractionState": "manual",
       "localizations": {
         "cs": {
           "stringUnit": {
@@ -2585,6 +2652,7 @@
       }
     },
     "Main display": {
+      "extractionState": "manual",
       "localizations": {
         "cs": {
           "stringUnit": {
@@ -2634,6 +2702,7 @@
       }
     },
     "NLA": {
+      "extractionState": "manual",
       "localizations": {
         "cs": {
           "stringUnit": {
@@ -2682,6 +2751,7 @@
       }
     },
     "Name": {
+      "extractionState": "manual",
       "localizations": {
         "cs": {
           "stringUnit": {
@@ -2863,6 +2933,7 @@
       }
     },
     "PKCS#11 module": {
+      "extractionState": "manual",
       "localizations": {
         "cs": {
           "stringUnit": {
@@ -2879,6 +2950,7 @@
       }
     },
     "Play sound on this Mac": {
+      "extractionState": "manual",
       "localizations": {
         "cs": {
           "stringUnit": {
@@ -2890,6 +2962,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Prehrávať zvuk na tomto Macu"
+          }
+        }
+      }
+    },
+    "Play sound on this computer": {
+      "extractionState": "manual",
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Přehrávat zvuk na tomto počítači"
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Prehrávať zvuk na tomto počítači"
           }
         }
       }
@@ -2959,6 +3048,7 @@
       }
     },
     "RDP Security": {
+      "extractionState": "manual",
       "localizations": {
         "cs": {
           "stringUnit": {
@@ -3106,6 +3196,7 @@
       }
     },
     "Save": {
+      "extractionState": "manual",
       "localizations": {
         "cs": {
           "stringUnit": {
@@ -3170,6 +3261,7 @@
       }
     },
     "Scale": {
+      "extractionState": "manual",
       "localizations": {
         "cs": {
           "stringUnit": {
@@ -3218,6 +3310,7 @@
       }
     },
     "Scroll in the same direction as on this Mac": {
+      "extractionState": "manual",
       "localizations": {
         "cs": {
           "stringUnit": {
@@ -3233,7 +3326,25 @@
         }
       }
     },
+    "Scroll in the same direction as on this computer": {
+      "extractionState": "manual",
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Posouvat stejným směrem jako na tomto počítači"
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Posúvať rovnakým smerom ako na tomto počítači"
+          }
+        }
+      }
+    },
     "Security": {
+      "extractionState": "manual",
       "localizations": {
         "cs": {
           "stringUnit": {
@@ -3298,6 +3409,7 @@
       }
     },
     "Sharing and Input": {
+      "extractionState": "manual",
       "localizations": {
         "cs": {
           "stringUnit": {
@@ -3346,6 +3458,7 @@
       }
     },
     "Show as": {
+      "extractionState": "manual",
       "localizations": {
         "cs": {
           "stringUnit": {
@@ -3362,6 +3475,7 @@
       }
     },
     "Show on": {
+      "extractionState": "manual",
       "localizations": {
         "cs": {
           "stringUnit": {
@@ -3410,6 +3524,7 @@
       }
     },
     "Sign in to Windows": {
+      "extractionState": "manual",
       "localizations": {
         "cs": {
           "stringUnit": {
@@ -3442,6 +3557,7 @@
       }
     },
     "Sign-in certificate": {
+      "extractionState": "manual",
       "localizations": {
         "cs": {
           "stringUnit": {
@@ -3523,6 +3639,7 @@
       }
     },
     "Size of text and apps on the remote desktop.": {
+      "extractionState": "manual",
       "localizations": {
         "cs": {
           "stringUnit": {
@@ -3700,6 +3817,7 @@
       }
     },
     "TLS": {
+      "extractionState": "manual",
       "localizations": {
         "cs": {
           "stringUnit": {
@@ -4363,6 +4481,7 @@
       }
     },
     "The display the remote desktop opens on in full screen.": {
+      "extractionState": "manual",
       "localizations": {
         "cs": {
           "stringUnit": {
@@ -4811,6 +4930,7 @@
       }
     },
     "The port after the colon must be a number between 1 and 65535.": {
+      "extractionState": "manual",
       "localizations": {
         "cs": {
           "stringUnit": {
@@ -5451,6 +5571,7 @@
       }
     },
     "Window": {
+      "extractionState": "manual",
       "localizations": {
         "cs": {
           "stringUnit": {
@@ -5467,6 +5588,7 @@
       }
     },
     "Windows shows its sign-in screen and asks for your password. The card still signs you in to the gateway and stays available in Windows.": {
+      "extractionState": "manual",
       "localizations": {
         "cs": {
           "stringUnit": {
@@ -5483,6 +5605,7 @@
       }
     },
     "With NLA you do not enter the PIN a second time when signing in to Windows.": {
+      "extractionState": "manual",
       "localizations": {
         "cs": {
           "stringUnit": {
@@ -5499,6 +5622,7 @@
       }
     },
     "With the card": {
+      "extractionState": "manual",
       "localizations": {
         "cs": {
           "stringUnit": {
@@ -5515,6 +5639,7 @@
       }
     },
     "With user name and password": {
+      "extractionState": "manual",
       "localizations": {
         "cs": {
           "stringUnit": {
@@ -5564,6 +5689,7 @@
       }
     },
     "You get both addresses from your IT department or from its .rdp file.": {
+      "extractionState": "manual",
       "localizations": {
         "cs": {
           "stringUnit": {
@@ -5764,9 +5890,11 @@
       }
     },
     "pc01.example.com": {
+      "extractionState": "manual",
       "shouldTranslate": false
     },
     "rdg.example.com": {
+      "extractionState": "manual",
       "localizations": {
         "cs": {
           "stringUnit": {

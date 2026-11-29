@@ -15,7 +15,7 @@ final class AppModel {
     var profiles: [ConnectionProfile] { connections.profiles }
 
     /// Profile shown in the editor sheet; `nil` when the sheet is closed.
-    var editing: ProfileEditorModel?
+    var editing: ProfileEditor?
     var isImportingRDP = false
     /// Error shown in an alert.
     var alert: AppAlert?
@@ -249,15 +249,21 @@ final class AppModel {
         }
     }
 
+    /// The hidden setting offers keeping an idle session active in the editor.
+    private static var keepSessionActiveAvailable: Bool { SessionOptions.keepSessionActiveAvailable(in: .standard) }
+
     /// A new or edited connection would change the selected one while a connection starts or runs.
     func beginNewProfile() {
         guard !isBusy else { return }
-        editing = ProfileEditorModel(profile: nil, defaultName: ConnectionList.newConnectionName.translated())
+        editing = ProfileEditor(
+            profile: nil, defaultName: ConnectionList.newConnectionName.translated(),
+            keepSessionActiveAvailable: Self.keepSessionActiveAvailable)
     }
 
     func beginEditing(_ profile: ConnectionProfile) {
         guard !isBusy else { return }
-        editing = ProfileEditorModel(profile: profile, defaultName: profile.name)
+        editing = ProfileEditor(
+            profile: profile, defaultName: profile.name, keepSessionActiveAvailable: Self.keepSessionActiveAvailable)
     }
 
     func save(_ profile: ConnectionProfile) {
@@ -282,7 +288,7 @@ final class AppModel {
         do {
             let name = url.deletingPathExtension().lastPathComponent
             let profile = try RDPFile(contentsOf: url).makeProfile(name: name)
-            editing = ProfileEditorModel(importing: profile)
+            editing = ProfileEditor(importing: profile, keepSessionActiveAvailable: Self.keepSessionActiveAvailable)
         } catch {
             logger.error(
                 "Cannot import \(url.lastPathComponent, privacy: .private(mask: .hash)): \(error, privacy: .private)")

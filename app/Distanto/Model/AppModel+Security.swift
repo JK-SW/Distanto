@@ -171,14 +171,3 @@ extension AppModel {
         return remembered.method
     }
 }
-
-extension SecurityMethod {
-    /// Short name in the settings: "Automatic (NLA)".
-    var shortName: String {
-        switch self {
-        case .nla: "NLA"
-        case .tls: "TLS"
-        case .rdp: String(localized: "RDP Security")
-        }
-    }
-}
