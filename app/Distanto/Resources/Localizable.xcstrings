@@ -86,6 +86,7 @@
       }
     },
     "About Distanto": {
+      "extractionState": "manual",
       "localizations": {
         "cs": {
           "stringUnit": {
@@ -119,6 +120,7 @@
       }
     },
     "After a short network outage Distanto tries to connect again without you having to enter the PIN.": {
+      "extractionState": "manual",
       "localizations": {
         "cs": {
           "stringUnit": {
@@ -135,6 +137,7 @@
       }
     },
     "All other key combinations are sent to Windows.": {
+      "extractionState": "manual",
       "localizations": {
         "cs": {
           "stringUnit": {
@@ -151,6 +154,7 @@
       }
     },
     "Allow or prevent resizing the window": {
+      "extractionState": "manual",
       "localizations": {
         "cs": {
           "stringUnit": {
@@ -218,6 +222,7 @@
       }
     },
     "Ask before disconnecting": {
+      "extractionState": "manual",
       "localizations": {
         "cs": {
           "stringUnit": {
@@ -251,6 +256,7 @@
       }
     },
     "Author: %@": {
+      "extractionState": "manual",
       "localizations": {
         "cs": {
           "stringUnit": {
@@ -437,6 +443,7 @@
       }
     },
     "Capture keyboard and mouse (system shortcuts go to Windows)": {
+      "extractionState": "manual",
       "localizations": {
         "cs": {
           "stringUnit": {
@@ -705,6 +712,7 @@
       }
     },
     "Changes apply to the next connection.": {
+      "extractionState": "manual",
       "localizations": {
         "cs": {
           "stringUnit": {
@@ -737,6 +745,7 @@
       }
     },
     "Check for Updates…": {
+      "extractionState": "manual",
       "localizations": {
         "cs": {
           "stringUnit": {
@@ -753,6 +762,7 @@
       }
     },
     "Check for updates automatically": {
+      "extractionState": "manual",
       "localizations": {
         "cs": {
           "stringUnit": {
@@ -1055,6 +1065,7 @@
       }
     },
     "Close": {
+      "extractionState": "manual",
       "localizations": {
         "cs": {
           "stringUnit": {
@@ -1088,6 +1099,7 @@
       }
     },
     "Component Licenses": {
+      "extractionState": "manual",
       "localizations": {
         "cs": {
           "stringUnit": {
@@ -1646,6 +1658,7 @@
       "shouldTranslate": false
     },
     "Distanto User Guide": {
+      "extractionState": "manual",
       "localizations": {
         "cs": {
           "stringUnit": {
@@ -2229,7 +2242,25 @@
         }
       }
     },
+    "In the remote desktop window hold the left Ctrl, Alt and Shift keys and press:": {
+      "extractionState": "manual",
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "V okně vzdálené plochy podržte levé klávesy Ctrl, Alt a Shift a stiskněte:"
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "V okne vzdialenej plochy podržte ľavé klávesy Ctrl, Alt a Shift a stlačte:"
+          }
+        }
+      }
+    },
     "In the remote desktop window hold the left ⌃ Control, ⌥ Option and ⇧ Shift keys and press:": {
+      "extractionState": "manual",
       "localizations": {
         "cs": {
           "stringUnit": {
@@ -2548,6 +2579,7 @@
       }
     },
     "Keep the Mac awake while connected": {
+      "extractionState": "manual",
       "localizations": {
         "cs": {
           "stringUnit": {
@@ -2563,7 +2595,25 @@
         }
       }
     },
+    "Keep the computer awake while connected": {
+      "extractionState": "manual",
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Během připojení nenechat počítač usnout"
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Počas pripojenia nenechať počítač uspať"
+          }
+        }
+      }
+    },
     "Keep the connection alive and restore it after an outage": {
+      "extractionState": "manual",
       "localizations": {
         "cs": {
           "stringUnit": {
@@ -2597,6 +2647,7 @@
       }
     },
     "Keyboard Shortcuts": {
+      "extractionState": "manual",
       "localizations": {
         "cs": {
           "stringUnit": {
@@ -2662,6 +2713,7 @@
       }
     },
     "Licensed under the PolyForm Shield License 1.0.0.": {
+      "extractionState": "manual",
       "localizations": {
         "cs": {
           "stringUnit": {
@@ -2695,6 +2747,7 @@
       }
     },
     "Minimize the window": {
+      "extractionState": "manual",
       "localizations": {
         "cs": {
           "stringUnit": {
@@ -2929,6 +2982,7 @@
       }
     },
     "Once a day Distanto asks GitHub whether a new version is available. Nothing about you is sent.": {
+      "extractionState": "manual",
       "localizations": {
         "cs": {
           "stringUnit": {
@@ -3045,6 +3099,7 @@
       }
     },
     "Quit Distanto and disconnect?": {
+      "extractionState": "manual",
       "localizations": {
         "cs": {
           "stringUnit": {
@@ -3061,6 +3116,7 @@
       }
     },
     "Quit and Disconnect": {
+      "extractionState": "manual",
       "localizations": {
         "cs": {
           "stringUnit": {
@@ -3178,6 +3234,7 @@
       }
     },
     "Remote desktop through an RD Gateway with smart card sign-in.": {
+      "extractionState": "manual",
       "localizations": {
         "cs": {
           "stringUnit": {
@@ -3477,6 +3534,7 @@
       }
     },
     "Show Connections": {
+      "extractionState": "manual",
       "localizations": {
         "cs": {
           "stringUnit": {
@@ -3775,6 +3833,7 @@
       }
     },
     "Source Code": {
+      "extractionState": "manual",
       "localizations": {
         "cs": {
           "stringUnit": {
@@ -3825,6 +3884,7 @@
       }
     },
     "Support the Author": {
+      "extractionState": "manual",
       "localizations": {
         "cs": {
           "stringUnit": {
@@ -3841,6 +3901,7 @@
       }
     },
     "Switch between window and full screen": {
+      "extractionState": "manual",
       "localizations": {
         "cs": {
           "stringUnit": {
@@ -4517,6 +4578,7 @@
       }
     },
     "The display may still turn off; closing the lid still puts the Mac to sleep.": {
+      "extractionState": "manual",
       "localizations": {
         "cs": {
           "stringUnit": {
@@ -4528,6 +4590,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Displej môže zhasnúť; zatvorenie veka Mac uspí aj tak."
+          }
+        }
+      }
+    },
+    "The display may still turn off; closing the lid still puts the computer to sleep.": {
+      "extractionState": "manual",
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Displej může zhasnout; zavření víka počítač uspí i tak."
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Displej môže zhasnúť; zatvorenie veka počítač uspí aj tak."
           }
         }
       }
@@ -4921,6 +5000,7 @@
       }
     },
     "The license texts are missing from this build.": {
+      "extractionState": "manual",
       "localizations": {
         "cs": {
           "stringUnit": {
@@ -5019,6 +5099,7 @@
       }
     },
     "The remote desktop connection will be closed.": {
+      "extractionState": "manual",
       "localizations": {
         "cs": {
           "stringUnit": {
@@ -5488,6 +5569,7 @@
       }
     },
     "Updates are not available in this build.": {
+      "extractionState": "manual",
       "localizations": {
         "cs": {
           "stringUnit": {
@@ -5569,6 +5651,7 @@
       }
     },
     "Version %@": {
+      "extractionState": "manual",
       "localizations": {
         "cs": {
           "stringUnit": {
@@ -5618,6 +5701,7 @@
       }
     },
     "When you close the remote desktop window or press ⌘Q in it.": {
+      "extractionState": "manual",
       "localizations": {
         "cs": {
           "stringUnit": {
@@ -5629,6 +5713,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Pri zatvorení okna vzdialenej plochy alebo stlačení ⌘Q v ňom."
+          }
+        }
+      }
+    },
+    "When you close the remote desktop window.": {
+      "extractionState": "manual",
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Při zavření okna vzdálené plochy."
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pri zatvorení okna vzdialenej plochy."
           }
         }
       }
@@ -5970,22 +6071,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "rdg.example.com"
-          }
-        }
-      }
-    },
-    "⌃⌥⇧ %@": {
-      "localizations": {
-        "cs": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "⌃⌥⇧ %@"
-          }
-        },
-        "sk": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "⌃⌥⇧ %@"
           }
         }
       }

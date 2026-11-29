@@ -1,0 +1,32 @@
+/// Keyboard shortcuts of the remote desktop window: the client's hotkeys with the modifiers
+/// Distanto sets (`FreeRDPClientConfig.SDLConfig`: left Control + left Option/Alt + left Shift).
+public enum ClientShortcut: CaseIterable, Identifiable, Sendable {
+    case toggleFullScreen
+    case disconnect
+    case minimize
+    case grabInput
+    case toggleResizing
+
+    public var id: Self { self }
+
+    /// The key pressed with the modifiers, as printed on it.
+    public var key: String {
+        switch self {
+        case .toggleFullScreen: "↩"
+        case .disconnect: "D"
+        case .minimize: "M"
+        case .grabInput: "G"
+        case .toggleResizing: "R"
+        }
+    }
+
+    /// The whole combination as shown (key symbols, not translated): "⌃⌥⇧ D" on macOS,
+    /// "Ctrl+Alt+Shift+D" elsewhere.
+    public var combination: String { Self.modifiers + key }
+
+    #if os(macOS)
+        static let modifiers = "⌃⌥⇧ "
+    #else
+        static let modifiers = "Ctrl+Alt+Shift+"
+    #endif
+}

@@ -21,23 +21,23 @@ struct AboutView: View {
             VStack(spacing: 4) {
                 Text("Distanto")
                     .font(.title.weight(.semibold))
-                Text("Version \(version)")
+                Text(shared: AboutDistanto.version(version))
                     .foregroundStyle(.secondary)
                     .textSelection(.enabled)
             }
-            Text("Remote desktop through an RD Gateway with smart card sign-in.")
+            Text(shared: AboutDistanto.summary)
                 .multilineTextAlignment(.center)
                 .foregroundStyle(.secondary)
             VStack(spacing: 4) {
-                Text("Author: \("Ing. Jiří Kubínek")")
-                Text("Licensed under the PolyForm Shield License 1.0.0.")
+                Text(shared: AboutDistanto.authorLine)
+                Text(shared: AboutDistanto.license)
                     .foregroundStyle(.secondary)
             }
             .font(.callout)
             HStack(spacing: 16) {
-                Link("Source Code", destination: ProjectLinks.sourceCode)
-                Link("Support the Author", destination: ProjectLinks.donation)
-                Button("Component Licenses") { showsNotices = true }
+                Link(destination: ProjectLinks.sourceCode) { Text(shared: AboutDistanto.sourceCode) }
+                Link(destination: ProjectLinks.donation) { Text(shared: AboutDistanto.supportAuthor) }
+                Button(shared: AboutDistanto.componentLicenses) { showsNotices = true }
                     .buttonStyle(.link)
             }
             .font(.callout)
@@ -54,7 +54,7 @@ private struct NoticesView: View {
     private var text: String {
         guard let url = Bundle.main.url(forResource: "ThirdPartyNotices", withExtension: "txt"),
             let text = try? String(contentsOf: url, encoding: .utf8)
-        else { return String(localized: "The license texts are missing from this build.") }
+        else { return AboutDistanto.licensesMissing.translated() }
         return text
     }
 
@@ -70,7 +70,7 @@ private struct NoticesView: View {
             Divider()
             HStack {
                 Spacer()
-                Button("Close") { dismiss() }
+                Button(shared: AboutDistanto.close) { dismiss() }
                     .keyboardShortcut(.defaultAction)
             }
             .padding()

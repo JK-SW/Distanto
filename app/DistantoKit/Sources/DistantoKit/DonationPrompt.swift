@@ -4,6 +4,8 @@ public import Foundation
 public enum ProjectLinks {
     public static let sourceCode = link("https://github.com/JK-SW/Distanto")
     public static let donation = link("https://ko-fi.com/jirikubinek")
+    /// Shown in the About window (a name, not translated).
+    public static let author = "Ing. Jiří Kubínek"
 
     /// The user guide on GitHub in the language the app is shown in (English otherwise).
     public static func userGuide(language: String?) -> URL {

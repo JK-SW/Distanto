@@ -5,45 +5,23 @@ import SwiftUI
 struct SettingsView: View {
     @Bindable var updater: Updater
 
-    private static let updatesExplanation: LocalizedStringKey =
-        "Once a day Distanto asks GitHub whether a new version is available. Nothing about you is sent."
-
-    private static let keepConnectionExplanation: LocalizedStringKey = """
-        After a short network outage Distanto tries to connect again without you having to enter the PIN.
-        """
-
-    @AppStorage(SessionOptions.Key.keepConnection) private var keepConnection = SessionOptions.onByDefault
-    @AppStorage(SessionOptions.Key.preventSleep) private var preventSleep = SessionOptions.onByDefault
-    @AppStorage(SessionOptions.Key.confirmDisconnect) private var confirmDisconnect = SessionOptions.onByDefault
-
     var body: some View {
         Form {
             Section {
-                Toggle(isOn: $keepConnection) {
-                    Text("Keep the connection alive and restore it after an outage")
-                    Text(Self.keepConnectionExplanation)
+                ForEach(AppSettings.connectionOptions, id: \.self) { option in
+                    if let key = option.defaultsKey {
+                        StoredOptionToggle(option: option, key: key)
+                    }
                 }
-                .accessibilityIdentifier("settings.keepConnection")
-                Toggle(isOn: $preventSleep) {
-                    Text("Keep the Mac awake while connected")
-                    Text("The display may still turn off; closing the lid still puts the Mac to sleep.")
-                }
-                .accessibilityIdentifier("settings.preventSleep")
-                Toggle(isOn: $confirmDisconnect) {
-                    Text("Ask before disconnecting")
-                    Text("When you close the remote desktop window or press ⌘Q in it.")
-                }
-                .accessibilityIdentifier("settings.confirmDisconnect")
             } header: {
-                Text("Connection")
+                Text(shared: AppSettings.connectionSection)
             } footer: {
-                Text("Changes apply to the next connection.")
+                Text(shared: AppSettings.connectionFooter)
                     .foregroundStyle(.secondary)
             }
             Section {
                 Toggle(isOn: $updater.automaticallyChecksForUpdates) {
-                    Text("Check for updates automatically")
-                    Text(updater.isAvailable ? Self.updatesExplanation : "Updates are not available in this build.")
+                    OptionLabel(option: .automaticUpdates, updatesAvailable: updater.isAvailable)
                 }
                 .disabled(!updater.isAvailable)
                 .accessibilityIdentifier("settings.automaticUpdates")
@@ -53,5 +31,40 @@ struct SettingsView: View {
         .scrollDisabled(true)
         .frame(width: 420)
         .fixedSize(horizontal: false, vertical: true)
+    }
+}
+
+/// A switch stored in the user defaults under the option's key (`AppSettings.Option.defaultsKey`).
+private struct StoredOptionToggle: View {
+    let option: AppSettings.Option
+    @AppStorage private var isOn: Bool
+
+    init(option: AppSettings.Option, key: String) {
+        self.option = option
+        _isOn = AppStorage(wrappedValue: SessionOptions.onByDefault, key)
+    }
+
+    var body: some View {
+        Toggle(isOn: $isOn) { OptionLabel(option: option) }
+            .accessibilityIdentifier(identifier)
+    }
+
+    private var identifier: String {
+        switch option {
+        case .keepConnection: "settings.keepConnection"
+        case .preventSleep: "settings.preventSleep"
+        case .confirmDisconnect: "settings.confirmDisconnect"
+        case .automaticUpdates: "settings.automaticUpdates"
+        }
+    }
+}
+
+private struct OptionLabel: View {
+    let option: AppSettings.Option
+    var updatesAvailable = true
+
+    var body: some View {
+        Text(shared: option.title)
+        Text(shared: option.explanation(updatesAvailable: updatesAvailable))
     }
 }
