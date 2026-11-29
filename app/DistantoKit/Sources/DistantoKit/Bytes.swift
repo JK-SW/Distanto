@@ -19,7 +19,7 @@ extension FileHandle {
         var data = Data()
         var buffer = [UInt8](repeating: 0, count: 4096)
         while true {
-            let count = Darwin.read(descriptor, &buffer, buffer.count)
+            let count = systemRead(descriptor, &buffer, buffer.count)
             if count > 0 {
                 data.append(contentsOf: buffer[0..<count])
             } else if count < 0, errno == EINTR {

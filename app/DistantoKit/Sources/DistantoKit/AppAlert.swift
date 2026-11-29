@@ -25,7 +25,10 @@ public enum AppAlert: Identifiable, Hashable, Sendable {
     /// The alert for a problem while loading the connections; paths are shown with `~`.
     public init(_ problem: ProfileStore.LoadProblem) {
         func shown(_ url: URL) -> String {
-            (url.path(percentEncoded: false) as NSString).abbreviatingWithTildeInPath
+            let path = url.path(percentEncoded: false)
+            let home = NSHomeDirectory()
+            guard path == home || path.hasPrefix(home + "/") else { return path }
+            return "~" + path.dropFirst(home.count)
         }
         self =
             switch problem {

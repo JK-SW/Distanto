@@ -197,8 +197,11 @@ public struct RenameMigration: Sendable {
     }
 }
 
-extension UserDefaults: RenameMigration.Preferences {
-    public func synchronize(domainName: String) {
-        CFPreferencesAppSynchronize(domainName as CFString)
+// The rename from CardGate concerns only macOS installations.
+#if os(macOS)
+    extension UserDefaults: RenameMigration.Preferences {
+        public func synchronize(domainName: String) {
+            CFPreferencesAppSynchronize(domainName as CFString)
+        }
     }
-}
+#endif

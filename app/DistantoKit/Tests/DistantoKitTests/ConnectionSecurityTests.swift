@@ -1,8 +1,11 @@
 import Foundation
-import Security
 import Testing
 
 @testable import DistantoKit
+
+#if canImport(Security)
+    import Security
+#endif
 
 struct ConnectionSecurityTests {
     let now = Date(timeIntervalSince1970: 1_800_000_000)
@@ -297,18 +300,15 @@ struct ConnectionSecurityTests {
 
 /// The root CA for PKINIT: certificates made at run time (none are kept in the repository).
 struct PKINITAnchorTests {
-    /// Makes a root CA, a user certificate it issued and another root, with the system's openssl.
-    struct Made {
-        var root: SecCertificate
-        var other: SecCertificate
-        var user: SecCertificate
-    }
+    #if canImport(Security)
+        /// Makes a root CA, a user certificate it issued and another root, with the system's openssl.
+        struct Made {
+            var root: SecCertificate
+            var other: SecCertificate
+            var user: SecCertificate
+        }
 
-    static func certificates() throws -> Made {
-        let directory = FileManager.default.temporaryDirectory.appending(path: "distanto-ca-\(UUID().uuidString)")
-        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
-        defer { try? FileManager.default.removeItem(at: directory) }
-        func openssl(_ arguments: [String]) throws {
+        static func openssl(_ arguments: [String], in directory: URL) throws {
             let process = Process()
             process.executableURL = URL(filePath: "/usr/bin/openssl")
             process.arguments = arguments
@@ -319,59 +319,67 @@ struct PKINITAnchorTests {
             process.waitUntilExit()
             if process.terminationStatus != 0 { throw CocoaError(.executableLoad) }
         }
-        // Its own configuration: the system's LibreSSL has none with CA extensions.
-        let config = """
-            [req]
-            distinguished_name = dn
-            [dn]
-            [ca]
-            basicConstraints = critical,CA:TRUE
-            keyUsage = critical,keyCertSign,cRLSign
-            [user]
-            basicConstraints = CA:FALSE
-            keyUsage = critical,digitalSignature
-            """
-        try Data(config.utf8).write(to: directory.appending(path: "openssl.cnf"))
-        for name in ["root", "other"] {
+
+        static func certificates() throws -> Made {
+            let directory = FileManager.default.temporaryDirectory.appending(path: "distanto-ca-\(UUID().uuidString)")
+            try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+            defer { try? FileManager.default.removeItem(at: directory) }
+            func openssl(_ arguments: [String]) throws { try Self.openssl(arguments, in: directory) }
+            // Its own configuration: the system's LibreSSL has none with CA extensions.
+            let config = """
+                [req]
+                distinguished_name = dn
+                [dn]
+                [ca]
+                basicConstraints = critical,CA:TRUE
+                keyUsage = critical,keyCertSign,cRLSign
+                [user]
+                basicConstraints = CA:FALSE
+                keyUsage = critical,digitalSignature
+                """
+            try Data(config.utf8).write(to: directory.appending(path: "openssl.cnf"))
+            for name in ["root", "other"] {
+                try openssl(
+                    [
+                        "req", "-config", "openssl.cnf", "-x509", "-newkey", "rsa:2048", "-nodes",
+                        "-keyout", "\(name).key", "-out", "\(name).pem", "-days", "3650",
+                        "-subj", "/CN=Example \(name) CA", "-extensions", "ca",
+                    ])
+            }
             try openssl(
                 [
-                    "req", "-config", "openssl.cnf", "-x509", "-newkey", "rsa:2048", "-nodes", "-keyout", "\(name).key",
-                    "-out", "\(name).pem", "-days", "3650", "-subj", "/CN=Example \(name) CA", "-extensions", "ca",
+                    "req", "-config", "openssl.cnf", "-newkey", "rsa:2048", "-nodes", "-keyout", "user.key",
+                    "-out", "user.csr", "-subj", "/CN=User Example",
                 ])
+            try openssl(
+                [
+                    "x509", "-req", "-in", "user.csr", "-CA", "root.pem", "-CAkey", "root.key", "-CAcreateserial",
+                    "-out", "user.pem", "-days", "365", "-extfile", "openssl.cnf", "-extensions", "user",
+                ])
+            func load(_ name: String) throws -> SecCertificate {
+                let pem = try String(contentsOf: directory.appending(path: "\(name).pem"), encoding: .utf8)
+                let base64 = pem.split(separator: "\n").filter { !$0.hasPrefix("-----") }.joined()
+                let der = try #require(Data(base64Encoded: base64))
+                return try #require(SecCertificateCreateWithData(nil, der as CFData))
+            }
+            return Made(root: try load("root"), other: try load("other"), user: try load("user"))
         }
-        try openssl(
-            [
-                "req", "-config", "openssl.cnf", "-newkey", "rsa:2048", "-nodes", "-keyout", "user.key",
-                "-out", "user.csr", "-subj", "/CN=User Example",
-            ])
-        try openssl(
-            [
-                "x509", "-req", "-in", "user.csr", "-CA", "root.pem", "-CAkey", "root.key", "-CAcreateserial",
-                "-out", "user.pem", "-days", "365", "-extfile", "openssl.cnf", "-extensions", "user",
-            ])
-        func load(_ name: String) throws -> SecCertificate {
-            let pem = try String(contentsOf: directory.appending(path: "\(name).pem"), encoding: .utf8)
-            let base64 = pem.split(separator: "\n").filter { !$0.hasPrefix("-----") }.joined()
-            let der = try #require(Data(base64Encoded: base64))
-            return try #require(SecCertificateCreateWithData(nil, der as CFData))
+
+        /// The user certificate verifies to the root that issued it, never to another one.
+        @Test func verifiesOnlyToItsIssuer() throws {
+            let made = try Self.certificates()
+            #expect(PKINITAnchor.isSelfSigned(made.root))
+            #expect(!PKINITAnchor.isSelfSigned(made.user))
+            #expect(PKINITAnchor.verifies(made.user, intermediates: [], root: made.root))
+            #expect(!PKINITAnchor.verifies(made.user, intermediates: [], root: made.other))
         }
-        return Made(root: try load("root"), other: try load("other"), user: try load("user"))
-    }
 
-    /// The user certificate verifies to the root that issued it, never to another one.
-    @Test func verifiesOnlyToItsIssuer() throws {
-        let made = try Self.certificates()
-        #expect(PKINITAnchor.isSelfSigned(made.root))
-        #expect(!PKINITAnchor.isSelfSigned(made.user))
-        #expect(PKINITAnchor.verifies(made.user, intermediates: [], root: made.root))
-        #expect(!PKINITAnchor.verifies(made.user, intermediates: [], root: made.other))
-    }
-
-    /// Without the issuer (no AIA address in it, not on this Mac) there is no root.
-    @Test func noRootWithoutTheChain() throws {
-        let made = try Self.certificates()
-        #expect(PKINITAnchor.findRoot(of: SecCertificateCopyData(made.user) as Data) == nil)
-    }
+        /// Without the issuer (no AIA address in it, not on this Mac) there is no root.
+        @Test func noRootWithoutTheChain() throws {
+            let made = try Self.certificates()
+            #expect(PKINITAnchor.findRoot(of: SecCertificateCopyData(made.user) as Data) == nil)
+        }
+    #endif
 
     @Test func pemForKerberos() {
         let pem = PKINITAnchor.pem(Data(repeating: 0xAB, count: 60))

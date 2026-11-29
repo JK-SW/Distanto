@@ -1,5 +1,11 @@
 public import Foundation
-import Security
+
+#if canImport(FoundationNetworking)
+    public import FoundationNetworking
+#endif
+#if canImport(Security)
+    import Security
+#endif
 
 /// Result of checking the gateway's HTTPS endpoint with the system's trust evaluation (keychain,
 /// revocation, Apple policy) before the RDP client is started.
@@ -41,28 +47,33 @@ public enum GatewayCheckResult: Equatable, Sendable {
         }
     }
 
-    /// TLS errors about the server's certificate (Secure Transport codes in the URL error).
-    static let certificateFailures: Set<Int> = Set(
-        [
-            errSSLXCertChainInvalid, errSSLBadCert, errSSLUnknownRootCert, errSSLNoRootCert, errSSLCertExpired,
-            errSSLCertNotYetValid, errSSLHostNameMismatch, errSSLATSCertificateTrustViolation,
-            errSSLBadCertificateStatusResponse,
-        ].map(Int.init))
+    #if canImport(Security)
+        /// TLS errors about the server's certificate (Secure Transport codes in the URL error).
+        static let certificateFailures: Set<Int> = Set(
+            [
+                errSSLXCertChainInvalid, errSSLBadCert, errSSLUnknownRootCert, errSSLNoRootCert, errSSLCertExpired,
+                errSSLCertNotYetValid, errSSLHostNameMismatch, errSSLATSCertificateTrustViolation,
+                errSSLBadCertificateStatusResponse,
+            ].map(Int.init))
 
-    /// A generic TLS failure whose Secure Transport code says the server's certificate was refused.
-    /// The code is in the URL error or in its underlying (CFNetwork) error. Codes about an alert from
-    /// the server (`errSSLPeer…`) concern a client certificate and are not included.
-    static func isCertificateFailure(_ error: URLError?) -> Bool {
-        guard let error else { return false }
-        let streamCode = "_kCFStreamErrorCodeKey"
-        let underlying = error.userInfo[NSUnderlyingErrorKey] as? NSError
-        let codes = [
-            error.userInfo[streamCode] as? Int,
-            underlying?.userInfo[streamCode] as? Int,
-            underlying?.code,
-        ]
-        return codes.contains { $0.map(certificateFailures.contains) ?? false }
-    }
+        /// A generic TLS failure whose Secure Transport code says the server's certificate was refused.
+        /// The code is in the URL error or in its underlying (CFNetwork) error. Codes about an alert from
+        /// the server (`errSSLPeer…`) concern a client certificate and are not included.
+        static func isCertificateFailure(_ error: URLError?) -> Bool {
+            guard let error else { return false }
+            let streamCode = "_kCFStreamErrorCodeKey"
+            let underlying = error.userInfo[NSUnderlyingErrorKey] as? NSError
+            let codes = [
+                error.userInfo[streamCode] as? Int,
+                underlying?.userInfo[streamCode] as? Int,
+                underlying?.code,
+            ]
+            return codes.contains { $0.map(certificateFailures.contains) ?? false }
+        }
+    #else
+        /// Without Secure Transport a generic TLS failure carries no certificate reason.
+        static func isCertificateFailure(_: URLError?) -> Bool { false }
+    #endif
 
     /// Checks a gateway: name lookup, connection to its HTTPS port and certificate trust. A gateway
     /// often does not answer ping, so this is what tells whether Distanto can reach it.

@@ -7,7 +7,7 @@ public enum ProcessGroup {
     /// - Parameter leader: the process, which made itself the leader of its group (`setpgid(0, 0)`).
     public static func kill(leader: pid_t) {
         if killpg(leader, SIGKILL) != 0 {
-            _ = Darwin.kill(leader, SIGKILL)
+            _ = systemKill(leader, SIGKILL)
         }
     }
 }

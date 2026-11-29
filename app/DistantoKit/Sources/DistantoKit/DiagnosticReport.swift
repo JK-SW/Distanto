@@ -71,26 +71,28 @@ public enum LogArchive {
         SessionLogFiles.exportName(at: date).replacingOccurrences(of: ".log", with: ".zip")
     }
 
-    /// Writes the files into a ZIP archive (`ditto`, the Finder's format) and returns its contents.
-    /// - Parameter folder: the folder inside the archive.
-    public static func make(folder: String, files: [(name: String, data: Data)]) throws -> Data {
-        let fileManager = FileManager.default
-        let work = fileManager.temporaryDirectory.appending(path: "Distanto-\(UUID().uuidString)")
-        defer { try? fileManager.removeItem(at: work) }
-        let content = work.appending(path: folder)
-        try fileManager.createDirectory(at: content, withIntermediateDirectories: true)
-        for file in files {
-            try file.data.write(to: content.appending(path: file.name))
+    #if os(macOS)  // ditto; the Linux app needs its own archive
+        /// Writes the files into a ZIP archive (`ditto`, the Finder's format) and returns its contents.
+        /// - Parameter folder: the folder inside the archive.
+        public static func make(folder: String, files: [(name: String, data: Data)]) throws -> Data {
+            let fileManager = FileManager.default
+            let work = fileManager.temporaryDirectory.appending(path: "Distanto-\(UUID().uuidString)")
+            defer { try? fileManager.removeItem(at: work) }
+            let content = work.appending(path: folder)
+            try fileManager.createDirectory(at: content, withIntermediateDirectories: true)
+            for file in files {
+                try file.data.write(to: content.appending(path: file.name))
+            }
+            let archive = work.appending(path: "archive.zip")
+            let process = Process()
+            process.executableURL = URL(filePath: "/usr/bin/ditto")
+            process.arguments = ["-c", "-k", "--norsrc", "--keepParent", content.path, archive.path]
+            process.standardOutput = FileHandle.nullDevice
+            process.standardError = FileHandle.nullDevice
+            try process.run()
+            process.waitUntilExit()
+            guard process.terminationStatus == 0 else { throw CocoaError(.fileWriteUnknown) }
+            return try Data(contentsOf: archive)
         }
-        let archive = work.appending(path: "archive.zip")
-        let process = Process()
-        process.executableURL = URL(filePath: "/usr/bin/ditto")
-        process.arguments = ["-c", "-k", "--norsrc", "--keepParent", content.path, archive.path]
-        process.standardOutput = FileHandle.nullDevice
-        process.standardError = FileHandle.nullDevice
-        try process.run()
-        process.waitUntilExit()
-        guard process.terminationStatus == 0 else { throw CocoaError(.fileWriteUnknown) }
-        return try Data(contentsOf: archive)
-    }
+    #endif
 }

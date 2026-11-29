@@ -1,8 +1,14 @@
 import Foundation
-import Security
 import Testing
 
 @testable import DistantoKit
+
+#if canImport(FoundationNetworking)
+    import FoundationNetworking
+#endif
+#if canImport(Security)
+    import Security
+#endif
 
 struct GatewayCheckTests {
     @Test func classifiesErrors() {
@@ -20,31 +26,35 @@ struct GatewayCheckTests {
         #expect(GatewayCheckResult(error: URLError(.networkConnectionLost)) == .unknown)
         // TLS negotiation failed (e.g. Apple's TLS requirements), not necessarily the certificate.
         #expect(GatewayCheckResult(error: URLError(.secureConnectionFailed)) == .unknown)
-        #expect(
-            GatewayCheckResult(
-                error: URLError(.secureConnectionFailed, userInfo: ["_kCFStreamErrorCodeKey": Int(errSSLProtocol)]))
-                == .unknown)
+        #if canImport(Security)
+            #expect(
+                GatewayCheckResult(
+                    error: URLError(.secureConnectionFailed, userInfo: ["_kCFStreamErrorCodeKey": Int(errSSLProtocol)]))
+                    == .unknown)
+        #endif
     }
 
-    /// A generic TLS failure with a certificate reason (e.g. revoked, unknown root) still blocks.
-    @Test(arguments: [errSSLXCertChainInvalid, errSSLUnknownRootCert, errSSLCertExpired, errSSLHostNameMismatch])
-    func certificateReasonsOfATLSFailureBlock(_ code: OSStatus) {
-        let stream = URLError(.secureConnectionFailed, userInfo: ["_kCFStreamErrorCodeKey": Int(code)])
-        #expect(GatewayCheckResult(error: stream) == .untrusted)
-        let underlying = URLError(
-            .secureConnectionFailed,
-            userInfo: [NSUnderlyingErrorKey: NSError(domain: NSOSStatusErrorDomain, code: Int(code))])
-        #expect(GatewayCheckResult(error: underlying) == .untrusted)
-        // As CFNetwork reports it: the underlying error is -1200 too and carries the TLS code.
-        let nested = URLError(
-            .secureConnectionFailed,
-            userInfo: [
-                NSUnderlyingErrorKey: NSError(
-                    domain: kCFErrorDomainCFNetwork as String, code: -1200,
-                    userInfo: ["_kCFStreamErrorCodeKey": Int(code)])
-            ])
-        #expect(GatewayCheckResult(error: nested) == .untrusted)
-    }
+    #if canImport(Security)
+        /// A generic TLS failure with a certificate reason (e.g. revoked, unknown root) still blocks.
+        @Test(arguments: [errSSLXCertChainInvalid, errSSLUnknownRootCert, errSSLCertExpired, errSSLHostNameMismatch])
+        func certificateReasonsOfATLSFailureBlock(_ code: OSStatus) {
+            let stream = URLError(.secureConnectionFailed, userInfo: ["_kCFStreamErrorCodeKey": Int(code)])
+            #expect(GatewayCheckResult(error: stream) == .untrusted)
+            let underlying = URLError(
+                .secureConnectionFailed,
+                userInfo: [NSUnderlyingErrorKey: NSError(domain: NSOSStatusErrorDomain, code: Int(code))])
+            #expect(GatewayCheckResult(error: underlying) == .untrusted)
+            // As CFNetwork reports it: the underlying error is -1200 too and carries the TLS code.
+            let nested = URLError(
+                .secureConnectionFailed,
+                userInfo: [
+                    NSUnderlyingErrorKey: NSError(
+                        domain: kCFErrorDomainCFNetwork as String, code: -1200,
+                        userInfo: ["_kCFStreamErrorCodeKey": Int(code)])
+                ])
+            #expect(GatewayCheckResult(error: nested) == .untrusted)
+        }
+    #endif
 
     @Test func redirectsAreNotFollowed() async throws {
         let url = try #require(URL(string: "https://rdg.example.com/"))
