@@ -20,7 +20,7 @@ final class AppModel {
     /// Error shown in an alert.
     var alert: AppAlert?
 
-    let session = SessionController()
+    let session = SessionController(platform: .mac)
     let cards = CardMonitor()
     private let donation = DonationPrompt()
     /// What automatic connection security remembered per connection.
