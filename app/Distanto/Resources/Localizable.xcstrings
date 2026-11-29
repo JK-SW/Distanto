@@ -1260,6 +1260,7 @@
       }
     },
     "Connections": {
+      "extractionState": "manual",
       "localizations": {
         "cs": {
           "stringUnit": {
@@ -1733,6 +1734,7 @@
       }
     },
     "Edit Connection": {
+      "extractionState": "manual",
       "localizations": {
         "cs": {
           "stringUnit": {
@@ -2075,6 +2077,7 @@
       }
     },
     "Import .rdp File…": {
+      "extractionState": "manual",
       "localizations": {
         "cs": {
           "stringUnit": {
@@ -2614,6 +2617,7 @@
       }
     },
     "My Computer": {
+      "extractionState": "manual",
       "localizations": {
         "cs": {
           "stringUnit": {
@@ -2694,6 +2698,7 @@
       }
     },
     "New Connection…": {
+      "extractionState": "manual",
       "localizations": {
         "cs": {
           "stringUnit": {

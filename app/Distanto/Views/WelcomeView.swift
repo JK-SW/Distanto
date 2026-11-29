@@ -63,7 +63,7 @@ struct WelcomeView: View {
                 .keyboardShortcut(.defaultAction)
                 .accessibilityIdentifier("welcome.setUp")
 
-                Button("Import .rdp File…") { model.isImportingRDP = true }
+                Button(shared: ConnectionCommand.importRDPFile.title) { model.isImportingRDP = true }
                     .buttonStyle(.link)
             }
         }
