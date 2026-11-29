@@ -40,7 +40,7 @@ struct ProfileEditorView: View {
         Picker(selection: $editor.certificateSHA1) {
             Text(shared: ProfileEditor.automaticCertificate).tag(String?.none)
             ForEach(certificateChoices) { certificate in
-                Text(shared: ProfileEditor.certificate(certificate)).tag(Optional(certificate.sha1))
+                Text(shared: ProfileEditor.certificate(certificate, locale: .app)).tag(Optional(certificate.sha1))
             }
             if editor.chosenCertificateIsMissing(from: certificateChoices) {
                 Text(shared: ProfileEditor.certificateNotOnCard).tag(editor.certificateSHA1)
@@ -131,7 +131,7 @@ struct ProfileEditorView: View {
                     .accessibilityIdentifier("profile.displayMode")
                     if editor.showsWindowSize {
                         Picker(selection: $editor.windowSize) {
-                            Text(shared: ProfileEditor.automaticWindowSize()).tag(WindowSize?.none)
+                            Text(shared: ProfileEditor.automaticWindowSize(locale: .app)).tag(WindowSize?.none)
                             ForEach(sizes, id: \.self) { size in
                                 Text(size.description).tag(Optional(size))
                             }
@@ -155,7 +155,7 @@ struct ProfileEditorView: View {
                     Picker(selection: $editor.scale) {
                         Text(shared: ProfileEditor.automatic).tag(Int?.none)
                         ForEach(editor.scales, id: \.self) { scale in
-                            Text(ProfileEditor.percent(scale)).tag(Optional(scale))
+                            Text(ProfileEditor.percent(scale, locale: .app)).tag(Optional(scale))
                         }
                     } label: {
                         title(.scale)

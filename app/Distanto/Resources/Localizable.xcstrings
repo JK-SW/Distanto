@@ -419,6 +419,7 @@
       }
     },
     "Cancelling…": {
+      "extractionState": "manual",
       "localizations": {
         "cs": {
           "stringUnit": {
@@ -451,6 +452,7 @@
       }
     },
     "Card": {
+      "extractionState": "manual",
       "localizations": {
         "cs": {
           "stringUnit": {
@@ -467,6 +469,7 @@
       }
     },
     "Card PIN": {
+      "extractionState": "manual",
       "localizations": {
         "cs": {
           "stringUnit": {
@@ -600,6 +603,7 @@
       }
     },
     "Certificate": {
+      "extractionState": "manual",
       "localizations": {
         "cs": {
           "stringUnit": {
@@ -1066,6 +1070,7 @@
       }
     },
     "Close and do not show again": {
+      "extractionState": "manual",
       "localizations": {
         "cs": {
           "stringUnit": {
@@ -1115,6 +1120,7 @@
       }
     },
     "Connect": {
+      "extractionState": "manual",
       "localizations": {
         "cs": {
           "stringUnit": {
@@ -1199,6 +1205,7 @@
       }
     },
     "Connect to the computer": {
+      "extractionState": "manual",
       "localizations": {
         "cs": {
           "stringUnit": {
@@ -1248,6 +1255,7 @@
       }
     },
     "Connected": {
+      "extractionState": "manual",
       "localizations": {
         "cs": {
           "stringUnit": {
@@ -1528,6 +1536,7 @@
       }
     },
     "Disconnect": {
+      "extractionState": "manual",
       "localizations": {
         "cs": {
           "stringUnit": {
@@ -1593,6 +1602,7 @@
       }
     },
     "Disconnecting…": {
+      "extractionState": "manual",
       "localizations": {
         "cs": {
           "stringUnit": {
@@ -1711,6 +1721,7 @@
       }
     },
     "Distanto connects only through an RD Gateway, which protects the connection and your PIN.": {
+      "extractionState": "manual",
       "localizations": {
         "cs": {
           "stringUnit": {
@@ -1759,6 +1770,7 @@
       }
     },
     "Done": {
+      "extractionState": "manual",
       "localizations": {
         "cs": {
           "stringUnit": {
@@ -1825,6 +1837,7 @@
       }
     },
     "Enter the PIN of your card in the dialog.": {
+      "extractionState": "manual",
       "localizations": {
         "cs": {
           "stringUnit": {
@@ -2190,6 +2203,7 @@
       }
     },
     "In progress": {
+      "extractionState": "manual",
       "localizations": {
         "cs": {
           "stringUnit": {
@@ -2869,6 +2883,7 @@
       }
     },
     "Not set": {
+      "extractionState": "manual",
       "localizations": {
         "cs": {
           "stringUnit": {
@@ -3065,6 +3080,7 @@
       }
     },
     "Reachable": {
+      "extractionState": "manual",
       "localizations": {
         "cs": {
           "stringUnit": {
@@ -3098,6 +3114,7 @@
       }
     },
     "Ready": {
+      "extractionState": "manual",
       "localizations": {
         "cs": {
           "stringUnit": {
@@ -3541,6 +3558,7 @@
       }
     },
     "Sign in to the gateway": {
+      "extractionState": "manual",
       "localizations": {
         "cs": {
           "stringUnit": {
@@ -3753,6 +3771,7 @@
       }
     },
     "Start the client": {
+      "extractionState": "manual",
       "localizations": {
         "cs": {
           "stringUnit": {
@@ -3769,6 +3788,7 @@
       }
     },
     "Support on Ko-fi": {
+      "extractionState": "manual",
       "localizations": {
         "cs": {
           "stringUnit": {
@@ -4351,6 +4371,7 @@
       }
     },
     "The connection has no gateway": {
+      "extractionState": "manual",
       "localizations": {
         "cs": {
           "stringUnit": {
@@ -4416,6 +4437,7 @@
       }
     },
     "The connection was interrupted. Reconnecting…": {
+      "extractionState": "manual",
       "localizations": {
         "cs": {
           "stringUnit": {
@@ -4647,6 +4669,7 @@
       }
     },
     "The gateway cannot be reached. Check your internet connection and the gateway address.": {
+      "extractionState": "manual",
       "localizations": {
         "cs": {
           "stringUnit": {
@@ -4979,6 +5002,7 @@
       }
     },
     "The remote desktop does not respond until the connection is restored.": {
+      "extractionState": "manual",
       "localizations": {
         "cs": {
           "stringUnit": {
@@ -5411,6 +5435,7 @@
       }
     },
     "Unreachable": {
+      "extractionState": "manual",
       "localizations": {
         "cs": {
           "stringUnit": {
@@ -5491,6 +5516,7 @@
       }
     },
     "Valid until %@": {
+      "extractionState": "manual",
       "localizations": {
         "cs": {
           "stringUnit": {
@@ -5706,6 +5732,7 @@
       }
     },
     "You have been using Distanto for a while. If it helps you, you can support the author.": {
+      "extractionState": "manual",
       "localizations": {
         "cs": {
           "stringUnit": {

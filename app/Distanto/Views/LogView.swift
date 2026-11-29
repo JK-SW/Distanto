@@ -277,7 +277,7 @@ extension ConnectionLogEvent {
             String(localized: "The computer's changed certificate was trusted (confirmed by its fingerprint).")
         case .renewedCertificateVerified:
             String(localized: "The computer's renewed certificate was verified by Kerberos and saved.")
-        case .connectionInterrupted: String(localized: "The connection was interrupted. Reconnecting…")
+        case .connectionInterrupted: SessionStatus.reconnectingTitle.translated()
         case .gatewaySessionExpired:
             String(localized: "The gateway ended the connection when its time limit ran out. Reconnecting…")
         case .soundFailed: String(localized: "Playing sound failed.")

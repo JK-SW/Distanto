@@ -9,31 +9,21 @@ struct ConnectionOverview: View {
     let readiness: CardReadiness
 
     var body: some View {
+        let summary = ConnectionSummary(profile: profile, readiness: readiness, gateway: model.shownGatewayStatus)
         VStack(spacing: 0) {
-            OverviewRow(label: Text("Card")) {
-                cardValue
-            } status: {
-                cardStatus
-            }
-            Divider()
-            OverviewRow(label: Text("Gateway")) {
-                if let gateway = profile.gateway {
-                    Text(gateway.description)
-                        .textSelection(.enabled)
-                } else {
-                    Text("Not set")
-                        .foregroundStyle(.secondary)
-                }
-            } status: {
-                gatewayStatus
-            }
-            if case .ready(let certificate, _, _) = readiness, let notAfter = certificate.notAfter {
-                Divider()
-                OverviewRow(label: Text("Certificate")) {
-                    Text("Valid until \(notAfter.formatted(date: .long, time: .omitted))")
+            ForEach(Array(summary.rows.enumerated()), id: \.offset) { index, row in
+                if index > 0 { Divider() }
+                OverviewRow(label: Text(shared: row.kind.label)) {
+                    value(row)
                 } status: {
-                    if let expiry = readiness.expiryShort {
-                        OverviewStatus(tone: .warning, text: Text(shared: expiry))
+                    HStack(spacing: 8) {
+                        // A check of a ready card runs next to its state: Connect stays possible meanwhile.
+                        if row.kind == .card { CardCheckIndicator() }
+                        if let mark = row.mark {
+                            OverviewStatus(
+                                tone: mark.tone, text: mark.word?.text.map { Text(shared: $0) },
+                                identifier: row.kind == .card ? "overview.cardReady" : "")
+                        }
                     }
                 }
             }
@@ -45,35 +35,12 @@ struct ConnectionOverview: View {
         .accessibilityIdentifier("overview")
     }
 
-    @ViewBuilder private var cardValue: some View {
-        if case .ready(let certificate, _, _) = readiness {
-            Text(certificate.holderName)
+    @ViewBuilder private func value(_ row: ConnectionSummary.Row) -> some View {
+        let text = Text(shared: row.value.text(locale: .app)).foregroundStyle(row.value.isState ? .secondary : .primary)
+        if case .name = row.value, row.kind == .gateway {
+            text.textSelection(.enabled)  // the address can be copied
         } else {
-            Text(shared: readiness.summary)
-                .foregroundStyle(.secondary)
-        }
-    }
-
-    @ViewBuilder private var cardStatus: some View {
-        HStack(spacing: 8) {
-            // A check of a ready card runs next to its state: Connect stays possible meanwhile.
-            CardCheckIndicator()
-            if case .ready = readiness {
-                // Orange with a certificate that expires soon, like the card in the sidebar.
-                OverviewStatus(tone: readiness.tone, text: Text("Ready"), identifier: "overview.cardReady")
-            } else if readiness.tone != .neutral && readiness.tone != .info {
-                OverviewStatus(tone: readiness.tone, text: nil)
-            }
-        }
-    }
-
-    @ViewBuilder private var gatewayStatus: some View {
-        if profile.gateway == nil {
-            OverviewStatus(tone: .warning, text: nil)
-        } else if model.shownGatewayStatus == .reachable {
-            OverviewStatus(tone: .success, text: Text("Reachable"))
-        } else if model.shownGatewayStatus == .unreachable {
-            OverviewStatus(tone: .warning, text: Text("Unreachable"))
+            text
         }
     }
 }

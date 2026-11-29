@@ -2,18 +2,22 @@ import Foundation
 
 #if canImport(Network)
     import Network
+#endif
 
-    /// A light check whether the gateway's port can be reached: a TCP connection that is closed right
-    /// away, without TLS or any request, so it does not load the gateway or fill its web server logs.
-    /// It tells a missing internet connection, a wrong address or a firewall apart from a reachable
-    /// gateway; the certificate is checked when connecting (`GatewayCheckResult`).
-    public enum GatewayReachability: Equatable, Sendable {
-        case reachable
-        case unreachable
+/// A light check whether the gateway's port can be reached: a TCP connection that is closed right
+/// away, without TLS or any request, so it does not load the gateway or fill its web server logs.
+/// It tells a missing internet connection, a wrong address or a firewall apart from a reachable
+/// gateway; the certificate is checked when connecting (`GatewayCheckResult`).
+public enum GatewayReachability: Equatable, Sendable {
+    case reachable
+    case unreachable
 
-        /// HTTPS port of an RD Gateway unless the address names another one.
-        public static let defaultPort: UInt16 = 443
+    /// HTTPS port of an RD Gateway unless the address names another one.
+    public static let defaultPort: UInt16 = 443
+}
 
+#if canImport(Network)
+    extension GatewayReachability {
         public static func probe(_ gateway: HostAddress, timeout: Duration = .seconds(5)) async -> GatewayReachability {
             await probe(host: gateway.host, port: gateway.port ?? defaultPort, timeout: timeout)
         }

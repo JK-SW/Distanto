@@ -317,7 +317,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationDockMenu(_: NSApplication) -> NSMenu? {
         guard windows.isShowingDesktop else { return nil }
         let menu = NSMenu()
-        let item = NSMenuItem(title: String(localized: "Disconnect"), action: #selector(disconnect), keyEquivalent: "")
+        let item = NSMenuItem(
+            title: SessionButton.disconnect.title.translated(), action: #selector(disconnect), keyEquivalent: "")
         item.target = self
         menu.addItem(item)
         return menu

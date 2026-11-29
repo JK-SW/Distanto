@@ -100,30 +100,28 @@ extension NoticeView where Accessory == EmptyView {
 
 /// The steps of a connection attempt, the current one with a spinner.
 struct ConnectionStepsView: View {
-    let phase: SessionPhase
-
-    private var current: Int { phase.connectionStep ?? 0 }
+    let current: ConnectionStep
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            step(0, "Start the client")
-            step(1, "Card PIN", hint: "Enter the PIN of your card in the dialog.")
-            step(2, "Sign in to the gateway")
-            step(3, "Connect to the computer")
+            ForEach(ConnectionStep.allCases, id: \.self) { step in
+                row(step, state: step.state(current: current))
+            }
         }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("connectionSteps")
     }
 
-    private func step(_ index: Int, _ title: LocalizedStringKey, hint: LocalizedStringKey? = nil) -> some View {
+    private func row(_ step: ConnectionStep, state: ConnectionStep.State) -> some View {
         HStack(alignment: .firstTextBaseline, spacing: 10) {
             Group {
-                if index < current {
+                switch state {
+                case .done:
                     Image(systemName: "checkmark.circle.fill")
                         .foregroundStyle(.green)
-                } else if index == current {
+                case .inProgress:
                     ProgressView().controlSize(.small)
-                } else {
+                case .waiting:
                     Image(systemName: "circle")
                         .foregroundStyle(.tertiary)
                 }
@@ -131,25 +129,20 @@ struct ConnectionStepsView: View {
             .frame(width: 18)
             .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 2) {
-                Text(title)
-                    .fontWeight(index == current ? .semibold : .regular)
-                    .foregroundStyle(index < current ? .secondary : .primary)
-                if index == current, let hint {
-                    Text(hint)
+                Text(shared: step.title)
+                    .fontWeight(state == .inProgress ? .semibold : .regular)
+                    .foregroundStyle(state == .done ? .secondary : .primary)
+                if state == .inProgress, let hint = step.hint {
+                    Text(shared: hint)
                         .font(.callout)
                         .foregroundStyle(.secondary)
                 }
             }
         }
-        .opacity(index > current ? 0.55 : 1)
+        .opacity(state == .waiting ? 0.55 : 1)
         // The icons are hidden: VoiceOver hears the state.
         .accessibilityElement(children: .combine)
-        .accessibilityValue(stepState(index))
-    }
-
-    private func stepState(_ index: Int) -> Text {
-        if index < current { return Text("Done") }
-        return index == current ? Text("In progress") : Text(verbatim: "")
+        .accessibilityValue(state.accessibilityValue.map { Text(shared: $0) } ?? Text(verbatim: ""))
     }
 }
 

@@ -115,13 +115,13 @@ private struct ReconnectNoticeView: View {
             HStack(spacing: 8) {
                 ProgressView().controlSize(.small)
                 if session.isStopping {
-                    Text("Disconnecting…")
+                    Text(shared: SessionStatus.stoppingTitle(hadDesktop: true))
                 } else {
-                    Text("The connection was interrupted. Reconnecting…")
+                    Text(shared: SessionStatus.reconnectingTitle)
                 }
             }
             .font(.headline)
-            Text("The remote desktop does not respond until the connection is restored.")
+            Text(shared: SessionStatus.reconnectingDetail)
                 .font(.callout)
                 .foregroundStyle(.secondary)
                 .multilineTextAlignment(.center)
@@ -129,7 +129,7 @@ private struct ReconnectNoticeView: View {
             Button(role: .destructive) {
                 session.stop()
             } label: {
-                Text("Disconnect").frame(minWidth: 120)
+                Text(shared: SessionButton.disconnect.title).frame(minWidth: 120)
             }
             .controlSize(.large)
             .disabled(session.isStopping)
