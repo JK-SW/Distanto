@@ -224,17 +224,17 @@ private struct PINPromptView: View {
             .foregroundStyle(model.policy.locked ? AnyShapeStyle(.red) : AnyShapeStyle(.tint))
             .accessibilityHidden(true)
             VStack(spacing: 6) {
-                Text("Enter the PIN of your smart card")
+                Text(shared: PINDialog.title)
                     .font(.headline)
                 if let host = model.host {
-                    Text("Signing in to \(host).")
+                    Text(shared: PINDialog.signingIn(to: host))
                         .font(.callout)
                         .foregroundStyle(.secondary)
                 }
             }
             .multilineTextAlignment(.center)
 
-            SecureField("PIN", text: $pin)
+            SecureField(PINDialog.field.translated(), text: $pin)
                 .textFieldStyle(.roundedBorder)
                 .focused($focused)
                 .frame(width: 220)
@@ -254,11 +254,11 @@ private struct PINPromptView: View {
                 Button(role: .cancel) {
                     finish(nil)
                 } label: {
-                    Text("Cancel").frame(maxWidth: .infinity)
+                    Text(shared: PINDialog.cancel).frame(maxWidth: .infinity)
                 }
                 .keyboardShortcut(.cancelAction)
                 Button(action: submit) {
-                    Text("Sign In").frame(maxWidth: .infinity)
+                    Text(shared: PINDialog.signIn).frame(maxWidth: .infinity)
                 }
                 .keyboardShortcut(.defaultAction)
                 .buttonStyle(.borderedProminent)
@@ -273,27 +273,11 @@ private struct PINPromptView: View {
         .onAppear { focused = true }
     }
 
-    @ViewBuilder private var attemptsInfo: some View {
-        let policy = model.policy
-        if policy.locked {
-            Text("The card is locked. Unlock it with the PUK or contact your IT department.")
-                .foregroundStyle(.red)
-        } else if policy.finalTry {
-            Text("Last attempt! Another wrong PIN locks the card.")
-                .foregroundStyle(.red)
-                .fontWeight(.semibold)
-        } else if policy.countLow {
-            Text("A wrong PIN was entered before. Only a few attempts remain.")
-                .foregroundStyle(.orange)
-        } else if policy.lengthsKnown {
-            Text(
-                "The PIN has \(policy.minLength)–\(policy.maxLength) characters. Several wrong attempts lock the card."
-            )
-            .foregroundStyle(.secondary)
-        } else {
-            Text("Several wrong attempts lock the card.")
-                .foregroundStyle(.secondary)
-        }
+    private var attemptsInfo: some View {
+        let notice = model.policy.notice
+        return Text(shared: notice.text)
+            .foregroundStyle(notice.tone.color)
+            .fontWeight(notice.isEmphasized ? .semibold : nil)
     }
 
     private var canSubmit: Bool { model.armed && model.entryGuard.acceptsSubmit() && model.policy.accepts(pin) }

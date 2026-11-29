@@ -70,6 +70,7 @@
       }
     },
     "A wrong PIN was entered before. Only a few attempts remain.": {
+      "extractionState": "manual",
       "localizations": {
         "cs": {
           "stringUnit": {
@@ -1888,6 +1889,7 @@
       }
     },
     "Enter the PIN of your smart card": {
+      "extractionState": "manual",
       "localizations": {
         "cs": {
           "stringUnit": {
@@ -2698,6 +2700,7 @@
       }
     },
     "Last attempt! Another wrong PIN locks the card.": {
+      "extractionState": "manual",
       "localizations": {
         "cs": {
           "stringUnit": {
@@ -3019,6 +3022,7 @@
       }
     },
     "PIN": {
+      "extractionState": "manual",
       "localizations": {
         "cs": {
           "stringUnit": {
@@ -3507,6 +3511,7 @@
       }
     },
     "Several wrong attempts lock the card.": {
+      "extractionState": "manual",
       "localizations": {
         "cs": {
           "stringUnit": {
@@ -3624,6 +3629,7 @@
       }
     },
     "Sign In": {
+      "extractionState": "manual",
       "localizations": {
         "cs": {
           "stringUnit": {
@@ -3708,6 +3714,7 @@
       }
     },
     "Signing in to %@.": {
+      "extractionState": "manual",
       "localizations": {
         "cs": {
           "stringUnit": {
@@ -3961,6 +3968,7 @@
       }
     },
     "The PIN has %lld–%lld characters. Several wrong attempts lock the card.": {
+      "extractionState": "manual",
       "localizations": {
         "cs": {
           "stringUnit": {
@@ -4096,6 +4104,7 @@
       }
     },
     "The card is locked. Unlock it with the PUK or contact your IT department.": {
+      "extractionState": "manual",
       "localizations": {
         "cs": {
           "stringUnit": {
