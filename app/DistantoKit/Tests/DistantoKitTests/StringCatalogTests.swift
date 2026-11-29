@@ -28,52 +28,54 @@ struct LocalizedTextTests {
 }
 
 struct StringCatalogTests {
-    static let sample = StringCatalog(
-        json: """
-            {"sourceLanguage": "en", "strings": {
-              "Card ready": {"localizations": {
-                "cs": {"stringUnit": {"state": "translated", "value": "Karta připravena"}}}},
-              "Expires in %lld days": {"localizations": {
-                "cs": {"variations": {"plural": {
-                  "one": {"stringUnit": {"state": "translated", "value": "Vyprší za %lld den"}},
-                  "few": {"stringUnit": {"state": "translated", "value": "Vyprší za %lld dny"}},
-                  "many": {"stringUnit": {"state": "translated", "value": "Vyprší za %lld dne"}},
-                  "other": {"stringUnit": {"state": "translated", "value": "Vyprší za %lld dní"}}}}},
-                "en": {"variations": {"plural": {
-                  "one": {"stringUnit": {"state": "translated", "value": "Expires in %lld day"}},
-                  "other": {"stringUnit": {"state": "translated", "value": "Expires in %lld days"}}}}}}},
-              "Only English": {},
-              "Unfinished": {"localizations": {
-                "cs": {"stringUnit": {"state": "new", "value": "Rozpracováno"}},
-                "sk": {"stringUnit": {"state": "translated", "value": ""}}}}
-            }}
-            """)
+    static func sample() throws -> StringCatalog {
+        try StringCatalog(
+            json: """
+                {"sourceLanguage": "en", "strings": {
+                  "Card ready": {"localizations": {
+                    "cs": {"stringUnit": {"state": "translated", "value": "Karta připravena"}}}},
+                  "Expires in %lld days": {"localizations": {
+                    "cs": {"variations": {"plural": {
+                      "one": {"stringUnit": {"state": "translated", "value": "Vyprší za %lld den"}},
+                      "few": {"stringUnit": {"state": "translated", "value": "Vyprší za %lld dny"}},
+                      "many": {"stringUnit": {"state": "translated", "value": "Vyprší za %lld dne"}},
+                      "other": {"stringUnit": {"state": "translated", "value": "Vyprší za %lld dní"}}}}},
+                    "en": {"variations": {"plural": {
+                      "one": {"stringUnit": {"state": "translated", "value": "Expires in %lld day"}},
+                      "other": {"stringUnit": {"state": "translated", "value": "Expires in %lld days"}}}}}}},
+                  "Only English": {},
+                  "Unfinished": {"localizations": {
+                    "cs": {"stringUnit": {"state": "new", "value": "Rozpracováno"}},
+                    "sk": {"stringUnit": {"state": "translated", "value": ""}}}}
+                }}
+                """)
+    }
 
-    @Test func translatesAndFallsBackToEnglish() {
-        #expect(Self.sample.string("Card ready", language: "cs") == "Karta připravena")
-        #expect(Self.sample.string("Card ready", language: "en") == "Card ready")
-        #expect(Self.sample.string("Only English", language: "cs") == "Only English")
-        #expect(Self.sample.string("Not in the catalog", language: "cs") == "Not in the catalog")
+    @Test func translatesAndFallsBackToEnglish() throws {
+        #expect(try Self.sample().string("Card ready", language: "cs") == "Karta připravena")
+        #expect(try Self.sample().string("Card ready", language: "en") == "Card ready")
+        #expect(try Self.sample().string("Only English", language: "cs") == "Only English")
+        #expect(try Self.sample().string("Not in the catalog", language: "cs") == "Not in the catalog")
         // As Xcode compiles it for macOS: only finished, non-empty translations.
-        #expect(Self.sample.string("Unfinished", language: "cs") == "Unfinished")
-        #expect(Self.sample.string("Unfinished", language: "sk") == "Unfinished")
+        #expect(try Self.sample().string("Unfinished", language: "cs") == "Unfinished")
+        #expect(try Self.sample().string("Unfinished", language: "sk") == "Unfinished")
     }
 
     @Test(arguments: [
         (1, "Vyprší za 1 den"), (2, "Vyprší za 2 dny"), (4, "Vyprší za 4 dny"), (5, "Vyprší za 5 dní"),
         (0, "Vyprší za 0 dní"), (22, "Vyprší za 22 dní"),
     ])
-    func czechPlurals(days: Int, expected: String) {
-        #expect(Self.sample.string("Expires in \(days) days", language: "cs") == expected)
+    func czechPlurals(days: Int, expected: String) throws {
+        #expect(try Self.sample().string("Expires in \(days) days", language: "cs") == expected)
     }
 
-    @Test func englishPlurals() {
-        #expect(Self.sample.string("Expires in \(1) days", language: "en") == "Expires in 1 day")
-        #expect(Self.sample.string("Expires in \(3) days", language: "en") == "Expires in 3 days")
+    @Test func englishPlurals() throws {
+        #expect(try Self.sample().string("Expires in \(1) days", language: "en") == "Expires in 1 day")
+        #expect(try Self.sample().string("Expires in \(3) days", language: "en") == "Expires in 3 days")
     }
 
-    @Test func choosesTheAppLanguage() {
-        let catalog = Self.sample
+    @Test func choosesTheAppLanguage() throws {
+        let catalog = try Self.sample()
         #expect(catalog.language(preferring: ["cs_CZ.UTF-8"]) == "cs")
         #expect(catalog.language(preferring: ["de-DE", "cs-CZ"]) == "cs")
         #expect(catalog.language(preferring: ["de-DE"]) == "en")
@@ -190,8 +192,7 @@ struct AppCatalogTests {
 #endif
 
 extension StringCatalog {
-    init(json: String) {
-        // swiftlint:disable:next force_try
-        try! self.init(data: Data(json.utf8))
+    init(json: String) throws {
+        try self.init(data: Data(json.utf8))
     }
 }
