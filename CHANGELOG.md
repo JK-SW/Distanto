@@ -12,6 +12,8 @@ verze se číslují podle [Semantic Versioning](https://semver.org/lang/cs/). Ak
   jazyka aplikace (dřív podle regionu systému, takže česká věta mohla mít anglický formát a naopak).
 - Když se karta vyjme nebo vymění během její kontroly (pár sekund po vložení), výsledek té kontroly se už nepoužije:
   připojení počká na kontrolu karty, která je ve čtečce teď (dřív mohlo převzít čtečku vyjmuté karty).
+- Po vložení karty nebo probuzení Macu se karta kontroluje jen jednou; dřív se někdy kontrolovala dvakrát
+  za sebou a připojení na to čekalo o několik sekund déle.
 
 ## [0.7.5] - 2026-11-28
 

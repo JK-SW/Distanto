@@ -27,6 +27,12 @@ struct CardMonitorTests {
     var checkResult: URL { directory.appending(path: "result") }
     /// Created by the card check once it read its result.
     var checkStarted: URL { directory.appending(path: "started") }
+    /// A line for each card check that ran.
+    var checksRun: URL { directory.appending(path: "checks") }
+
+    func checkCount() -> Int {
+        ((try? String(contentsOf: checksRun, encoding: .utf8)) ?? "").split(separator: "\n").count
+    }
 
     /// What the card check prints from now on (`PKCS11ProbeResult.encoded`).
     func checkPrints(_ result: PKCS11ProbeResult) throws {
@@ -45,6 +51,7 @@ struct CardMonitorTests {
             [ "$1" = "\(CardMonitor.checkArgument)" ] || exit 1
             result=$(cat '\(checkResult.path)')
             touch '\(checkStarted.path)'
+            echo "$2" >> '\(checksRun.path)'
             sleep \(checkTakes)
             printf '%s' "$result"
 
@@ -146,6 +153,38 @@ struct CardMonitorTests {
         #expect(state?.reader == "Reader 2")
         await waitForCheck(monitor)
         #expect(monitor.tokenReader == "Reader 2")
+    }
+
+    @Test func aCardChangeChecksOnce() async throws {
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let info = PKCS11ModuleInfo(module: "Example module", token: "Example card")
+        let monitor = try monitor(checkOutput: PKCS11ProbeResult(state: .ready, reader: "Reader 1", info: info))
+        monitor.module = "/usr/lib/pkcs11.so"
+        // The app picks the module of the new card when the cards change (`AppModel.refreshMiddleware`).
+        monitor.onChange = { monitor.module = "/usr/lib/other-pkcs11.so" }
+        let report = try #require(fake.report)
+        fake.certificates = [Self.certificate]
+        report(.tokensChanged)
+        await waitForCheck(monitor)
+        #expect(checkCount() == 1 && monitor.moduleInfo == info)
+
+        // Waking up with other cards checks them once too; with the same cards it checks them again.
+        monitor.onChange = nil
+        fake.certificates = []
+        report(.tokensChanged)
+        #expect(monitor.moduleInfo == nil && monitor.pkcs11State == nil)
+        fake.certificates = [Self.certificate]
+        report(.wokeUp)
+        await waitForCheck(monitor)
+        report(.wokeUp)
+        await waitForCheck(monitor)
+        #expect(checkCount() == 3)
+
+        // Another module: what the last one said is not kept.
+        monitor.module = "/usr/lib/third-pkcs11.so"
+        #expect(monitor.moduleInfo == nil && monitor.isChecking)
+        await waitForCheck(monitor)
+        #expect(checkCount() == 4 && monitor.moduleInfo == info)
     }
 
     @Test func saysACardIsBeingRead() throws {

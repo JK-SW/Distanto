@@ -65,12 +65,14 @@ public final class CardMonitor {
     public private(set) var tokenReader: String?
     /// What the module said about itself and the card in the last check (diagnostic information).
     public private(set) var moduleInfo: PKCS11ModuleInfo?
-    private var checkTask: Task<PKCS11ProbeResult, Never>?
+    /// The running check, until its result is used (or dropped as outdated).
+    private var checkTask: Task<Void, Never>?
     /// PKCS#11 module to check with; set by the app.
     public var module: String? {
         didSet {
             guard oldValue != module else { return }
             cardsGeneration += 1
+            forgetCheck()  // it was the other module's
             scheduleCheck()
         }
     }
@@ -111,8 +113,8 @@ public final class CardMonitor {
         case .tokensChanged:
             refresh()
         case .wokeUp:
-            refresh()
-            scheduleCheck()
+            // The middleware may need a moment after waking up: check again, also the same cards.
+            if !refresh() { scheduleCheck() }
         case .cardInSomeReader(let present):
             cardInReader(present)
         case .reader(let reader, let cardIn):
@@ -133,26 +135,35 @@ public final class CardMonitor {
     }
 
     /// Re-reads the certificates of all inserted cards.
-    public func refresh() {
-        guard demoCardHolder == nil else { return }
+    /// - Returns: the cards changed (a check of them is started).
+    @discardableResult
+    public func refresh() -> Bool {
+        guard demoCardHolder == nil else { return false }
         let found = platform.readCertificates()
-        guard found != certificates else { return }
+        guard found != certificates else { return false }
         certificates = found
         cardsGeneration += 1
         reading.certificatesChanged(found: !found.isEmpty)
         if !found.isEmpty { readingGiveUp?.cancel() }
+        forgetCheck()
+        onChange?()
+        // `onChange` may have set another module, which already started a check of these cards.
+        if !(checkTask != nil && checkGeneration == cardsGeneration) { scheduleCheck() }
+        return true
+    }
+
+    /// The last check is of other cards or another module.
+    private func forgetCheck() {
         pkcs11State = nil
         tokenReader = nil
-        onChange?()
-        scheduleCheck()
+        moduleInfo = nil
     }
 
     /// Checks the card through the PKCS#11 module in a separate process (takes about 2–3 s).
     public func scheduleCheck() {
         guard demoCardHolder == nil else { return }
         guard let module, !certificates.isEmpty else {
-            pkcs11State = nil
-            tokenReader = nil
+            forgetCheck()
             return
         }
         guard checkTask == nil else {
@@ -160,12 +171,10 @@ public final class CardMonitor {
             return
         }
         let executable = platform.checkExecutable
-        let task = Task { await Self.check(module: module, executable: executable) }
-        checkTask = task
         checkGeneration = cardsGeneration
         let generation = cardsGeneration
-        Task { [weak self] in
-            let result = await task.value
+        checkTask = Task { [weak self] in
+            let result = await Self.check(module: module, executable: executable)
             guard let self else { return }
             let reader = result.reader ?? "-"
             let state = result.state.encoded
@@ -186,17 +195,14 @@ public final class CardMonitor {
         }
     }
 
-    /// The result of the running check, or the last one; waits if a check is in progress. A check of
-    /// cards that changed meanwhile does not count: the next one (if any cards are left) does.
+    /// The result of the last check; waits while a check is in progress. A check of cards that
+    /// changed meanwhile does not count: the next one (if any cards are left) does.
     public func currentState() async -> PKCS11ProbeResult? {
         while let task = checkTask {
-            let generation = checkGeneration
-            let result = await task.value
-            if generation == cardsGeneration { return result }
-            // Until the outdated check is done with (and the next one started, if any).
-            while checkTask == task { await Task.yield() }
+            await task.value  // its result is used or dropped, and the next check started, if any
+            if checkTask == task { break }  // the monitor is gone
         }
-        return pkcs11State.map { PKCS11ProbeResult(state: $0, reader: tokenReader) }
+        return pkcs11State.map { PKCS11ProbeResult(state: $0, reader: tokenReader, info: moduleInfo) }
     }
 
     nonisolated private static func check(module: String, executable: URL?) async -> PKCS11ProbeResult {

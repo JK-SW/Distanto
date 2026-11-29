@@ -39,7 +39,7 @@ enum Main {
 }
 
 struct DistantoApp: App {
-    @State private var model = AppModel()
+    @State private var model = AppModel(platform: .mac)
     @State private var updater = Updater()
     @NSApplicationDelegateAdaptor private var delegate: AppDelegate
 
