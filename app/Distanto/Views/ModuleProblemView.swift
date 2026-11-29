@@ -85,7 +85,7 @@ struct ModuleProblemView: View {
 
     @ViewBuilder private var editButton: some View {
         if let profile = model.selectedProfile {
-            Button("Edit Connection") { model.beginEditing(profile) }
+            Button(shared: ConnectionCommand.editConnection.title) { model.beginEditing(profile) }
                 .disabled(model.isBusy)
                 .padding(.top, 4)
         }

@@ -5,6 +5,10 @@ verze se číslují podle [Semantic Versioning](https://semver.org/lang/cs/). Ak
 
 ## [Unreleased]
 
+### Opraveno
+- Po smazání připojení, které bylo vybrané jen proto, že bylo první v seznamu, se pro nově vybrané
+  připojení znovu načte modul karty a ověří brána (dřív zůstal stav brány z předchozího připojení).
+
 ## [0.7.5] - 2026-11-28
 
 CardGate se nově jmenuje Distanto a má novou licenci. Aktualizace sama nainstaluje Distanto a převezme

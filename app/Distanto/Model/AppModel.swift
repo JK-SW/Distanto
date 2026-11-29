@@ -10,8 +10,9 @@ import Security
 @MainActor
 @Observable
 final class AppModel {
-    private(set) var profiles: [ConnectionProfile] = []
-    private(set) var selectedID: UUID?
+    /// The saved connections and the selected one.
+    private(set) var connections = ConnectionList()
+    var profiles: [ConnectionProfile] { connections.profiles }
 
     /// Profile shown in the editor sheet; `nil` when the sheet is closed.
     var editing: ProfileEditorModel?
@@ -203,9 +204,7 @@ final class AppModel {
 
     private(set) var moduleProblem: ModuleProblem?
 
-    var selectedProfile: ConnectionProfile? {
-        profiles.first { $0.id == selectedID } ?? profiles.first
-    }
+    var selectedProfile: ConnectionProfile? { connections.selected }
 
     // MARK: - Profiles
 
@@ -213,8 +212,7 @@ final class AppModel {
     private func load() {
         guard let store else { return }
         let loaded = store.load()
-        profiles = loaded.profiles
-        selectedID = loaded.selectedID
+        connections = ConnectionList(profiles: loaded.profiles, selectedID: loaded.selectedID)
         profilesReadOnly = !loaded.canSave
         guard let problem = loaded.problem else {
             securityMemory.keepOnly(profiles)  // only after reading every profile
@@ -227,8 +225,7 @@ final class AppModel {
     /// The user picked another connection.
     func select(_ id: UUID?) {
         // The running connection stays the selected one.
-        guard id != selectedID, !isBusy else { return }
-        selectedID = id
+        guard !isBusy, connections.select(id) else { return }
         selectionChanged()
     }
 
@@ -242,7 +239,7 @@ final class AppModel {
     private func persist() {
         guard let store, !profilesReadOnly else { return }
         do {
-            try store.save(profiles: profiles, selectedID: selectedID)
+            try store.save(profiles: connections.profiles, selectedID: connections.selectedID)
         } catch ProfileStore.StoreError.newerVersion {
             profilesReadOnly = true
             alert = .profilesFromNewerVersion
@@ -255,7 +252,7 @@ final class AppModel {
     /// A new or edited connection would change the selected one while a connection starts or runs.
     func beginNewProfile() {
         guard !isBusy else { return }
-        editing = ProfileEditorModel(profile: nil, defaultName: String(localized: "My Computer"))
+        editing = ProfileEditorModel(profile: nil, defaultName: ConnectionList.newConnectionName.translated())
     }
 
     func beginEditing(_ profile: ConnectionProfile) {
@@ -264,28 +261,18 @@ final class AppModel {
     }
 
     func save(_ profile: ConnectionProfile) {
-        if let index = profiles.firstIndex(where: { $0.id == profile.id }) {
-            profiles[index] = profile
-        } else {
-            profiles.append(profile)
-        }
-        selectedID = profile.id
+        connections.save(profile)
         editing = nil
         // A new connection, or the module or gateway of this one may have changed.
         selectionChanged()
     }
 
     func delete(_ profile: ConnectionProfile) {
-        profiles.removeAll { $0.id == profile.id }
+        let selectionMoved = connections.delete(profile)
         securityMemory.forget(for: profile)
         if profiles.isEmpty { securityMemory.forgetAnchors() }
         editing = nil
-        if selectedID == profile.id {
-            selectedID = profiles.first?.id
-            selectionChanged()
-        } else {
-            persist()
-        }
+        if selectionMoved { selectionChanged() } else { persist() }
     }
 
     /// Opens the editor pre-filled from an `.rdp` file; the user confirms with Save.

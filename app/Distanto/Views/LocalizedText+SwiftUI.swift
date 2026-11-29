@@ -19,3 +19,10 @@ extension LocalizedText {
         translated(bundle: .main, language: Bundle.main.preferredLocalizations.first ?? "en")
     }
 }
+
+extension Button where Label == Text {
+    /// A button titled with a text of the shared code (`ConnectionCommand.title` and the like).
+    init(shared title: LocalizedText, action: @escaping @MainActor () -> Void) {
+        self.init(action: action) { Text(shared: title) }
+    }
+}

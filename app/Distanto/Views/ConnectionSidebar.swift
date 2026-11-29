@@ -12,11 +12,13 @@ struct ConnectionSidebar: View {
 
     var body: some View {
         List(selection: selection) {
-            Section("Connections") {
-                ForEach(model.profiles) { profile in
-                    ConnectionRow(profile: profile)
-                        .tag(profile.id)
+            Section {
+                ForEach(model.connections.rows) { row in
+                    ConnectionRow(row: row)
+                        .tag(row.id)
                 }
+            } header: {
+                Text(shared: ConnectionList.title)
             }
         }
         // While a connection starts or runs, the selected one must not change.
@@ -29,7 +31,11 @@ struct ConnectionSidebar: View {
                     Button {
                         model.beginNewProfile()
                     } label: {
-                        Label("New Connection…", systemImage: "plus")
+                        Label {
+                            Text(shared: ConnectionCommand.newConnection.title)
+                        } icon: {
+                            Image(systemName: "plus")
+                        }
                     }
                     .accessibilityIdentifier("sidebar.new")
                     Spacer()
@@ -38,8 +44,8 @@ struct ConnectionSidebar: View {
                     } label: {
                         Image(systemName: "square.and.arrow.down")
                     }
-                    .help("Import .rdp File…")
-                    .accessibilityLabel(Text("Import .rdp File…"))
+                    .help(Text(shared: ConnectionCommand.importRDPFile.title))
+                    .accessibilityLabel(Text(shared: ConnectionCommand.importRDPFile.title))
                     .accessibilityIdentifier("sidebar.import")
                 }
                 .buttonStyle(.borderless)
@@ -57,15 +63,15 @@ struct ConnectionSidebar: View {
 
 private struct ConnectionRow: View {
     @Environment(AppModel.self) private var model
-    let profile: ConnectionProfile
+    let row: ConnectionList.Row
 
     var body: some View {
         HStack(spacing: 6) {
             Label {
                 VStack(alignment: .leading, spacing: 1) {
-                    Text(profile.name)
+                    Text(row.name)
                         .lineLimit(1)
-                    Text(profile.computer.description)
+                    Text(row.computer)
                         .font(.caption)
                         .foregroundStyle(.secondary)
                         .lineLimit(1)
@@ -78,20 +84,24 @@ private struct ConnectionRow: View {
             .layoutPriority(1)
             Spacer(minLength: 4)
             Button {
-                model.beginEditing(profile)
+                edit()
             } label: {
                 Image(systemName: "slider.horizontal.3")
             }
             .buttonStyle(.borderless)
-            .help("Edit Connection")
-            .accessibilityLabel(Text("Edit Connection"))
+            .help(Text(shared: ConnectionCommand.editConnection.title))
+            .accessibilityLabel(Text(shared: ConnectionCommand.editConnection.title))
             .accessibilityIdentifier("connection.edit")
         }
         .padding(.vertical, 3)
         .contextMenu {
-            Button("Edit Connection") { model.beginEditing(profile) }
+            Button(shared: ConnectionCommand.editConnection.title) { edit() }
                 .disabled(model.isBusy)
         }
+    }
+
+    private func edit() {
+        model.beginEditing(row.profile)
     }
 }
 

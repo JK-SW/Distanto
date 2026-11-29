@@ -199,7 +199,7 @@ private struct MissingGatewayView: View {
             message: Text(
                 "Distanto connects only through an RD Gateway, which protects the connection and your PIN.")
         ) {
-            Button("Edit Connection") { model.beginEditing(profile) }
+            Button(shared: ConnectionCommand.editConnection.title) { model.beginEditing(profile) }
                 .disabled(model.isBusy)
                 .padding(.top, 4)
                 .accessibilityIdentifier("missingGateway.edit")

@@ -69,10 +69,10 @@ struct DistantoApp: App {
             }
             CommandGroup(replacing: .newItem) {
                 // A new or imported connection would become the selected one while another runs.
-                Button("New Connection…") { model.beginNewProfile() }
+                Button(shared: ConnectionCommand.newConnection.title) { model.beginNewProfile() }
                     .keyboardShortcut("n")
                     .disabled(model.isBusy)
-                Button("Import .rdp File…") { model.isImportingRDP = true }
+                Button(shared: ConnectionCommand.importRDPFile.title) { model.isImportingRDP = true }
                     .keyboardShortcut("o")
                     .disabled(model.isBusy)
             }
