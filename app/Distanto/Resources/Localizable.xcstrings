@@ -163,6 +163,7 @@
       }
     },
     "An administrator or the computer itself disconnected you (for example before a restart). Try again later or contact your IT department.": {
+      "extractionState": "manual",
       "localizations": {
         "cs": {
           "stringUnit": {
@@ -179,6 +180,7 @@
       }
     },
     "An error in Windows ended the session": {
+      "extractionState": "manual",
       "localizations": {
         "cs": {
           "stringUnit": {
@@ -195,6 +197,7 @@
       }
     },
     "Another connection took over the session": {
+      "extractionState": "manual",
       "localizations": {
         "cs": {
           "stringUnit": {
@@ -715,6 +718,7 @@
       }
     },
     "Check that the connection settings have the computer's full name with its domain (for example pc01.example.com). Connect again: Distanto now connects without NLA.": {
+      "extractionState": "manual",
       "localizations": {
         "cs": {
           "stringUnit": {
@@ -747,6 +751,7 @@
       }
     },
     "Check the computer's full name in the connection settings (for example pc01.example.com). If it is correct, contact your IT department.": {
+      "extractionState": "manual",
       "localizations": {
         "cs": {
           "stringUnit": {
@@ -763,6 +768,7 @@
       }
     },
     "Check the date and time in System Settings → General → Date & Time, then connect again.": {
+      "extractionState": "manual",
       "localizations": {
         "cs": {
           "stringUnit": {
@@ -779,6 +785,7 @@
       }
     },
     "Check the date and time in System Settings → General → Date & Time. Connect again: Distanto now connects without NLA.": {
+      "extractionState": "manual",
       "localizations": {
         "cs": {
           "stringUnit": {
@@ -794,7 +801,42 @@
         }
       }
     },
+    "Check the date and time in the system settings, then connect again.": {
+      "extractionState": "manual",
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zkontrolujte datum a čas v nastavení systému a připojte se znovu."
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Skontrolujte dátum a čas v nastaveniach systému a pripojte sa znova."
+          }
+        }
+      }
+    },
+    "Check the date and time in the system settings. Connect again: Distanto now connects without NLA.": {
+      "extractionState": "manual",
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zkontrolujte datum a čas v nastavení systému. Připojte se znovu: Distanto se teď připojí bez NLA."
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Skontrolujte dátum a čas v nastaveniach systému. Pripojte sa znova: Distanto sa teraz pripojí bez NLA."
+          }
+        }
+      }
+    },
     "Check the gateway address in the connection settings. If it is correct, contact your IT department.": {
+      "extractionState": "manual",
       "localizations": {
         "cs": {
           "stringUnit": {
@@ -843,6 +885,7 @@
       }
     },
     "Check your internet connection and connect again.": {
+      "extractionState": "manual",
       "localizations": {
         "cs": {
           "stringUnit": {
@@ -859,6 +902,7 @@
       }
     },
     "Check your internet connection and the gateway address in the connection settings.": {
+      "extractionState": "manual",
       "localizations": {
         "cs": {
           "stringUnit": {
@@ -907,6 +951,7 @@
       }
     },
     "Choose the certificate to sign in with: Edit Connection, section Advanced. If you do not know which one, contact your IT department.": {
+      "extractionState": "manual",
       "localizations": {
         "cs": {
           "stringUnit": {
@@ -1035,6 +1080,7 @@
       }
     },
     "Connect again.": {
+      "extractionState": "manual",
       "localizations": {
         "cs": {
           "stringUnit": {
@@ -1051,6 +1097,7 @@
       }
     },
     "Connect again. If it happens again, contact your IT department.": {
+      "extractionState": "manual",
       "localizations": {
         "cs": {
           "stringUnit": {
@@ -1067,6 +1114,7 @@
       }
     },
     "Connect again: Distanto now connects without NLA. If it fails, contact your IT department.": {
+      "extractionState": "manual",
       "localizations": {
         "cs": {
           "stringUnit": {
@@ -1131,6 +1179,7 @@
       }
     },
     "Connect with Weaker Security": {
+      "extractionState": "manual",
       "localizations": {
         "cs": {
           "stringUnit": {
@@ -1292,6 +1341,7 @@
       }
     },
     "Contact your IT department.": {
+      "extractionState": "manual",
       "localizations": {
         "cs": {
           "stringUnit": {
@@ -1404,6 +1454,7 @@
       }
     },
     "Details are in the connection log (%@).": {
+      "extractionState": "manual",
       "localizations": {
         "cs": {
           "stringUnit": {
@@ -1452,6 +1503,7 @@
       }
     },
     "Disconnected after a period of inactivity": {
+      "extractionState": "manual",
       "localizations": {
         "cs": {
           "stringUnit": {
@@ -1535,6 +1587,7 @@
       }
     },
     "Distanto accepts only certificates from public certification authorities. If your organization uses its own certificate, contact your IT department. Otherwise the connection may be intercepted: do not connect and report it to your IT department.": {
+      "extractionState": "manual",
       "localizations": {
         "cs": {
           "stringUnit": {
@@ -1551,6 +1604,7 @@
       }
     },
     "Distanto can sign in to the gateway only with an RSA key; this card has another type (for example ECC). Contact your IT department.": {
+      "extractionState": "manual",
       "localizations": {
         "cs": {
           "stringUnit": {
@@ -1775,6 +1829,7 @@
       }
     },
     "Enter the computer's full name with its domain (for example pc01.example.com) in the connection settings.": {
+      "extractionState": "manual",
       "localizations": {
         "cs": {
           "stringUnit": {
@@ -1923,6 +1978,7 @@
       }
     },
     "For your safety the connection was not restored with the card. Connect again: Distanto checks the new certificate first.": {
+      "extractionState": "manual",
       "localizations": {
         "cs": {
           "stringUnit": {
@@ -2181,6 +2237,7 @@
       }
     },
     "It accepts only weaker security than the one set for this connection. Choose Security: Automatic in the connection settings.": {
+      "extractionState": "manual",
       "localizations": {
         "cs": {
           "stringUnit": {
@@ -2245,6 +2302,7 @@
       }
     },
     "It is not the certificate the computer had when you first connected, so the connection was stopped for your safety. Trust the new certificate only if the computer's administrator confirms it was renewed and its SHA-256 fingerprint is %@; otherwise contact your IT department.": {
+      "extractionState": "manual",
       "localizations": {
         "cs": {
           "stringUnit": {
@@ -2261,6 +2319,7 @@
       }
     },
     "It is not the certificate the computer had when you first connected, so the connection was stopped for your safety. Trust the new certificate only if the computer's administrator confirms it was renewed; otherwise contact your IT department.": {
+      "extractionState": "manual",
       "localizations": {
         "cs": {
           "stringUnit": {
@@ -2277,6 +2336,7 @@
       }
     },
     "It requires TLS or NLA. If Security is set to RDP Security, choose Automatic in the connection settings.": {
+      "extractionState": "manual",
       "localizations": {
         "cs": {
           "stringUnit": {
@@ -2293,6 +2353,7 @@
       }
     },
     "It requires TLS, not RDP security. Choose Security: Automatic in the connection settings.": {
+      "extractionState": "manual",
       "localizations": {
         "cs": {
           "stringUnit": {
@@ -2309,6 +2370,7 @@
       }
     },
     "It requires network level authentication (NLA), and the certification authority that issued your card could not be downloaded yet. Connect to your organization's network (or VPN) or the internet and connect again.": {
+      "extractionState": "manual",
       "localizations": {
         "cs": {
           "stringUnit": {
@@ -2325,6 +2387,7 @@
       }
     },
     "It requires network level authentication (NLA), and the sign-in with the card through the gateway failed with it last time, so Distanto did not offer it. Contact your IT department (NLA needs a gateway with a KDC proxy); try NLA again once it is fixed.": {
+      "extractionState": "manual",
       "localizations": {
         "cs": {
           "stringUnit": {
@@ -2341,6 +2404,7 @@
       }
     },
     "It requires network level authentication (NLA). Choose Security: Automatic (or NLA) in the connection settings.": {
+      "extractionState": "manual",
       "localizations": {
         "cs": {
           "stringUnit": {
@@ -2357,6 +2421,7 @@
       }
     },
     "It used to accept stronger security than it offers now. If its administrator changed this on purpose, connect with weaker security. Otherwise the connection may be intercepted: do not connect and contact your IT department.": {
+      "extractionState": "manual",
       "localizations": {
         "cs": {
           "stringUnit": {
@@ -2662,6 +2727,7 @@
       }
     },
     "No certificate found on the card": {
+      "extractionState": "manual",
       "localizations": {
         "cs": {
           "stringUnit": {
@@ -3018,6 +3084,7 @@
       }
     },
     "Remove the card or token, insert it again and try once more.": {
+      "extractionState": "manual",
       "localizations": {
         "cs": {
           "stringUnit": {
@@ -3418,6 +3485,7 @@
       }
     },
     "Signing in to the computer with the card failed": {
+      "extractionState": "manual",
       "localizations": {
         "cs": {
           "stringUnit": {
@@ -3530,6 +3598,7 @@
       }
     },
     "Someone signed in to the computer, or you connected to it from another device.": {
+      "extractionState": "manual",
       "localizations": {
         "cs": {
           "stringUnit": {
@@ -3658,6 +3727,7 @@
       }
     },
     "The PIN may have been wrong, or the card or reader failed. Remove the card, insert it again and connect once more. Be careful: after several wrong PINs the card gets locked.": {
+      "extractionState": "manual",
       "localizations": {
         "cs": {
           "stringUnit": {
@@ -3674,6 +3744,7 @@
       }
     },
     "The PIN was not accepted. Be careful: after several wrong attempts the card gets locked.": {
+      "extractionState": "manual",
       "localizations": {
         "cs": {
           "stringUnit": {
@@ -3690,6 +3761,7 @@
       }
     },
     "The PIN was not entered in time": {
+      "extractionState": "manual",
       "localizations": {
         "cs": {
           "stringUnit": {
@@ -3722,6 +3794,7 @@
       }
     },
     "The card has several sign-in certificates": {
+      "extractionState": "manual",
       "localizations": {
         "cs": {
           "stringUnit": {
@@ -3754,6 +3827,7 @@
       }
     },
     "The card is locked": {
+      "extractionState": "manual",
       "localizations": {
         "cs": {
           "stringUnit": {
@@ -3803,6 +3877,7 @@
       }
     },
     "The card refused the sign-in": {
+      "extractionState": "manual",
       "localizations": {
         "cs": {
           "stringUnit": {
@@ -3835,6 +3910,7 @@
       }
     },
     "The card's key type is not supported": {
+      "extractionState": "manual",
       "localizations": {
         "cs": {
           "stringUnit": {
@@ -3851,6 +3927,7 @@
       }
     },
     "The certificate may be invalid or revoked. Contact your IT department.": {
+      "extractionState": "manual",
       "localizations": {
         "cs": {
           "stringUnit": {
@@ -3883,6 +3960,7 @@
       }
     },
     "The computer cannot be reached": {
+      "extractionState": "manual",
       "localizations": {
         "cs": {
           "stringUnit": {
@@ -3899,6 +3977,7 @@
       }
     },
     "The computer chose network level authentication (NLA), and the sign-in with the card through the gateway failed. Connect again: Distanto now connects without NLA. Details are in the connection log.": {
+      "extractionState": "manual",
       "localizations": {
         "cs": {
           "stringUnit": {
@@ -3915,6 +3994,7 @@
       }
     },
     "The computer ended the connection": {
+      "extractionState": "manual",
       "localizations": {
         "cs": {
           "stringUnit": {
@@ -3931,6 +4011,7 @@
       }
     },
     "The computer ends idle connections. Connect again to continue.": {
+      "extractionState": "manual",
       "localizations": {
         "cs": {
           "stringUnit": {
@@ -3947,6 +4028,7 @@
       }
     },
     "The computer has no remote desktop license": {
+      "extractionState": "manual",
       "localizations": {
         "cs": {
           "stringUnit": {
@@ -3963,6 +4045,7 @@
       }
     },
     "The computer offers only weaker connection security": {
+      "extractionState": "manual",
       "localizations": {
         "cs": {
           "stringUnit": {
@@ -3979,6 +4062,7 @@
       }
     },
     "The computer refused the connection": {
+      "extractionState": "manual",
       "localizations": {
         "cs": {
           "stringUnit": {
@@ -3995,6 +4079,7 @@
       }
     },
     "The computer requires network level authentication (NLA), and the sign-in with the card through the gateway failed. Details are in the connection log. Contact your IT department; if the computer allows it, choose Security: TLS in the connection settings.": {
+      "extractionState": "manual",
       "localizations": {
         "cs": {
           "stringUnit": {
@@ -4011,6 +4096,7 @@
       }
     },
     "The computer requires stronger connection security": {
+      "extractionState": "manual",
       "localizations": {
         "cs": {
           "stringUnit": {
@@ -4043,6 +4129,7 @@
       }
     },
     "The computer verified your card, but your account is not allowed to connect to it remotely. Ask the computer's administrator to add you to the Remote Desktop Users.": {
+      "extractionState": "manual",
       "localizations": {
         "cs": {
           "stringUnit": {
@@ -4059,6 +4146,7 @@
       }
     },
     "The computer's certificate changed": {
+      "extractionState": "manual",
       "localizations": {
         "cs": {
           "stringUnit": {
@@ -4107,6 +4195,7 @@
       }
     },
     "The connection failed": {
+      "extractionState": "manual",
       "localizations": {
         "cs": {
           "stringUnit": {
@@ -4187,6 +4276,7 @@
       }
     },
     "The connection was interrupted": {
+      "extractionState": "manual",
       "localizations": {
         "cs": {
           "stringUnit": {
@@ -4235,6 +4325,7 @@
       }
     },
     "The connection was stopped for your safety. Check the gateway address; if it is correct, contact your IT department.": {
+      "extractionState": "manual",
       "localizations": {
         "cs": {
           "stringUnit": {
@@ -4283,6 +4374,7 @@
       }
     },
     "The domain could not be reached through the gateway": {
+      "extractionState": "manual",
       "localizations": {
         "cs": {
           "stringUnit": {
@@ -4299,6 +4391,7 @@
       }
     },
     "The domain does not know the card's account": {
+      "extractionState": "manual",
       "localizations": {
         "cs": {
           "stringUnit": {
@@ -4315,6 +4408,7 @@
       }
     },
     "The domain does not know this computer": {
+      "extractionState": "manual",
       "localizations": {
         "cs": {
           "stringUnit": {
@@ -4331,6 +4425,7 @@
       }
     },
     "The domain refused the card's certificate": {
+      "extractionState": "manual",
       "localizations": {
         "cs": {
           "stringUnit": {
@@ -4411,6 +4506,7 @@
       }
     },
     "The gateway cannot be reached": {
+      "extractionState": "manual",
       "localizations": {
         "cs": {
           "stringUnit": {
@@ -4443,6 +4539,7 @@
       }
     },
     "The gateway could not reach it. Check the computer's name in the connection settings for a typo and whether the computer is turned on. Contact your IT department if it persists.": {
+      "extractionState": "manual",
       "localizations": {
         "cs": {
           "stringUnit": {
@@ -4459,6 +4556,7 @@
       }
     },
     "The gateway could not reach it. The computer may be turned off, or it now requires stronger connection security: connect again, Distanto then tries it.": {
+      "extractionState": "manual",
       "localizations": {
         "cs": {
           "stringUnit": {
@@ -4475,6 +4573,7 @@
       }
     },
     "The gateway does not allow connecting to this computer": {
+      "extractionState": "manual",
       "localizations": {
         "cs": {
           "stringUnit": {
@@ -4491,6 +4590,7 @@
       }
     },
     "The gateway does not support signing in with a card": {
+      "extractionState": "manual",
       "localizations": {
         "cs": {
           "stringUnit": {
@@ -4507,6 +4607,7 @@
       }
     },
     "The gateway does not wait long for the PIN. Click Connect and enter the PIN right away.": {
+      "extractionState": "manual",
       "localizations": {
         "cs": {
           "stringUnit": {
@@ -4539,6 +4640,7 @@
       }
     },
     "The gateway is temporarily unavailable": {
+      "extractionState": "manual",
       "localizations": {
         "cs": {
           "stringUnit": {
@@ -4555,6 +4657,7 @@
       }
     },
     "The gateway refused the sign-in": {
+      "extractionState": "manual",
       "localizations": {
         "cs": {
           "stringUnit": {
@@ -4571,6 +4674,7 @@
       }
     },
     "The gateway's certificate changed": {
+      "extractionState": "manual",
       "localizations": {
         "cs": {
           "stringUnit": {
@@ -4587,6 +4691,7 @@
       }
     },
     "The gateway's certificate is not publicly trusted": {
+      "extractionState": "manual",
       "localizations": {
         "cs": {
           "stringUnit": {
@@ -4603,6 +4708,7 @@
       }
     },
     "The gateway's certificate is not trusted": {
+      "extractionState": "manual",
       "localizations": {
         "cs": {
           "stringUnit": {
@@ -4780,6 +4886,7 @@
       }
     },
     "The remote desktop program quit unexpectedly": {
+      "extractionState": "manual",
       "localizations": {
         "cs": {
           "stringUnit": {
@@ -5009,6 +5116,7 @@
       }
     },
     "The system ended the remote desktop program": {
+      "extractionState": "manual",
       "localizations": {
         "cs": {
           "stringUnit": {
@@ -5025,6 +5133,7 @@
       }
     },
     "This Mac does not trust the domain's certificate": {
+      "extractionState": "manual",
       "localizations": {
         "cs": {
           "stringUnit": {
@@ -5041,6 +5150,7 @@
       }
     },
     "This Mac's time differs from the domain's": {
+      "extractionState": "manual",
       "localizations": {
         "cs": {
           "stringUnit": {
@@ -5056,7 +5166,42 @@
         }
       }
     },
+    "This computer does not trust the domain's certificate": {
+      "extractionState": "manual",
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tento počítač nedůvěřuje certifikátu domény"
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tento počítač nedôveruje certifikátu domény"
+          }
+        }
+      }
+    },
+    "This computer's time differs from the domain's": {
+      "extractionState": "manual",
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Čas na tomto počítači se liší od času v doméně"
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Čas na tomto počítači sa líši od času v doméne"
+          }
+        }
+      }
+    },
     "This is an error in the program. Connect again. If it happens again, please report it and attach the connection log.": {
+      "extractionState": "manual",
       "localizations": {
         "cs": {
           "stringUnit": {
@@ -5073,6 +5218,7 @@
       }
     },
     "Too many wrong PINs were entered. Unlock the card with the PUK or contact your IT department.": {
+      "extractionState": "manual",
       "localizations": {
         "cs": {
           "stringUnit": {
@@ -5089,6 +5235,7 @@
       }
     },
     "Trust the New Certificate": {
+      "extractionState": "manual",
       "localizations": {
         "cs": {
           "stringUnit": {
@@ -5105,6 +5252,7 @@
       }
     },
     "Try NLA Again": {
+      "extractionState": "manual",
       "localizations": {
         "cs": {
           "stringUnit": {
@@ -5121,6 +5269,7 @@
       }
     },
     "Try again in a while.": {
+      "extractionState": "manual",
       "localizations": {
         "cs": {
           "stringUnit": {
@@ -5377,6 +5526,7 @@
       }
     },
     "Wrong PIN": {
+      "extractionState": "manual",
       "localizations": {
         "cs": {
           "stringUnit": {
@@ -5457,6 +5607,7 @@
       }
     },
     "Your account cannot sign in now": {
+      "extractionState": "manual",
       "localizations": {
         "cs": {
           "stringUnit": {
@@ -5473,6 +5624,7 @@
       }
     },
     "Your account has a restriction, for example its sign-in hours. Contact your IT department.": {
+      "extractionState": "manual",
       "localizations": {
         "cs": {
           "stringUnit": {
@@ -5489,6 +5641,7 @@
       }
     },
     "Your account has expired": {
+      "extractionState": "manual",
       "localizations": {
         "cs": {
           "stringUnit": {
@@ -5505,6 +5658,7 @@
       }
     },
     "Your account is disabled": {
+      "extractionState": "manual",
       "localizations": {
         "cs": {
           "stringUnit": {
@@ -5521,6 +5675,7 @@
       }
     },
     "Your account is disabled or locked": {
+      "extractionState": "manual",
       "localizations": {
         "cs": {
           "stringUnit": {
@@ -5537,6 +5692,7 @@
       }
     },
     "Your account is locked": {
+      "extractionState": "manual",
       "localizations": {
         "cs": {
           "stringUnit": {
@@ -5553,6 +5709,7 @@
       }
     },
     "Your account may not connect to this computer": {
+      "extractionState": "manual",
       "localizations": {
         "cs": {
           "stringUnit": {
@@ -5569,6 +5726,7 @@
       }
     },
     "Your card is not allowed to use this gateway. Contact your IT department.": {
+      "extractionState": "manual",
       "localizations": {
         "cs": {
           "stringUnit": {

@@ -29,30 +29,71 @@ import collections, json, re, sys
 args = sys.argv[1:]; split = args.index("--")
 catalog = json.load(open(args[0])); langs = args[1:split]; problems = []
 
-def literals(source):
-    """Swift string literals outside comments, as (pattern parts): text pieces between interpolations."""
+def literals(source, path):
+    """Swift string literals outside comments, as their text pieces between interpolations."""
     found, i, n = [], 0, len(source)
     while i < n:
         if source.startswith("//", i):
             i = source.find("\n", i); i = n if i < 0 else i
         elif source.startswith("/*", i):
             i = source.find("*/", i + 2); i = n if i < 0 else i + 2
+        elif source.startswith('#"', i):
+            stop(path, source, i, "raw string literals are not supported in shared texts")
+        elif source.startswith('"""', i):
+            close = closing(source, i + 3, '"""', path)
+            body = source[i + 3:close]; i = close + 3
+            # Multi-line: the closing delimiter's indentation is removed from every line, the first
+            # and last line breaks are not part of it (a backslash at a line's end: see pieces).
+            lines = body.split("\n")[1:]
+            indent = len(lines[-1]); lines = [line[indent:] for line in lines[:-1]]
+            found.append(pieces("\n".join(lines)))
         elif source[i] == '"':
-            parts, text, i = [], "", i + 1
-            while i < n and source[i] != '"':
-                if source.startswith("\\(", i):  # interpolation: skip to its closing parenthesis
-                    depth, i = 1, i + 2
-                    while i < n and depth:
-                        depth += {"(": 1, ")": -1}.get(source[i], 0); i += 1
-                    parts.append(text); text = ""
-                elif source[i] == "\\":
-                    text += {"n": "\n", "t": "\t"}.get(source[i + 1], source[i + 1]); i += 2
-                else:
-                    text += source[i]; i += 1
-            parts.append(text); found.append(parts); i += 1
+            close = closing(source, i + 1, '"', path)
+            found.append(pieces(source[i + 1:close])); i = close + 1
         else:
             i += 1
     return found
+
+def stop(path, source, i, message):
+    sys.exit(f"FAIL: {path}:{source.count(chr(10), 0, i) + 1}: {message}")
+
+def closing(source, i, quote, path):
+    """Where the literal whose text starts at i ends (escapes and interpolations skipped)."""
+    start = i
+    while i < len(source):
+        if source.startswith(quote, i):
+            return i
+        if source.startswith("\\(", i):
+            i = after_interpolation(source, i, path)
+        elif source[i] == "\\":
+            i += 2
+        elif source[i] == "\n" and quote == '"':
+            break
+        else:
+            i += 1
+    stop(path, source, start, "unterminated string literal")
+
+def after_interpolation(text, i, path=""):
+    """The index after the parenthesis that closes the interpolation starting at i (at its backslash)."""
+    depth, i = 1, i + 2
+    while i < len(text) and depth:
+        if text[i] == '"':  # a literal inside the interpolation may hold parentheses
+            i = closing(text, i + 1, '"', path) + 1; continue
+        depth += {"(": 1, ")": -1}.get(text[i], 0); i += 1
+    return i
+
+def pieces(body):
+    parts, text, i = [], "", 0
+    while i < len(body):
+        if body.startswith("\\(", i):
+            i = after_interpolation(body, i)
+            parts.append(text); text = ""
+        elif body[i] == "\\":
+            # An escape; a backslash at a line's end joins the lines (multi-line literals).
+            text += {"n": "\n", "t": "\t", "\n": ""}.get(body[i + 1], body[i + 1]); i += 2
+        else:
+            text += body[i]; i += 1
+    return parts + [text]
 
 def matches(parts, key):
     """The literal makes the key: its interpolations are %lld or %@ (a literal % next to them is %%)."""
@@ -60,7 +101,7 @@ def matches(parts, key):
     return re.fullmatch("(?:%lld|%@)".join(re.escape(escape(p)) for p in parts), key) is not None
 
 keys = catalog["strings"]
-shared = [parts for path in args[split + 1:] for parts in literals(open(path, encoding="utf-8").read())]
+shared = [parts for path in args[split + 1:] for parts in literals(open(path, encoding="utf-8").read(), path)]
 for parts in shared:
     found = [k for k in keys if matches(parts, k)]
     if not found:

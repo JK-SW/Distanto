@@ -106,6 +106,19 @@ extension AppModel {
         return lastAttempt.security.requiresNLAWithoutAnchor(after: failure)
     }
 
+    /// What the failure's advice depends on (DistantoKit `SessionFailure.advice`).
+    var failureContext: FailureContext {
+        var context = FailureContext()
+        context.computerMayRequireStrongerSecurity = computerMayRequireStrongerSecurity
+        context.requiresFailedNLA = requiresFailedNLA
+        context.requiresNLAWithoutAnchor = requiresNLAWithoutAnchor
+        context.computerRequires = session.computerRequires
+        context.securityWeakened = securityWeakened
+        context.connectsWithoutNLANextTime = connectsWithoutNLANextTime
+        context.trustableFingerprint = canTrustNewComputerCertificate ? session.changedCertificateFingerprint : nil
+        return context
+    }
+
     /// The user wants to try NLA again.
     func tryNLAAgain() {
         guard requiresFailedNLA, let lastAttempt else { return }
