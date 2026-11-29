@@ -111,7 +111,7 @@ final class SessionController {
             preventSleep
             ? ProcessInfo.processInfo.beginActivity(
                 options: .idleSystemSleepDisabled,
-                reason: String(localized: "Remote desktop connection (Distanto)")) : nil
+                reason: SessionOptions.preventSleepReason.translated()) : nil
         log.removeAll()
         logRevision += 1
         logFileURL = nil
