@@ -7,6 +7,7 @@
 #                                the KDC proxy), for network level authentication (NLA)
 # All install names are rewritten to @rpath, every file is ad-hoc signed.
 source "$(dirname "$0")/common.sh"
+[[ $PLATFORM == linux ]] && exec "$ROOT/scripts/assemble-helper-linux.sh" "$@"
 
 [[ -x "$PREFIX/bin/sdl-freerdp" ]] || die "run scripts/build-deps.sh first"
 

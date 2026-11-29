@@ -1,0 +1,52 @@
+--- a/winpr/libwinpr/ncrypt/ncrypt_pkcs11.c
++++ b/winpr/libwinpr/ncrypt/ncrypt_pkcs11.c
+@@ -19,6 +19,10 @@
+ 
+ #include <stdlib.h>
+ 
++#if defined(__linux__)
++#include <dlfcn.h>
++#endif
++
+ #include <winpr/library.h>
+ #include <winpr/assert.h>
+ #include <winpr/spec.h>
+@@ -1583,6 +1587,29 @@
+ }
+ #endif
+ 
++/* Loads a PKCS#11 module. On Linux the module resolves its symbols in its own dependencies first
++ * (RTLD_DEEPBIND): WinPR exports SCard* functions with the names of those of pcsc-lite, and a
++ * module linked to libpcsclite (as most smart card modules are) would call WinPR's instead, which
++ * hand it contexts pcsc-lite does not know - the module then lists no reader and no token. On
++ * macOS symbols bind to the library they were linked against (two-level namespace). The binding is
++ * made once, when the module is first loaded: with smart card logon that is here, before Kerberos
++ * (PKINIT) opens the same module, and the module stays loaded (pin_pkcs11_module). A proxy module
++ * (p11-kit-proxy.so) loads the card module itself, without this: on Linux name the card module. */
++static HANDLE load_pkcs11_module(const char* modulePath)
++{
++#if defined(__linux__) && defined(RTLD_DEEPBIND)
++	HANDLE library = dlopen(modulePath, RTLD_LAZY | RTLD_LOCAL | RTLD_DEEPBIND);
++	if (!library)
++	{
++		// NOLINTNEXTLINE(concurrency-mt-unsafe)
++		WLog_WARN(TAG, "cannot load pkcs11 module '%s': %s", modulePath, dlerror());
++	}
++	return library;
++#else
++	return LoadLibrary(modulePath);
++#endif
++}
++
+ SECURITY_STATUS NCryptOpenP11StorageProviderEx(NCRYPT_PROV_HANDLE* phProvider,
+                                                WINPR_ATTR_UNUSED LPCWSTR pszProviderName,
+                                                WINPR_ATTR_UNUSED DWORD dwFlags, LPCSTR* modulePaths)
+@@ -1599,7 +1626,7 @@
+ 	while (*modulePaths)
+ 	{
+ 		const char* modulePath = *modulePaths++;
+-		HANDLE library = LoadLibrary(modulePath);
++		HANDLE library = load_pkcs11_module(modulePath);
+ 		typedef CK_RV (*c_get_function_list_t)(CK_FUNCTION_LIST_PTR_PTR);
+ 		NCryptP11ProviderHandle* provider = nullptr;
+ 

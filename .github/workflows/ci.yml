@@ -63,3 +63,41 @@ jobs:
           name: Distanto-debug
           path: build/DerivedData/Build/Products/Debug/Distanto.app
           retention-days: 7
+
+  linux:
+    name: Linux client
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install build tools
+        # The list in README.en.md (Building, Linux).
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends build-essential clang cmake ninja-build \
+            pkg-config patchelf curl rsync libpcsclite-dev \
+            libx11-dev libxext-dev libxrandr-dev libxcursor-dev libxi-dev libxss-dev libxtst-dev \
+            libxkbcommon-dev libwayland-dev wayland-protocols libdecor-0-dev libegl-dev libgl-dev \
+            libdrm-dev libgbm-dev libpulse-dev libdbus-1-dev libudev-dev
+
+      - name: Show toolchain
+        run: clang --version && cmake --version
+
+      - name: Restore dependency build
+        id: cache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: build/prefix
+          key: deps-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('scripts/deps.lock', 'scripts/common.sh', 'scripts/build-deps.sh', 'patches/**/*.patch') }}
+
+      - name: Build dependencies
+        if: steps.cache.outputs.cache-hit != 'true'
+        run: scripts/build-deps.sh
+
+      - name: Assemble and check FreeRDP client
+        run: scripts/assemble-helper.sh
+
+      - name: Linux checks
+        run: scripts/test-linux.sh
