@@ -1,6 +1,4 @@
-import DistantoKit
-import Foundation
-import OSLog
+public import Foundation
 
 // MARK: - Connection security
 
@@ -8,10 +6,10 @@ extension AppModel {
     /// The root CA above the card certificate for Kerberos (PKINIT), kept once found. One not found
     /// is looked up again only after the network changed or the computer required NLA (each lookup
     /// may take 10 s, e.g. where the download is reachable only on the organization's network).
-    func pkinitAnchor(for certificate: CardCertificate) async -> Data? {
+    public func pkinitAnchor(for certificate: CardCertificate) async -> Data? {
         if let known = securityMemory.anchor(forCertificate: certificate.sha1) { return known }
         if pkinitLookupFailed.contains(certificate.sha1) { return nil }
-        guard let der = certificate.der, let root = await PKINITAnchor.root(of: der) else {
+        guard let der = certificate.der, let root = await platform.findRootCA(der) else {
             logger.info("No root certification authority found for the card certificate")
             pkinitLookupFailed.insert(certificate.sha1)
             return nil
@@ -21,7 +19,7 @@ extension AppModel {
     }
 
     /// Kerberos for NLA and the security the connection is made with (`nil`: NLA needed, not possible).
-    func connectionSecurity(for profile: ConnectionProfile, certificate: CardCertificate) async
+    public func connectionSecurity(for profile: ConnectionProfile, certificate: CardCertificate) async
         -> (KerberosSetup, SecurityPlan?)
     {
         let now = Date()
@@ -32,7 +30,7 @@ extension AppModel {
             profile.security, remembered: remembered, nlaFailed: nlaFailed,
             nlaPossible: profile.gateway != nil && kerberosRealm(of: profile.computer) != nil, at: now)
         let kerberos = KerberosSetup(
-            plugins: FreeRDPCommand.kerberosPlugins(in: Bundle.main.bundleURL), computer: profile.computer,
+            plugins: platform.kerberosPlugins, computer: profile.computer,
             gateway: profile.gateway, anchor: needsKerberos ? await pkinitAnchor(for: certificate) : nil)
         let state: SecurityPlan.Kerberos =
             if !needsKerberos { .notNeeded } else if kerberos.isUsable { .ready } else if kerberos.waitsForAnchor {
@@ -44,17 +42,17 @@ extension AppModel {
     }
 
     /// Automatic security remembers what the computer chose (see `SecurityPlan`).
-    func rememberNegotiatedSecurity() {
+    public func rememberNegotiatedSecurity() {
         guard let lastAttempt, lastAttempt.security.remembersOutcome, let method = session.negotiatedSecurity else {
             return
         }
-        logger.info("Connection security negotiated: \(method.rawValue, privacy: .public)")
+        logger.info("Connection security negotiated: \(public: method.rawValue)")
         securityMemory.remember(lastAttempt.security.remembering(method, at: Date()), for: lastAttempt.profile)
     }
 
     /// What is remembered after a failed connection (`SecurityPlan.outcome`); a weaker method only
     /// when the user confirms it (`connectWithWeakerSecurity`), never unnoticed.
-    func securityOutcome(_ end: SessionEnd) {
+    public func securityOutcome(_ end: SessionEnd) {
         guard let lastAttempt, case .failed(let failure) = end else { return }
         // The computer requires NLA: look for the root CA again at once.
         if lastAttempt.security.requiresNLAWithoutAnchor(after: failure) { pkinitLookupFailed = [] }
@@ -62,7 +60,7 @@ extension AppModel {
         case .keep:
             break
         case .letComputerChooseAgain:
-            logger.info("Computer chooses the connection security again after \(String(describing: failure))")
+            logger.info("Computer chooses the connection security again after \(public: failure)")
             securityMemory.letComputerChooseAgain(for: lastAttempt.profile)
         case .rememberNLAFailed:
             logger.info("NLA failed with automatic security: the next attempts go without it")
@@ -83,31 +81,31 @@ extension AppModel {
     }
 
     /// Automatic security failed with NLA and connects without it next time (the failure says so).
-    var connectsWithoutNLANextTime: Bool {
+    public var connectsWithoutNLANextTime: Bool {
         guard let lastAttempt, let failure = selectedFailure else { return false }
         return lastAttempt.security.outcome(of: failure) == .rememberNLAFailed
     }
 
     /// The computer requires NLA, which failed before and was not offered (`SecurityPlan.requiresWithheldNLA`).
-    var requiresFailedNLA: Bool {
+    public var requiresFailedNLA: Bool {
         guard let lastAttempt, let failure = selectedFailure else { return false }
         return lastAttempt.security.requiresWithheldNLA(after: failure)
     }
 
     /// The computer was not reached with the remembered RDP security; it may require stronger now.
-    var computerMayRequireStrongerSecurity: Bool {
+    public var computerMayRequireStrongerSecurity: Bool {
         guard let lastAttempt, let failure = selectedFailure else { return false }
         return lastAttempt.security.mayRequireStrongerSecurity(after: failure)
     }
 
     /// The computer requires NLA and the root CA of the card was not found.
-    var requiresNLAWithoutAnchor: Bool {
+    public var requiresNLAWithoutAnchor: Bool {
         guard let lastAttempt, let failure = selectedFailure else { return false }
         return lastAttempt.security.requiresNLAWithoutAnchor(after: failure)
     }
 
     /// What the failure's advice depends on (DistantoKit `SessionFailure.advice`).
-    var failureContext: FailureContext {
+    public var failureContext: FailureContext {
         var context = FailureContext()
         context.computerMayRequireStrongerSecurity = computerMayRequireStrongerSecurity
         context.requiresFailedNLA = requiresFailedNLA
@@ -120,7 +118,7 @@ extension AppModel {
     }
 
     /// The user wants to try NLA again.
-    func tryNLAAgain() {
+    public func tryNLAAgain() {
         guard requiresFailedNLA, let lastAttempt else { return }
         logger.info("NLA tried again by the user")
         securityMemory.forgetNLAFailed(for: lastAttempt.profile)
@@ -128,21 +126,21 @@ extension AppModel {
     }
 
     /// The computer's certificate changed and the user may trust the new one (same connection).
-    var canTrustNewComputerCertificate: Bool {
+    public var canTrustNewComputerCertificate: Bool {
         lastAttemptIsSelected && session.phase == .ended(.failed(.computerCertificateChanged))
             && session.changedCertificateFingerprint != nil
     }
 
     /// The computer used to accept TLS or NLA and now offers only weaker security
     /// (`SecurityPlan.isWeakened`).
-    var securityWeakened: Bool {
+    public var securityWeakened: Bool {
         guard let lastAttempt, let failure = selectedFailure else { return false }
         return lastAttempt.security.isWeakened(by: failure)
     }
 
     /// The user confirmed that the computer's weaker security is intended: it is remembered (no
     /// round of methods the computer refuses), or, if the client did not say which, it chooses again.
-    func connectWithWeakerSecurity() {
+    public func connectWithWeakerSecurity() {
         guard securityWeakened, let lastAttempt else { return }
         logger.info("Weaker connection security accepted by the user")
         securityMemory.forget(for: lastAttempt.profile)
@@ -153,7 +151,7 @@ extension AppModel {
     }
 
     /// The user trusts the computer's new certificate (after `computerCertificateChanged`).
-    func trustNewComputerCertificate() {
+    public func trustNewComputerCertificate() {
         guard canTrustNewComputerCertificate, let fingerprint = session.changedCertificateFingerprint else { return }
         logger.info("New computer certificate accepted by the user")
         // Only the certificate the user was shown replaces the trusted one, not any that comes next.
@@ -164,7 +162,7 @@ extension AppModel {
 extension AppModel {
     /// The method automatic security uses now for the saved profile `id` (shown in its settings);
     /// `nil` when the computer chooses again (the remembered method stays the weakest allowed).
-    func rememberedSecurity(for id: UUID) -> SecurityMethod? {
+    public func rememberedSecurity(for id: UUID) -> SecurityMethod? {
         guard let profile = profiles.first(where: { $0.id == id }),
             let remembered = securityMemory.remembered(for: profile), remembered.isCurrent(at: Date())
         else { return nil }

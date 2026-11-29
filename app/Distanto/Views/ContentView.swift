@@ -20,7 +20,12 @@ struct ContentView: View {
             ProfileEditorView(editor: editor)
         }
         .fileImporter(isPresented: $model.isImportingRDP, allowedContentTypes: [.rdpFile, .data]) { result in
-            if case .success(let url) = result { model.importRDP(from: url) }
+            if case .success(let url) = result {
+                // The file chosen in the dialog is readable by the sandboxed app while it is accessed.
+                let accessing = url.startAccessingSecurityScopedResource()
+                defer { if accessing { url.stopAccessingSecurityScopedResource() } }
+                model.importRDP(from: url)
+            }
         }
         .alert(item: $model.alert) { alert in
             Alert(title: Text(shared: alert.title), message: Text(shared: alert.message))

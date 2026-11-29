@@ -123,7 +123,7 @@ extension AppModel {
     }
 
     private func settingsSection() -> DiagnosticReport.Section {
-        let options = SessionOptions(defaults: .standard, question: Self.disconnectQuestion)
+        let options = SessionOptions(defaults: defaults, question: Self.disconnectQuestion)
         return .init(
             "Settings",
             [
@@ -151,7 +151,9 @@ extension AppModel {
     }
 
     private func networkSection() -> DiagnosticReport.Section {
-        let path = networkMonitor.currentPath
+        guard let path = (networkWatch as? MacNetworkWatch)?.monitor.currentPath else {
+            return .init("Network", [("Status", "?")])
+        }
         let names: [(NWInterface.InterfaceType, String)] = [
             (.wifi, "Wi-Fi"), (.wiredEthernet, "wired"), (.cellular, "cellular"), (.other, "other (e.g. VPN)"),
         ]
