@@ -184,7 +184,7 @@ struct ConnectionSecurityTests {
     }
 
     /// Remembered per profile and computer; another computer starts over.
-    @Test func memoryPerProfileAndComputer() throws {
+    @Test(.usesPreferences) func memoryPerProfileAndComputer() throws {
         let (defaults, suite) = try TestDefaults.make()
         defer { TestDefaults.remove(suite) }
         let memory = SecurityMemory(defaults: defaults)
@@ -212,7 +212,7 @@ struct ConnectionSecurityTests {
     }
 
     /// NLA that failed with automatic security, for a month and per gateway.
-    @Test func failedNLAPerGateway() throws {
+    @Test(.usesPreferences) func failedNLAPerGateway() throws {
         let (defaults, suite) = try TestDefaults.make()
         defer { TestDefaults.remove(suite) }
         let memory = SecurityMemory(defaults: defaults)
@@ -253,7 +253,7 @@ struct ConnectionSecurityTests {
     }
 
     /// Root CAs found once are kept (by card certificate).
-    @Test func anchorsKept() throws {
+    @Test(.usesPreferences) func anchorsKept() throws {
         let (defaults, suite) = try TestDefaults.make()
         defer { TestDefaults.remove(suite) }
         let memory = SecurityMemory(defaults: defaults)
@@ -270,7 +270,7 @@ struct ConnectionSecurityTests {
     }
 
     /// With test data (UI tests, screenshots) the user's memory is never used.
-    @Test func testDataHasItsOwnMemory() throws {
+    @Test(.usesPreferences) func testDataHasItsOwnMemory() throws {
         let profile = ConnectionProfile(name: "x", computer: try HostAddress(parsing: "pc.corp.example"))
         defer { UserDefaults.standard.removePersistentDomain(forName: SecurityMemory.testSuite) }
         let memory = SecurityMemory.standard(environment: [AppDirectories.dataDirectoryVariable: "/tmp/x"])

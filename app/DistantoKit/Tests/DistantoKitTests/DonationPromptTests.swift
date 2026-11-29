@@ -6,7 +6,7 @@ struct DonationPromptTests {
     let start = Date(timeIntervalSince1970: 1_800_000_000)
     let day: TimeInterval = 86_400
 
-    @Test func offeredOnlyAfterEnoughConnectionsAndDays() throws {
+    @Test(.usesPreferences) func offeredOnlyAfterEnoughConnectionsAndDays() throws {
         let (defaults, name) = try TestDefaults.make()
         defer { TestDefaults.remove(name) }
         let prompt = DonationPrompt(defaults: defaults)
@@ -19,7 +19,7 @@ struct DonationPromptTests {
         #expect(prompt.isDue(at: start.addingTimeInterval(7 * day)))
     }
 
-    @Test func neverAgainAfterClosing() throws {
+    @Test(.usesPreferences) func neverAgainAfterClosing() throws {
         let (defaults, name) = try TestDefaults.make()
         defer { TestDefaults.remove(name) }
         let prompt = DonationPrompt(defaults: defaults)
@@ -29,7 +29,7 @@ struct DonationPromptTests {
         #expect(!prompt.isDue(at: start.addingTimeInterval(100 * day)))
     }
 
-    @Test func administratorsCanTurnItOff() throws {
+    @Test(.usesPreferences) func administratorsCanTurnItOff() throws {
         let (defaults, name) = try TestDefaults.make()
         defer { TestDefaults.remove(name) }
         let prompt = DonationPrompt(defaults: defaults)

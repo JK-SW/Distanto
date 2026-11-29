@@ -227,7 +227,7 @@ struct ModuleProblemTests {
 /// Approvals come only from what the app saved, never from the command line.
 @Suite(.serialized)
 struct ModuleApprovalsStorageTests {
-    @Test func savedApprovalsAreRead() throws {
+    @Test(.usesPreferences) func savedApprovalsAreRead() throws {
         let (defaults, domain) = try TestDefaults.make()
         defer { TestDefaults.remove(domain) }
         var approvals = ModuleApprovals()
@@ -236,7 +236,7 @@ struct ModuleApprovalsStorageTests {
         #expect(ModuleApprovals(savedIn: defaults, domain: domain) == approvals)
     }
 
-    @Test func commandLineCannotApprove() throws {
+    @Test(.usesPreferences) func commandLineCannotApprove() throws {
         let (defaults, domain) = try TestDefaults.make()
         defer { TestDefaults.remove(domain) }
         let arguments = defaults.volatileDomain(forName: UserDefaults.argumentDomain)
