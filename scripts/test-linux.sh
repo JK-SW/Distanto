@@ -1,0 +1,27 @@
+#!/usr/bin/env bash
+# Linux checks of the assembled client, after scripts/assemble-helper.sh (CI job "Linux client"):
+#  - patch 0025: a PKCS#11 module that WinPR opens calls the SCard* functions of the PC/SC library it
+#    is linked to, not WinPR's functions of the same names (stub module and stub PC/SC library,
+#    no reader needed)
+source "$(dirname "$0")/common.sh"
+
+[[ $PLATFORM == linux ]] || die "Linux only"
+[[ -x "$HELPER/$CLIENT" ]] || die "run scripts/assemble-helper.sh first"
+
+dir="$(mktemp -d)"
+trap 'rm -rf "$dir"' EXIT
+src="$ROOT/scripts/tests/pkcs11-binding"
+flags=(-O2 -Wall -Wextra -Werror)
+
+log "PKCS#11 module binds its own PC/SC library (patch 0025)"
+"$CC" "${flags[@]}" -shared -fPIC -Wl,-soname,libdistanto-test-pcsc.so -o "$dir/libdistanto-test-pcsc.so" \
+  "$src/stub-pcsc.c"
+"$CC" "${flags[@]}" -shared -fPIC -o "$dir/stub-module.so" "$src/stub-module.c" \
+  -L"$dir" -ldistanto-test-pcsc -Wl,-rpath,'$ORIGIN'
+# Linked to the helper's WinPR, which is loaded first and exports SCardEstablishContext too.
+"$CC" "${flags[@]}" -o "$dir/open-module" "$src/open-module.c" -I"$PREFIX/include/winpr3" \
+  -L"$HELPER/lib" -l:libwinpr3.so.3 -Wl,-rpath,"$HELPER/lib"
+"$dir/open-module" "$dir/stub-module.so" \
+  || die "the module called WinPR's SCardEstablishContext instead of its own library's"
+
+log "Linux checks passed"

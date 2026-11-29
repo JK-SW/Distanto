@@ -4,6 +4,7 @@
 #  - no absolute rpaths, no references to build or package-manager paths
 #  - all code is validly signed, the client starts
 source "$(dirname "$0")/common.sh"
+[[ $PLATFORM == linux ]] && exec "$ROOT/scripts/check-helper-linux.sh" "$@"
 
 fail=0
 err() { printf 'FAIL: %s\n' "$*" >&2; fail=1; }

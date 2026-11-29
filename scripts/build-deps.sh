@@ -3,25 +3,33 @@
 # into $BUILD/prefix. Re-running only rebuilds steps whose inputs changed.
 #
 # Usage: scripts/build-deps.sh [step...]   steps: licenses openssl krb5 cjson freetype sdl3 sdl3_ttf freerdp sparkle
-# Build tools needed: Xcode command line tools, cmake, ninja, pkg-config.
+#                                          (on Linux without sparkle)
+# Build tools needed: macOS – Xcode command line tools, cmake, ninja, pkg-config;
+# Linux – clang, cmake, ninja, pkg-config and the development packages in README.en.md.
 source "$(dirname "$0")/common.sh"
 
-for tool in cmake ninja pkg-config; do
-  command -v "$tool" >/dev/null || die "$tool not found (brew install cmake ninja pkg-config)"
+for tool in cmake ninja pkg-config "${CC%% *}" "${CXX%% *}"; do
+  command -v "$tool" >/dev/null || die "$tool not found (see README.en.md, Building)"
 done
 
 # A step is rebuilt when its own recipe (function body), common settings, pinned version or patches change.
-COMMON_HASH="$(shasum -a 256 "$ROOT/scripts/common.sh" | cut -c1-16)"
-recipe_hash() { { declare -f "build_$1"; declare -f build_cmake_dep; echo "$COMMON_HASH"; } | shasum -a 256 | cut -c1-16; }
+COMMON_HASH="$(sha256 <"$ROOT/scripts/common.sh" | cut -c1-16)"
+recipe_hash() { { declare -f "build_$1"; declare -f build_cmake_dep; echo "$COMMON_HASH"; } | sha256 | cut -c1-16; }
 
 build_openssl() {
   local s; s="$(unpack openssl)"
   log "Building OpenSSL"
   # no-module: providers (incl. "legacy" with RC4/MD4, required by RDP standard security)
   # are built into libcrypto, so no ossl-modules directory has to be shipped or located.
-  (cd "$s" && ./Configure darwin64-arm64-cc shared no-module no-tests no-docs \
-      --prefix="$PREFIX" --libdir=lib --openssldir=/private/etc/ssl \
-      -mmacosx-version-min="$MACOSX_DEPLOYMENT_TARGET" \
+  # The system's configuration and CA certificates (the gateway is verified against them).
+  local target
+  if [[ $PLATFORM == macos ]]; then
+    target=(darwin64-arm64-cc --openssldir=/private/etc/ssl -mmacosx-version-min="$MACOSX_DEPLOYMENT_TARGET")
+  else
+    target=(linux-x86_64 --openssldir=/etc/ssl)
+  fi
+  (cd "$s" && ./Configure "${target[@]}" shared no-module no-tests no-docs \
+      --prefix="$PREFIX" --libdir=lib \
     && make -j"$JOBS" >/dev/null && make install_sw >/dev/null)
 }
 
@@ -34,36 +42,43 @@ build_openssl() {
 # configuration says. They point to a directory only root can create (/var/empty is root's), not to
 # the build directory (on the release build machine a path any user could create); the client gets
 # its own configuration and plugin directory (KRB5_CONFIG, FreeRDPCommand). The files are installed
-# into a staging directory and moved to $PREFIX, install names rewritten to @rpath.
+# into a staging directory and moved to $PREFIX, install names rewritten to @rpath (macOS; on Linux
+# libraries are found by name, the helper sets their paths).
 build_krb5() {
   local KRB5_COMPILED_PREFIX=/var/empty/distanto-krb5
   local parts=(util include lib/crypto lib/krb5 plugins/preauth/pkinit plugins/tls/k5tls build-tools)
   local s part stage="$OBJ/krb5-stage" f ref; s="$(unpack krb5)"
   log "Building MIT Kerberos (client)"
   rm -rf "$stage"
-  (cd "$s/src" && ./configure --prefix="$KRB5_COMPILED_PREFIX" \
-      --with-crypto-impl=openssl --with-tls-impl=openssl --enable-pkinit \
-      --without-system-verto --without-ldap --without-libedit --without-readline \
-      --disable-nls --disable-rpath \
-      CPPFLAGS="-I$PREFIX/include" LDFLAGS="$LDFLAGS -L$PREFIX/lib" >"$OBJ/krb5-configure.log" 2>&1) \
-    || { tail -30 "$OBJ/krb5-configure.log"; die "MIT Kerberos configure failed"; }
-  (cd "$s/src" && make install-mkdirs DESTDIR="$stage") >"$OBJ/krb5-build.log" 2>&1 \
-    || die "MIT Kerberos install-mkdirs failed"
-  for part in "${parts[@]}"; do
-    (cd "$s/src/$part" && make -j"$JOBS" WARN_CFLAGS="-Wall -Wno-deprecated-declarations" \
-        && make install DESTDIR="$stage") >>"$OBJ/krb5-build.log" 2>&1 \
-      || { tail -30 "$OBJ/krb5-build.log"; die "MIT Kerberos build failed in $part"; }
-  done
+  # Linux: configure runs test programs linked to our OpenSSL, and the build its own tools; they find
+  # the libraries by this path (macOS: by install name). Only for these commands: the prefix has a
+  # libkrb5.so.3 of the same name as the system's, which other programs must not load.
+  (
+    [[ $PLATFORM == linux ]] && export LD_LIBRARY_PATH="$PREFIX/lib"
+    (cd "$s/src" && ./configure --prefix="$KRB5_COMPILED_PREFIX" \
+        --with-crypto-impl=openssl --with-tls-impl=openssl --enable-pkinit \
+        --without-system-verto --without-ldap --without-libedit --without-readline \
+        --disable-nls --disable-rpath \
+        CPPFLAGS="-I$PREFIX/include" LDFLAGS="$LDFLAGS -L$PREFIX/lib" >"$OBJ/krb5-configure.log" 2>&1) \
+      || { tail -30 "$OBJ/krb5-configure.log"; die "MIT Kerberos configure failed"; }
+    (cd "$s/src" && make install-mkdirs DESTDIR="$stage") >"$OBJ/krb5-build.log" 2>&1 \
+      || die "MIT Kerberos install-mkdirs failed"
+    for part in "${parts[@]}"; do
+      (cd "$s/src/$part" && make -j"$JOBS" WARN_CFLAGS="-Wall -Wno-deprecated-declarations" \
+          && make install DESTDIR="$stage") >>"$OBJ/krb5-build.log" 2>&1 \
+        || { tail -30 "$OBJ/krb5-build.log"; die "MIT Kerberos build failed in $part"; }
+    done
+  )
   # Into the prefix: libraries by @rpath (as every other one), krb5-config with the real paths.
   # Without its pkg-config files: they name the compiled-in prefix (FreeRDP asks krb5-config).
   rsync -a --exclude lib/pkgconfig "$stage$KRB5_COMPILED_PREFIX/" "$PREFIX/"
-  while IFS= read -r -d '' f; do
+  [[ $PLATFORM == macos ]] && while IFS= read -r -d '' f; do
     [[ "$f" == *.dylib ]] && install_name_tool -id "@rpath/$(basename "$f")" "$f"
     while read -r ref; do
       [[ "$ref" == "$KRB5_COMPILED_PREFIX"/* ]] && install_name_tool -change "$ref" "@rpath/$(basename "$ref")" "$f"
     done < <(otool -L "$f" | tail -n +2 | awk '{print $1}')
   done < <(find "$PREFIX/lib" \( -name 'lib*.dylib' -o -name '*.so' \) -type f -newer "$OBJ/krb5-configure.log" -print0)
-  sed -i '' "s#$KRB5_COMPILED_PREFIX#$PREFIX#g" "$PREFIX/bin/krb5-config"
+  sed -i.orig "s#$KRB5_COMPILED_PREFIX#$PREFIX#g" "$PREFIX/bin/krb5-config" && rm "$PREFIX/bin/krb5-config.orig"
 }
 
 build_cmake_dep() { # name source-subdir extra-cmake-args...
@@ -89,8 +104,11 @@ build_freetype() {
 }
 
 build_sdl3() {
+  # Linux: both Wayland and X11 (fails without their development packages instead of leaving one out).
+  local linux=()
+  [[ $PLATFORM == linux ]] && linux=(-DSDL_WAYLAND=ON -DSDL_X11=ON -DSDL_PULSEAUDIO=ON)
   build_cmake_dep sdl3 . -DSDL_SHARED=ON -DSDL_STATIC=OFF -DSDL_TESTS=OFF -DSDL_EXAMPLES=OFF \
-    -DSDL_INSTALL_DOCS=OFF
+    -DSDL_INSTALL_DOCS=OFF ${linux[@]+"${linux[@]}"}
 }
 
 build_sdl3_ttf() {
@@ -100,6 +118,10 @@ build_sdl3_ttf() {
 
 build_freerdp() {
   local s; s="$(unpack freerdp)"
+  # Linux: WinPR's own Unicode conversion (no ICU to ship), sound through PulseAudio (also PipeWire's).
+  local linux=()
+  [[ $PLATFORM == linux ]] && linux=(-DWITH_UNICODE_BUILTIN=ON -DWITH_TIMEZONE_ICU=OFF -DWITH_PULSE=ON
+    -DWITH_ALSA=OFF -DWITH_OSS=OFF)
   log "Building FreeRDP"
   rm -rf "$OBJ/freerdp"
   cmake -S "$s" -B "$OBJ/freerdp" "${CMAKE_COMMON[@]}" \
@@ -115,7 +137,7 @@ build_freerdp() {
     -DWITH_WEBVIEW=OFF -DWITH_AAD=OFF -DWITH_MANPAGES=OFF -DBUILD_TESTING=OFF \
     -DWITH_WINPR_TOOLS=OFF -DWITH_CCACHE=OFF -DWITH_ABSOLUTE_PLUGIN_LOAD_PATHS=OFF \
     -DUSE_VERSION_FROM_GIT_TAG=OFF -DWITH_VERBOSE_WINPR_ASSERT=OFF -DCMAKE_EXPORT_COMPILE_COMMANDS=ON \
-    >"$OBJ/freerdp-cmake.log" 2>&1 || { tail -30 "$OBJ/freerdp-cmake.log"; die "FreeRDP cmake failed"; }
+    ${linux[@]+"${linux[@]}"} >"$OBJ/freerdp-cmake.log" 2>&1 || { tail -30 "$OBJ/freerdp-cmake.log"; die "FreeRDP cmake failed"; }
   cmake --build "$OBJ/freerdp" >"$OBJ/freerdp-build.log" 2>&1 || { tail -30 "$OBJ/freerdp-build.log"; die "FreeRDP build failed"; }
   cmake --install "$OBJ/freerdp" >/dev/null
   analyze_patched_sources "$s"
@@ -143,6 +165,7 @@ analyze_patched_sources() {
     client/SDL/SDL3/sdl_freerdp.cpp client/SDL/SDL3/sdl_utils.cpp client/SDL/SDL3/sdl_input.cpp \
     client/SDL/SDL3/sdl_window.cpp client/SDL/SDL3/sdl_disp.cpp client/SDL/SDL3/sdl_titlebar.cpp \
     client/SDL/SDL3/sdl_titlebar_macos.mm winpr/libwinpr/ncrypt/ncrypt_pkcs11.c; do
+    [[ $PLATFORM == linux && "$file" == *_macos.mm ]] && continue   # built on macOS only
     cmd="$(python3 -I -c '
 import json, shlex, sys
 for entry in json.load(open(sys.argv[1])):
@@ -190,11 +213,13 @@ build_licenses() {
   local dir="$PREFIX/share/licenses"
   rm -rf "$dir"; mkdir -p "$dir"
   local entry name files f archive top
-  for entry in "openssl:LICENSE.txt" "krb5:NOTICE" "cjson:LICENSE" "freetype:LICENSE.TXT docs/FTL.TXT" \
-               "sdl3:LICENSE.txt" "sdl3_ttf:LICENSE.txt" "freerdp:LICENSE" "sparkle:LICENSE"; do
+  local entries=("openssl:LICENSE.txt" "krb5:NOTICE" "cjson:LICENSE" "freetype:LICENSE.TXT docs/FTL.TXT"
+    "sdl3:LICENSE.txt" "sdl3_ttf:LICENSE.txt" "freerdp:LICENSE")
+  [[ $PLATFORM == macos ]] && entries+=("sparkle:LICENSE")
+  for entry in "${entries[@]}"; do
     name="${entry%%:*}"; files="${entry#*:}"
     archive="$(fetch "$name")"
-    top="$(tar -tf "$archive" | head -1 | cut -d/ -f1)"
+    top="$(tar -tf "$archive" | awk -F/ 'NR == 1 {print $1}')"   # reads it all: no SIGPIPE for GNU tar
     mkdir -p "$dir/$name"
     for f in $files; do
       tar -xOf "$archive" "$top/$f" >"$dir/$name/$(basename "$f")" || die "$f missing in $name"
@@ -203,7 +228,8 @@ build_licenses() {
   log "License texts collected"
 }
 
-ALL=(licenses openssl krb5 cjson freetype sdl3 sdl3_ttf freerdp sparkle)
+ALL=(licenses openssl krb5 cjson freetype sdl3 sdl3_ttf freerdp)
+[[ $PLATFORM == macos ]] && ALL+=(sparkle)   # the update framework of the macOS app
 STEPS=("${@:-${ALL[@]}}")
 mkdir -p "$OBJ" "$PREFIX"
 rebuilt=0  # once a step is rebuilt, everything after it is rebuilt too
