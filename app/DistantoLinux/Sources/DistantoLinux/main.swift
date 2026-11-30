@@ -13,6 +13,10 @@ if arguments.first == CardMonitor.checkArgument, let module = arguments.dropFirs
     output.write(Data((PKCS11CardReading.read(module: module).encoded + "\n").utf8))
     exit(0)
 }
+if arguments.first == LinuxPaths.versionArgument {
+    print("Distanto \(LinuxPaths.version)")
+    exit(0)
+}
 if arguments.first == LinuxPaths.askPassArgument {
     PINWindow.run(arguments: Array(arguments.dropFirst()))
 }

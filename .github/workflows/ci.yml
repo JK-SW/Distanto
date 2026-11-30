@@ -146,3 +146,6 @@ jobs:
 
       - name: Build and test the Linux app
         run: swift test --package-path app/DistantoLinux
+
+      - name: Installed layout (release build)
+        run: scripts/stage-linux.sh
