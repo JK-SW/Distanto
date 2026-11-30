@@ -28,27 +28,32 @@ struct DiagnosticReportTests {
         #expect(DiagnosticReport.time(date, timeZone: newYork).hasSuffix("(local time UTC-05:00)"))
     }
 
-    #if os(macOS)  // ditto; Linux gets its own archive with the Linux app
-        @Test func archive() throws {
-            let data = try LogArchive.make(
-                folder: "Distanto-log-2026-11-26-1639",
-                files: [("important.txt", Data("a\n".utf8)), ("connection.log", Data("b\n".utf8))])
-            let work = FileManager.default.temporaryDirectory.appending(path: "DistantoTest-\(UUID().uuidString)")
-            defer { try? FileManager.default.removeItem(at: work) }
-            try FileManager.default.createDirectory(at: work, withIntermediateDirectories: true)
-            let zip = work.appending(path: "a.zip")
-            try data.write(to: zip)
-            let unzip = Process()
-            unzip.executableURL = URL(filePath: "/usr/bin/ditto")
-            unzip.arguments = ["-x", "-k", zip.path, work.path]
-            try unzip.run()
-            unzip.waitUntilExit()
-            let folder = work.appending(path: "Distanto-log-2026-11-26-1639")
-            #expect(try String(contentsOf: folder.appending(path: "important.txt"), encoding: .utf8) == "a\n")
-            #expect(try String(contentsOf: folder.appending(path: "connection.log"), encoding: .utf8) == "b\n")
-            #expect(LogArchive.name(at: Date(timeIntervalSince1970: 0)).hasSuffix(".zip"))
-        }
-    #endif
+    /// The saved log's archive (macOS: ditto, Linux: `ZipArchive`).
+    @Test func archive() throws {
+        let data = try LogArchive.make(
+            folder: "Distanto-log-2026-11-26-1639",
+            files: [("important.txt", Data("a\n".utf8)), ("connection.log", Data("b\n".utf8))])
+        let files = try ZipArchiveTests.files(in: data)
+        #expect(files["Distanto-log-2026-11-26-1639/important.txt"] == "a\n")
+        #expect(files["Distanto-log-2026-11-26-1639/connection.log"] == "b\n")
+        #expect(LogArchive.name(at: Date(timeIntervalSince1970: 0)).hasSuffix(".zip"))
+    }
+
+    /// The sign-in certificate in the diagnostics: the key, its use and validity, never its holder.
+    @Test func describesTheCertificateWithoutItsHolder() {
+        let now = Date(timeIntervalSince1970: 1_800_000_000)
+        let certificate = CardCertificate(
+            tokenID: "t", holderName: "Jan Novák", sha1: String(repeating: "0", count: 40),
+            extendedKeyUsages: [CardCertificate.smartCardLogonOID], notBefore: nil,
+            notAfter: Date(timeIntervalSince1970: 1_799_000_000))
+        let text = AppModel.describe(certificate, key: "RSA 2048", now: now)
+        #expect(text.hasPrefix("RSA 2048, smart card logon, expired 2027-01-") && !text.contains("Jan"))
+        #expect(AppModel.describe(certificate, key: nil, now: now).hasPrefix("smart card logon"))
+        #expect(AppModel.signatureKind(.installedBySystem) == "installed by the system")
+        #expect(CardCertificate.keyType(described: "RSA2048.PublicKey") == "RSA 2048")
+        #expect(CardCertificate.keyType(described: "P384.PublicKey") == "EC 384")
+        #expect(CardCertificate.keyType(described: "Ed25519.PublicKey") == nil)
+    }
 
     /// The module and the card travel from the check process with the state and the reader.
     @Test func moduleInfoRoundTrip() throws {

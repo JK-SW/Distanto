@@ -105,6 +105,15 @@ enum LinuxPaths {
     static let applicationID = "io.github.jk_sw.Distanto"
     static let askPassArgument = "--askpass"
 
+    /// The version the package installed (`share/distanto/version` next to the program, written by
+    /// the package); "development" for a build from the sources.
+    static let version: String = {
+        let executable = URL(filePath: "/proc/self/exe").resolvingSymlinksInPath()
+        let file = executable.deletingLastPathComponent().appending(path: "../share/distanto/version")
+        let text = (try? String(contentsOf: file, encoding: .utf8))?.trimmingCharacters(in: .whitespacesAndNewlines)
+        return text.flatMap { $0.isEmpty ? nil : $0 } ?? "development"
+    }()
+
     /// The app's preferences (`~/.config/io.github.jk_sw.Distanto.plist`). Not `UserDefaults.standard`:
     /// on Linux its domain is the program's name, while the app reads some values from the domain
     /// of its ID only (`ModuleApprovals`). Saved by `savePreferences`: Foundation here does not.

@@ -165,3 +165,20 @@ struct DBusSignalsTests {
         #expect(!LinuxSleepWatch.wokeUp(asleep) && !LinuxSleepWatch.wokeUp(other))
     }
 }
+
+/// The system in the saved log's diagnostic information.
+struct LinuxDiagnosticsTests {
+    @Test @MainActor func readsTheSystemsName() {
+        let release = AppModel.osRelease("NAME=\"Ubuntu\"\nPRETTY_NAME=\"Ubuntu 24.04.5 LTS\"\nID=ubuntu\n# comment\n")
+        #expect(release["PRETTY_NAME"] == "Ubuntu 24.04.5 LTS" && release["ID"] == "ubuntu" && release.count == 3)
+        #expect(AppModel.osRelease("").isEmpty && AppModel.osRelease(nil).isEmpty)
+    }
+}
+
+extension LinuxDiagnosticsTests {
+    @Test @MainActor func saysWhereTheModuleComesFrom() {
+        #expect(AppModel.moduleOrigin(.installedBySystem) == "installed by the system")
+        #expect(AppModel.moduleOrigin(.unsigned) == "not installed by the system")
+        #expect(AppModel.moduleOrigin(nil) == "not checked")
+    }
+}

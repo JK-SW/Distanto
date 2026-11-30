@@ -71,7 +71,7 @@ public enum LogArchive {
         SessionLogFiles.exportName(at: date).replacingOccurrences(of: ".log", with: ".zip")
     }
 
-    #if os(macOS)  // ditto; the Linux app needs its own archive
+    #if os(macOS)  // ditto, the Finder's format
         /// Writes the files into a ZIP archive (`ditto`, the Finder's format) and returns its contents.
         /// - Parameter folder: the folder inside the archive.
         public static func make(folder: String, files: [(name: String, data: Data)]) throws -> Data {
@@ -93,6 +93,14 @@ public enum LogArchive {
             process.waitUntilExit()
             guard process.terminationStatus == 0 else { throw CocoaError(.fileWriteUnknown) }
             return try Data(contentsOf: archive)
+        }
+    #else
+        /// The files in a ZIP archive (`ZipArchive`) and its contents.
+        /// - Parameter folder: the folder inside the archive.
+        public static func make(folder: String, files: [(name: String, data: Data)]) throws -> Data {
+            var archive = ZipArchive()
+            for file in files { archive.add("\(folder)/\(file.name)", file.data) }
+            return archive.data
         }
     #endif
 }

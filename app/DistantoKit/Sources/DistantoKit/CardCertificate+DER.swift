@@ -33,6 +33,12 @@
     }
 
     extension CardCertificate {
+        /// "RSA 2048", "EC 256": the type and size of the key (the diagnostics).
+        public var keyDescription: String? {
+            guard let der, let certificate = try? Certificate(derEncoded: Array(der)) else { return nil }
+            return Self.keyType(described: String(describing: certificate.publicKey))
+        }
+
         /// A certificate read from the card (`PKCS11CardReading`), where no system store describes it
         /// (on macOS the keychain does): the holder from the subject's common name, the validity and
         /// the extended key usages. `nil` if it is not an X.509 certificate.

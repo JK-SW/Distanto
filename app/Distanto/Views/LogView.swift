@@ -115,22 +115,9 @@ extension LogView {
             let log = await LogWindow.wholeLog(file: file, lines: lines)
             let result = await Task.detached {
                 Result {
-                    // Without the names of the computer, the gateway and the account (`LogAnonymizer`); bytes
-                    // that are not UTF-8 are replaced.
-                    // swiftlint:disable:next optional_data_string_conversion
-                    let text = String(decoding: log, as: UTF8.self)
-                    // The same for both files: also the names the log's command line gives.
-                    let names = anonymizer.adding(commandLine: text)
-                    let log = Data(names.anonymize(text).utf8)
-                    let important = names.anonymize(important)
-                    let archive = try LogArchive.make(
-                        folder: folder,
-                        files: [
-                            (LogArchive.importantName, Data(important.utf8)), (LogArchive.logName, log),
-                            (LogArchive.diagnosticsName, Data(diagnostics.utf8)),
-                        ])
-                    // Written atomically: an existing file is replaced only by a complete archive.
-                    try archive.write(to: target, options: .atomic)
+                    try LogArchive.save(
+                        to: target, folder: folder,
+                        .init(log: log, important: important, diagnostics: diagnostics), anonymizer: anonymizer)
                 }
             }.value
             if case .failure(let error) = result { NSAlert(error: error).runModal() }
