@@ -15,9 +15,17 @@ let strict: [SwiftSetting] = [
         .package(url: "https://github.com/apple/swift-crypto.git", exact: "5.1.1"),
         // swift-crypto's own dependency, pinned too (no Package.resolved is kept).
         .package(url: "https://github.com/apple/swift-asn1.git", exact: "1.7.4"),
+        // The card's certificates (no system certificate store reads them, as on macOS).
+        .package(url: "https://github.com/apple/swift-certificates.git", exact: "1.21.1"),
     ]
-    let kitDependencies: [Target.Dependency] = ["CPKCS11", .product(name: "Crypto", package: "swift-crypto")]
-    let testDependencies: [Target.Dependency] = ["DistantoKit", .product(name: "Crypto", package: "swift-crypto")]
+    let kitDependencies: [Target.Dependency] = [
+        "CPKCS11", .product(name: "Crypto", package: "swift-crypto"),
+        .product(name: "SwiftASN1", package: "swift-asn1"), .product(name: "X509", package: "swift-certificates"),
+    ]
+    let testDependencies: [Target.Dependency] = [
+        "DistantoKit", .product(name: "Crypto", package: "swift-crypto"),
+        .product(name: "SwiftASN1", package: "swift-asn1"), .product(name: "X509", package: "swift-certificates"),
+    ]
 #else
     let packageDependencies: [Package.Dependency] = []
     let kitDependencies: [Target.Dependency] = ["CPKCS11"]
@@ -36,7 +44,8 @@ let package = Package(
         // Minimal PKCS#11 access (public domain pkcs11.h) to check a card without a PIN.
         .target(name: "CPKCS11"),
         .target(name: "DistantoKit", dependencies: kitDependencies, swiftSettings: strict),
-        .testTarget(name: "DistantoKitTests", dependencies: testDependencies, swiftSettings: strict),
+        .testTarget(
+            name: "DistantoKitTests", dependencies: testDependencies, exclude: ["Fixtures"], swiftSettings: strict),
     ],
     swiftLanguageModes: [.v6]
 )
