@@ -2,42 +2,158 @@
 
 #include <dlfcn.h>
 #include <stddef.h>
+#include <stdlib.h>
 #include <string.h>
 
 #include "pkcs11.h"
 
 #define MAX_SLOTS 16
-#define MAX_CERTIFICATES 16
+/* A safety limit: real tokens hold a few certificates. */
+#define MAX_CERTIFICATES 4096
 #define MAX_CERTIFICATE_LENGTH 16384
+#define MAX_ID_LENGTH 256
+
+/// Whether the token holds a key object with this CKA_ID: the private key (often visible only after
+/// logging in, e.g. ProID+) or the public key stored with it. Certificates of certification
+/// authorities have none; some middleware shows no key objects at all before logging in.
+static int has_key(CK_FUNCTION_LIST_PTR p11, CK_SESSION_HANDLE session, unsigned char* id, CK_ULONG id_length)
+{
+	CK_OBJECT_CLASS classes[] = { CKO_PRIVATE_KEY, CKO_PUBLIC_KEY };
+	for (size_t index = 0; index < sizeof(classes) / sizeof(classes[0]); index++)
+	{
+		CK_ATTRIBUTE search[] = { { CKA_CLASS, &classes[index], sizeof(classes[index]) },
+			                      { CKA_ID, id, id_length } };
+		CK_OBJECT_HANDLE key = CK_INVALID_HANDLE;
+		CK_ULONG count = 0;
+		if (p11->C_FindObjectsInit(session, search, 2) != CKR_OK)
+			continue;
+		if (p11->C_FindObjects(session, &key, 1, &count) != CKR_OK)
+			count = 0;
+		(void)p11->C_FindObjectsFinal(session);
+		if (count > 0)
+			return 1;
+	}
+	return 0;
+}
+
+/// Called for a certificate of a token; nonzero stops.
+typedef int (*certificate_handler)(const unsigned char* der, unsigned long length, int has_key, void* context);
+
+/// The handles of all certificate objects of the session's token (freed by the caller), or NULL.
+static CK_OBJECT_HANDLE* find_certificates(CK_FUNCTION_LIST_PTR p11, CK_SESSION_HANDLE session, CK_ULONG* count,
+                                           int* cut_off)
+{
+	*count = 0;
+	CK_OBJECT_CLASS certificate_class = CKO_CERTIFICATE;
+	CK_ATTRIBUTE search[] = { { CKA_CLASS, &certificate_class, sizeof(certificate_class) } };
+	if (p11->C_FindObjectsInit(session, search, 1) != CKR_OK)
+		return NULL;
+	CK_ULONG capacity = 16;
+	CK_OBJECT_HANDLE* objects = malloc(capacity * sizeof(*objects));
+	/* A module may return the objects in parts. */
+	while (objects)
+	{
+		if (*count == capacity)
+		{
+			if (capacity == MAX_CERTIFICATES)
+			{
+				CK_OBJECT_HANDLE more = CK_INVALID_HANDLE;
+				CK_ULONG found = 0;
+				if (p11->C_FindObjects(session, &more, 1, &found) == CKR_OK && found > 0 && cut_off)
+					*cut_off = 1;
+				break;
+			}
+			capacity *= 2;
+			CK_OBJECT_HANDLE* larger = realloc(objects, capacity * sizeof(*objects));
+			if (!larger)
+				break;
+			objects = larger;
+		}
+		CK_ULONG found = 0;
+		if (p11->C_FindObjects(session, objects + *count, capacity - *count, &found) != CKR_OK || found == 0)
+			break;
+		*count += found;
+	}
+	(void)p11->C_FindObjectsFinal(session);
+	return objects;
+}
+
+/// Passes the DER value of the certificates of the token in the slot to `handle` (no login) until it
+/// returns nonzero, and returns that. With `look_for_keys` it also says whether a key is on the
+/// token with the certificate (`has_key`, more searches), else it passes 0.
+static int each_certificate(CK_FUNCTION_LIST_PTR p11, CK_SLOT_ID slot, int look_for_keys, int* cut_off,
+                            certificate_handler handle, void* context)
+{
+	CK_SESSION_HANDLE session = CK_INVALID_HANDLE;
+	if (p11->C_OpenSession(slot, CKF_SERIAL_SESSION, NULL, NULL, &session) != CKR_OK)
+		return 0;
+	CK_ULONG count = 0;
+	CK_OBJECT_HANDLE* objects = find_certificates(p11, session, &count, cut_off);
+	int stop = 0;
+	unsigned char value[MAX_CERTIFICATE_LENGTH];
+	unsigned char id[MAX_ID_LENGTH];
+	for (CK_ULONG index = 0; objects && index < count && !stop; index++)
+	{
+		CK_ATTRIBUTE attribute = { CKA_VALUE, value, sizeof(value) };
+		if (p11->C_GetAttributeValue(session, objects[index], &attribute, 1) != CKR_OK ||
+		    attribute.ulValueLen == CK_UNAVAILABLE_INFORMATION || attribute.ulValueLen > sizeof(value))
+			continue;
+		int key = 0;
+		if (look_for_keys)
+		{
+			/* Without an identifier no key can be told to belong to it. */
+			CK_ATTRIBUTE identifier = { CKA_ID, id, sizeof(id) };
+			key = p11->C_GetAttributeValue(session, objects[index], &identifier, 1) == CKR_OK &&
+			      identifier.ulValueLen != CK_UNAVAILABLE_INFORMATION && identifier.ulValueLen > 0 &&
+			      identifier.ulValueLen <= sizeof(id) && has_key(p11, session, id, identifier.ulValueLen);
+		}
+		stop = handle(value, attribute.ulValueLen, key, context);
+	}
+	free(objects);
+	(void)p11->C_CloseSession(session);
+	return stop;
+}
+
+typedef struct {
+	cg_certificate_matcher matches;
+	void* context;
+} matching;
+
+static int match_one(const unsigned char* der, unsigned long length, int has_key, void* context)
+{
+	(void)has_key;
+	matching* matcher = context;
+	return matcher->matches(der, length, matcher->context);
+}
 
 /// Whether the token in the slot holds a certificate the matcher accepts (no login).
 static int token_has_certificate(CK_FUNCTION_LIST_PTR p11, CK_SLOT_ID slot, cg_certificate_matcher matches,
                                  void* context)
 {
-	CK_SESSION_HANDLE session = CK_INVALID_HANDLE;
-	if (p11->C_OpenSession(slot, CKF_SERIAL_SESSION, NULL, NULL, &session) != CKR_OK)
-		return 0;
-	CK_OBJECT_CLASS certificate_class = CKO_CERTIFICATE;
-	CK_ATTRIBUTE search[] = { { CKA_CLASS, &certificate_class, sizeof(certificate_class) } };
-	CK_OBJECT_HANDLE objects[MAX_CERTIFICATES];
-	CK_ULONG count = 0;
-	int found = 0;
-	if (p11->C_FindObjectsInit(session, search, 1) == CKR_OK)
-	{
-		if (p11->C_FindObjects(session, objects, MAX_CERTIFICATES, &count) != CKR_OK)
-			count = 0;
-		(void)p11->C_FindObjectsFinal(session);
-	}
-	unsigned char value[MAX_CERTIFICATE_LENGTH];
-	for (CK_ULONG index = 0; index < count && !found; index++)
-	{
-		CK_ATTRIBUTE attribute = { CKA_VALUE, value, sizeof(value) };
-		if (p11->C_GetAttributeValue(session, objects[index], &attribute, 1) == CKR_OK &&
-		    attribute.ulValueLen != CK_UNAVAILABLE_INFORMATION && attribute.ulValueLen <= sizeof(value))
-			found = matches(value, attribute.ulValueLen, context) != 0;
-	}
-	(void)p11->C_CloseSession(session);
-	return found;
+	matching matcher = { matches, context };
+	return each_certificate(p11, slot, 0, NULL, match_one, &matcher) != 0;
+}
+
+typedef struct {
+	cg_certificate_visitor visit;
+	CK_SLOT_ID slot;
+	void* context;
+} visiting;
+
+static int visit_one(const unsigned char* der, unsigned long length, int has_key, void* context)
+{
+	visiting* visitor = context;
+	visitor->visit(der, length, visitor->slot, has_key, visitor->context);
+	return 0;
+}
+
+/// Passes every certificate of the token in the slot to the visitor (no login), saying whether a key
+/// is with it.
+static void visit_certificates(CK_FUNCTION_LIST_PTR p11, CK_SLOT_ID slot, cg_certificate_visitor visit,
+                               void* context, int* cut_off)
+{
+	visiting visitor = { visit, slot, context };
+	(void)each_certificate(p11, slot, 1, cut_off, visit_one, &visitor);
 }
 
 /* Copies a blank padded PKCS#11 text field into a NUL terminated string without the padding. */
@@ -49,13 +165,28 @@ static void copy_padded(char* target, const unsigned char* source, size_t length
 	target[length] = '\0';
 }
 
+static cg_card_probe_result probe(const char* module_path, cg_certificate_matcher matches, void* context,
+                                  cg_certificate_visitor visit, void* visit_context);
+
 cg_card_probe_result cg_card_probe(const char* module_path)
 {
-	return cg_card_probe_matching(module_path, NULL, NULL);
+	return probe(module_path, NULL, NULL, NULL, NULL);
 }
 
 cg_card_probe_result cg_card_probe_matching(const char* module_path, cg_certificate_matcher matches,
                                             void* context)
+{
+	return probe(module_path, matches, context, NULL, NULL);
+}
+
+cg_card_probe_result cg_card_probe_reading(const char* module_path, cg_certificate_visitor visit,
+                                           void* context)
+{
+	return probe(module_path, NULL, NULL, visit, context);
+}
+
+static cg_card_probe_result probe(const char* module_path, cg_certificate_matcher matches, void* context,
+                                  cg_certificate_visitor visit, void* visit_context)
 {
 	cg_card_probe_result result;
 	memset(&result, 0, sizeof(result));
@@ -136,6 +267,11 @@ cg_card_probe_result cg_card_probe_matching(const char* module_path, cg_certific
 				result.token_firmware_version[0] = info.firmwareVersion.major;
 				result.token_firmware_version[1] = info.firmwareVersion.minor;
 			}
+		}
+		if (visit)
+		{
+			for (CK_ULONG index = 0; index < slot_count; index++)
+				visit_certificates(p11, slots[index], visit, visit_context, &result.certificates_cut_off);
 		}
 		CK_SLOT_INFO slot;
 		if (p11->C_GetSlotInfo(slots[0], &slot) == CKR_OK)

@@ -31,6 +31,8 @@ typedef struct {
     char token_model[17];
     unsigned char token_hardware_version[2];
     unsigned char token_firmware_version[2];
+    /// `cg_card_probe_reading`: a token held more certificates than are read (a safety limit).
+    int certificates_cut_off;
 } cg_card_probe_result;
 
 /// Loads the PKCS#11 module, reads which tokens are present and their token info, and unloads the
@@ -44,5 +46,16 @@ typedef int (*cg_certificate_matcher)(const unsigned char* der, unsigned long le
 /// certificate `matches` accepts (read in a session without logging in, which may take seconds).
 cg_card_probe_result cg_card_probe_matching(const char* module_path, cg_certificate_matcher matches,
                                             void* context);
+
+/// Called with the DER value of a certificate on a present token, the token's slot ID and whether a
+/// key with the certificate's CKA_ID is on the token (private, or the public one stored with it).
+typedef void (*cg_certificate_visitor)(const unsigned char* der, unsigned long length, unsigned long slot,
+                                       int has_key, void* context);
+
+/// Like `cg_card_probe`, and passes every certificate of every present token to `visit` (read in a
+/// session without logging in: takes seconds with some middleware). Platforms without a system
+/// certificate store (Linux) list the card's certificates this way.
+cg_card_probe_result cg_card_probe_reading(const char* module_path, cg_certificate_visitor visit,
+                                           void* context);
 
 #endif
