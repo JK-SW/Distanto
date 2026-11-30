@@ -159,50 +159,25 @@
         @Test func downloadsAreLimited() async throws {
             let small = Data(repeating: 1, count: 1000)
             #expect(
-                await Self.served("HTTP/1.1 200 OK\r\nContent-Length: 1000\r\nConnection: close\r\n\r\n", small)
+                try await Self.served("HTTP/1.1 200 OK\r\nContent-Length: 1000\r\nConnection: close\r\n\r\n", small)
                     == small)
             let large = Data(repeating: 1, count: PKINITAnchor.maximumDownload + 1)
-            #expect(await Self.served("HTTP/1.1 200 OK\r\nConnection: close\r\n\r\n", large) == nil)
+            #expect(try await Self.served("HTTP/1.1 200 OK\r\nConnection: close\r\n\r\n", large) == nil)
             #expect(
-                await Self.served("HTTP/1.1 200 OK\r\nContent-Length: 999999999\r\nConnection: close\r\n\r\n", small)
+                try await Self.served(
+                    "HTTP/1.1 200 OK\r\nContent-Length: 999999999\r\nConnection: close\r\n\r\n", small)
                     == nil)
             #expect(
-                await Self.served("HTTP/1.1 404 Not Found\r\nContent-Length: 1000\r\nConnection: close\r\n\r\n", small)
+                try await Self.served(
+                    "HTTP/1.1 404 Not Found\r\nContent-Length: 1000\r\nConnection: close\r\n\r\n", small)
                     == nil)
         }
 
         /// Downloads from a one-request HTTP server on 127.0.0.1 answering with `head` and `body`.
-        static func served(_ head: String, _ body: Data) async -> Data? {
-            let listener = socket(AF_INET, Int32(SOCK_STREAM.rawValue), 0)
-            guard listener >= 0 else { return nil }
-            var address = sockaddr_in()
-            address.sin_family = sa_family_t(AF_INET)
-            address.sin_addr.s_addr = inet_addr("127.0.0.1")
-            var length = socklen_t(MemoryLayout<sockaddr_in>.size)
-            let bound = withUnsafeMutablePointer(to: &address) {
-                $0.withMemoryRebound(to: sockaddr.self, capacity: 1) {
-                    bind(listener, $0, length) == 0 && listen(listener, 1) == 0
-                        && getsockname(listener, $0, &length) == 0
-                }
+        static func served(_ head: String, _ body: Data) async throws -> Data? {
+            try await withHTTPServer(answering: Array(head.utf8) + Array(body)) { url in
+                await PKINITAnchor.download(url.appending(path: "issuer.crt"))
             }
-            guard bound else {
-                close(listener)
-                return nil
-            }
-            let response = Array(head.utf8) + Array(body)
-            let server = Thread {
-                let connection = accept(listener, nil, nil)
-                guard connection >= 0 else { return }
-                var request = [UInt8](repeating: 0, count: 4096)
-                _ = recv(connection, &request, request.count, 0)
-                _ = response.withUnsafeBytes { send(connection, $0.baseAddress, $0.count, Int32(MSG_NOSIGNAL)) }
-                close(connection)
-            }
-            server.start()
-            defer { close(listener) }
-            let url = URL(string: "http://127.0.0.1:\(UInt16(bigEndian: address.sin_port))/issuer.crt")
-            guard let url else { return nil }
-            return await PKINITAnchor.download(url)
         }
 
         /// Critical extensions of the card's PKI (policies) do not stop the chain (as on macOS).
@@ -216,6 +191,23 @@
                 "http://pki.example.com/root.crt": chain.root.der,
             ]
             #expect(await Self.find(card, downloads: downloads) == chain.root.der)
+        }
+
+        /// A key rollover certificate (the authority's new key signed by its old one, the same name)
+        /// is no root: the old self-signed one above it is.
+        @Test func aKeyRolloverIsNoRoot() async throws {
+            let oldRoot = try Self.issue("Example Root CA", by: nil, authority: true)
+            let rollover = try Self.issue(
+                "Example Root CA", by: oldRoot, authority: true, issuerAddress: "http://pki.example.com/old-root.crt")
+            let issuing = try Self.issue(
+                "Example Issuing CA", by: rollover, authority: true, issuerAddress: "http://pki.example.com/root.crt")
+            let card = try Self.issue(
+                "Jan Novák", by: issuing, authority: false, issuerAddress: "http://pki.example.com/issuing.crt")
+            let downloads = [
+                "http://pki.example.com/issuing.crt": issuing.der, "http://pki.example.com/root.crt": rollover.der,
+                "http://pki.example.com/old-root.crt": oldRoot.der,
+            ]
+            #expect(await Self.find(card, downloads: downloads) == oldRoot.der)
         }
 
         @Test func anExpiredCardCertificateHasNoRoot() async throws {

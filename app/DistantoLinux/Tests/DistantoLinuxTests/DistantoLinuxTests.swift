@@ -1,3 +1,4 @@
+internal import CAdw
 import DistantoKit
 import Foundation
 import Testing
@@ -89,5 +90,78 @@ struct LinuxPINMessagesTests {
         #expect(LinuxPINMessages.event(signal: LinuxPINMessages.closeSignal) == nil)
         // D-Bus member names: letters only here.
         #expect(signals.allSatisfy { $0.allSatisfy(\.isLetter) })
+    }
+}
+
+struct LinuxNetworkWatchTests {
+    /// The routers of the default routes, read from the kernel's table (hex, little-endian).
+    @Test func readsTheDefaultRouters() {
+        let table = """
+            Iface\tDestination\tGateway \tFlags\tRefCnt\tUse\tMetric\tMask\t\tMTU\tWindow\tIRTT
+            enp1s0\t00000000\t0100A8C0\t0003\t0\t0\t100\t00000000\t0\t0\t0
+            enp1s0\t0000A8C0\t00000000\t0001\t0\t0\t100\t00FFFFFF\t0\t0\t0
+            wlan0\t00000000\t01000A0A\t0003\t0\t0\t600\t00000000\t0\t0\t0
+            """
+        #expect(LinuxNetworkWatch.defaultRouters(table) == ["enp1s0 192.168.0.1", "wlan0 10.10.0.1"])
+        #expect(LinuxNetworkWatch.defaultRouters("Iface\tDestination\tGateway\n").isEmpty)
+    }
+
+    /// The interfaces in use, without the loopback.
+    @Test func listsTheInterfacesInUse() {
+        let interfaces = LinuxNetworkWatch.interfaces()
+        #expect(!interfaces.contains("lo") && interfaces == interfaces.sorted())
+    }
+}
+
+extension LinuxNetworkWatchTests {
+    /// The IPv6 default routes' routers (an IPv6-only network changes them too).
+    @Test func readsTheIPv6DefaultRouters() {
+        let none = String(repeating: "0", count: 32)
+        let table = [
+            [
+                none, "00", none, "00", "fe800000000000000000000000000001", "00000064", "00000001", "0", "00000003",
+                "wlan0",
+            ],
+            [
+                "20010db8000000000000000000000000", "40", none, "00", none, "00000100", "00000001", "0", "00000001",
+                "wlan0",
+            ],
+            [none, "00", none, "00", none, "ffffffff", "00000001", "0", "00200200", "lo"],
+        ].map { $0.joined(separator: " ") }.joined(separator: "\n")
+        #expect(LinuxNetworkWatch.defaultIPv6Routers(table) == ["wlan0 fe80:0000:0000:0000:0000:0000:0000:0001"])
+        #expect(LinuxNetworkWatch.defaultIPv6Routers("").isEmpty)
+    }
+}
+
+/// What a D-Bus signal carries, read as the app reads it.
+struct DBusSignalsTests {
+    static func tuple(_ children: [OpaquePointer?]) -> OpaquePointer? {
+        var children = children
+        let tuple = g_variant_new_tuple(&children, gsize(children.count))
+        return g_variant_ref_sink(tuple)
+    }
+
+    @Test func readsTheOnlyArgumentOfItsType() throws {
+        let text = try #require(Self.tuple([g_variant_new_string("session")]))
+        defer { g_variant_unref(text) }
+        let argument = try #require(DBusSignals.onlyArgument(text, type: "s"))
+        #expect(String(cString: g_variant_get_string(argument, nil)) == "session")
+        g_variant_unref(argument)
+        #expect(DBusSignals.onlyArgument(text, type: "b") == nil)
+
+        let two = try #require(Self.tuple([g_variant_new_string("a"), g_variant_new_string("b")]))
+        defer { g_variant_unref(two) }
+        #expect(DBusSignals.onlyArgument(two, type: "s") == nil)
+        #expect(DBusSignals.onlyArgument(nil, type: "s") == nil)
+    }
+
+    /// logind's `PrepareForSleep`: `false` when the computer woke up.
+    @Test func wakingUpIsTheEndOfTheSleep() throws {
+        let awake = try #require(Self.tuple([g_variant_new_boolean(0)]))
+        let asleep = try #require(Self.tuple([g_variant_new_boolean(1)]))
+        let other = try #require(Self.tuple([g_variant_new_string("x")]))
+        defer { [awake, asleep, other].forEach { g_variant_unref($0) } }
+        #expect(LinuxSleepWatch.wokeUp(awake))
+        #expect(!LinuxSleepWatch.wokeUp(asleep) && !LinuxSleepWatch.wokeUp(other))
     }
 }

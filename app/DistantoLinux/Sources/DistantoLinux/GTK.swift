@@ -60,13 +60,14 @@ func on<U>(_ instance: UnsafeMutablePointer<U>?, _ signal: String, _ action: @es
         GConnectFlags(rawValue: 0))
 }
 
-@MainActor
+/// - Returns: the handler, for `g_signal_handler_disconnect` (which releases the action).
+@MainActor @discardableResult
 func on<U>(
     _ instance: UnsafeMutablePointer<U>?, _ signal: String,
     with action: @escaping @MainActor (UnsafeMutableRawPointer?) -> Void
-) {
+) -> gulong {
     let box = Unmanaged.passRetained(SignalAction(action)).toOpaque()
-    g_signal_connect_data(
+    return g_signal_connect_data(
         instance, signal, unsafeBitCast(argumentSignal, to: GCallback.self), box, releaseAction,
         GConnectFlags(rawValue: 0))
 }

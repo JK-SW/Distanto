@@ -30,19 +30,26 @@
             guard let leaf = try? X509.Certificate(derEncoded: Array(der)) else { return nil }
             var chain = [leaf]
             var system: [X509.Certificate]?
-            while let tip = chain.last, tip.subject != tip.issuer, chain.count < maximumChainLength {
+            var root: X509.Certificate?
+            while let tip = chain.last, chain.count <= maximumChainLength, !Task.isCancelled {
+                // Self-signed: the root. Only the same name (a key rollover: the old key signs the new
+                // one) is not, its issuer is looked for further.
+                if issues(tip, tip) {
+                    root = tip
+                    break
+                }
                 var issuer: X509.Certificate?
                 for url in issuerURLs(of: tip) where issuer == nil && !Task.isCancelled {
-                    issuer = await self.issuer(of: tip, among: await fetch(url).flatMap(certificates(in:)) ?? [])
+                    issuer = self.issuer(of: tip, among: await fetch(url).flatMap(certificates(in:)) ?? [])
                 }
                 if issuer == nil, !Task.isCancelled {
                     if system == nil { system = systemRoots() }
-                    issuer = await self.issuer(of: tip, among: system ?? [])
+                    issuer = self.issuer(of: tip, among: system ?? [])
                 }
                 guard let issuer, !chain.contains(issuer) else { return nil }
                 chain.append(issuer)
             }
-            guard chain.count >= 2, let root = chain.last, root.subject == root.issuer,
+            guard chain.count >= 2, let root,
                 await verifies(leaf, intermediates: chain.dropFirst().dropLast(), root: root)
             else { return nil }
             return Self.der(of: root)
@@ -67,15 +74,18 @@
             return Data(serializer.serializedBytes)
         }
 
-        /// The one of `candidates` that issued `certificate`: its name, and its key verifies the
-        /// signature (a renewed authority keeps its name with a new key; either may come first).
+        /// The one of `candidates` that issued `certificate` (a renewed authority keeps its name with
+        /// a new key; either may come first).
         private static func issuer(
             of certificate: X509.Certificate, among candidates: [X509.Certificate]
-        ) async -> X509.Certificate? {
-            for candidate in candidates where candidate.subject == certificate.issuer {
-                if await verifies(certificate, intermediates: [], root: candidate) { return candidate }
-            }
-            return nil
+        ) -> X509.Certificate? {
+            candidates.first { issues($0, certificate) }
+        }
+
+        /// `issuer` has the name `certificate` names as its issuer and its key verifies the signature.
+        private static func issues(_ issuer: X509.Certificate, _ certificate: X509.Certificate) -> Bool {
+            issuer.subject == certificate.issuer
+                && issuer.publicKey.isValidSignature(certificate.signature, for: certificate)
         }
 
         /// Where the issuer's certificate can be downloaded (HTTP only: an LDAP address needs the domain).
@@ -161,9 +171,17 @@
             }
         }
 
-        /// The system's certification authorities (Debian and Ubuntu, then Fedora and RHEL).
+        /// The system's bundle of certification authorities: Debian and Ubuntu, Fedora and RHEL,
+        /// openSUSE, then OpenSSL's default (Alpine, Arch); `SSL_CERT_FILE` before them.
+        static let systemBundles = [
+            "/etc/ssl/certs/ca-certificates.crt", "/etc/pki/tls/certs/ca-bundle.crt", "/etc/ssl/ca-bundle.pem",
+            "/etc/ssl/cert.pem",
+        ]
+
+        /// The system's certification authorities (`systemBundles`).
         private static func systemRoots() -> [X509.Certificate] {
-            for path in ["/etc/ssl/certs/ca-certificates.crt", "/etc/pki/tls/certs/ca-bundle.crt"] {
+            let configured = ProcessInfo.processInfo.environment["SSL_CERT_FILE"].map { [$0] } ?? []
+            for path in configured + systemBundles {
                 if let data = FileManager.default.contents(atPath: path), let found = certificates(in: data) {
                     return found
                 }
