@@ -95,15 +95,13 @@ struct GatewayCheckTests {
     }
 
     /// A real redirect to another host (one that never answers): the gateway's answer counts, the
-    /// other host is never asked (Foundation on Linux asks the session's delegate too).
+    /// other host is never asked (Foundation on Linux asks the session's delegate too). Followed, the
+    /// check would end inconclusive at its timeout.
     @Test func aRedirectIsTheGatewaysAnswer() async throws {
         let redirect =
             "HTTP/1.1 302 Found\r\nLocation: http://192.0.2.1/\r\nContent-Length: 0\r\nConnection: close\r\n\r\n"
         try await withHTTPServer(answering: Array(redirect.utf8)) { url in
-            let clock = ContinuousClock()
-            let started = clock.now
-            #expect(await GatewayCheckResult.probe(url, timeout: .seconds(5)) == .trusted)
-            #expect(clock.now - started < .seconds(3))
+            #expect(await GatewayCheckResult.probe(url) == .trusted)
         }
     }
 
