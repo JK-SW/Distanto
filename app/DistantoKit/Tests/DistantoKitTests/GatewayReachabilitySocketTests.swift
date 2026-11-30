@@ -1,0 +1,97 @@
+import Foundation
+import Testing
+
+@testable import DistantoKit
+
+#if canImport(Darwin)
+    import Darwin
+#elseif canImport(Glibc)
+    import Glibc
+#endif
+
+/// A listening TCP socket on 127.0.0.1 (closed when done) and its port; it never answers.
+func withTCPListener(_ body: (UInt16) async throws -> Void) async throws {
+    #if canImport(Glibc)
+        let descriptor = socket(AF_INET, Int32(SOCK_STREAM.rawValue), 0)
+    #else
+        let descriptor = socket(AF_INET, SOCK_STREAM, 0)
+    #endif
+    try #require(descriptor >= 0)
+    defer { close(descriptor) }
+    var address = sockaddr_in()
+    address.sin_family = sa_family_t(AF_INET)
+    address.sin_addr.s_addr = inet_addr("127.0.0.1")
+    var length = socklen_t(MemoryLayout<sockaddr_in>.size)
+    let bound = withUnsafeMutablePointer(to: &address) {
+        $0.withMemoryRebound(to: sockaddr.self, capacity: 1) {
+            bind(descriptor, $0, length) == 0 && listen(descriptor, 4) == 0
+                && getsockname(descriptor, $0, &length) == 0
+        }
+    }
+    try #require(bound)
+    try await body(UInt16(bigEndian: address.sin_port))
+}
+
+/// The probe through POSIX sockets (the one Linux uses; runs on macOS too).
+struct GatewayReachabilitySocketTests {
+    @Test func reachesAListeningPort() async throws {
+        try await withTCPListener { port in
+            #expect(
+                await GatewayReachability.probeWithSockets(host: "127.0.0.1", port: port, timeout: .seconds(5))
+                    == .reachable)
+        }
+    }
+
+    /// An address that never answers (e.g. IPv6 dropped on the way) does not use up the time of
+    /// another one that does.
+    @Test func anyAddressThatAnswersCounts() async throws {
+        try await withTCPListener { port in
+            let silent = GatewayReachability.endpoints(host: "192.0.2.1", port: 443)
+            let answering = GatewayReachability.endpoints(host: "127.0.0.1", port: port)
+            try #require(silent.count == 1 && answering.count == 1)
+            let clock = ContinuousClock()
+            let started = clock.now
+            #expect(GatewayReachability.connectsToAny(silent + answering, until: started + .seconds(5)))
+            #expect(clock.now - started < .seconds(2))
+        }
+    }
+
+    @Test func closedPortIsUnreachable() async {
+        // Port 9 (discard) is not open on the test machines.
+        #expect(
+            await GatewayReachability.probeWithSockets(host: "127.0.0.1", port: 9, timeout: .seconds(1))
+                == .unreachable)
+    }
+
+    @Test func unknownNameIsUnreachable() async {
+        #expect(
+            await GatewayReachability.probeWithSockets(host: "rdg.invalid", port: 443, timeout: .seconds(1))
+                == .unreachable)
+    }
+
+    /// Fractions of a second count, and a host that never answers does not wait for the system's
+    /// TCP timeout (over a minute).
+    @Test func waitsForTheWholeTimeout() async {
+        let clock = ContinuousClock()
+        let started = clock.now
+        // TEST-NET-1 (RFC 5737): never answers.
+        #expect(
+            await GatewayReachability.probeWithSockets(host: "192.0.2.1", port: 443, timeout: .milliseconds(600))
+                == .unreachable)
+        let elapsed = clock.now - started
+        #expect(elapsed >= .milliseconds(550) && elapsed < .seconds(15))
+    }
+
+    /// A superseded check (the connection selected changed) ends at once.
+    @Test func aCancelledProbeEndsAtOnce() async {
+        let clock = ContinuousClock()
+        let started = clock.now
+        let probe = Task {
+            await GatewayReachability.probeWithSockets(host: "192.0.2.1", port: 443, timeout: .seconds(30))
+        }
+        try? await Task.sleep(for: .milliseconds(200))
+        probe.cancel()
+        #expect(await probe.value == .unreachable)
+        #expect(clock.now - started < .seconds(10))
+    }
+}

@@ -2,14 +2,22 @@ internal import CAdw
 import DistantoKit
 import Foundation
 
-// What the shared app state needs on Linux. What connecting still needs (the PIN dialog, the
-// gateway check, keeping the computer awake, network changes) comes with the next steps, each
-// where noted.
+// What the shared app state needs on Linux. What connecting still needs (keeping the computer
+// awake, network changes) comes with the next steps, each where noted.
 
 extension AppPlatform {
     @MainActor static var linux: AppPlatform {
         let executable = URL(filePath: "/proc/self/exe").resolvingSymlinksInPath()
         let helper = LinuxPaths.helper(executable: executable)
+        #if DEBUG
+            let environment = ProcessInfo.processInfo.environment
+            // Screenshots use example addresses that never answer.
+            let skipsGatewayCheck =
+                environment["DISTANTO_DEMO_CARD"] != nil || environment["DISTANTO_NO_GATEWAY_CHECK"] != nil
+                || environment["DISTANTO_SCREENSHOT"] != nil
+        #else
+            let skipsGatewayCheck = false
+        #endif
         return AppPlatform(
             session: .linux, cards: .linux(executable: executable), profiles: try? .standard(),
             securityMemory: .standard(user: LinuxPaths.preferences), clientConfig: try? .standard(),
@@ -25,10 +33,9 @@ extension AppPlatform {
             newConnectionName: { ConnectionList.newConnectionName.translated() },
             titleBarControls: { TitleBarControls { $0.translated() } },
             disconnectQuestion: { DisconnectQuestion { $0.translated() } },
-            // Next steps: the gateway's port, the card's root CA (the certificate's AIA).
-            probeGateway: { _ in .reachable }, findRootCA: { _ in nil },
+            probeGateway: { await GatewayReachability.probe($0) }, findRootCA: { await PKINITAnchor.root(of: $0) },
             open: { url in g_app_info_launch_default_for_uri(url.absoluteString, nil, nil) },
-            watchNetwork: { _ in nil }, skipsGatewayCheck: true, logger: .standardError(category: "app"))
+            watchNetwork: { _ in nil }, skipsGatewayCheck: skipsGatewayCheck, logger: .standardError(category: "app"))
     }
 }
 
