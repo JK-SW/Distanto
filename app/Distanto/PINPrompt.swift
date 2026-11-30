@@ -98,6 +98,8 @@ enum PINPrompt {
 
     /// - Parameter arguments: the arguments after `--askpass`.
     static func run(arguments: [String]) -> Never {
+        // FreeRDP takes the first line as the PIN: nothing AppKit or the card's module write may get there.
+        let output = ReservedOutput.reserve()
         var arguments = arguments
         var module: String?
         if arguments.first == moduleArgument, arguments.count >= 2 {
@@ -144,7 +146,7 @@ enum PINPrompt {
             quit(1)
         }
         post(.submitted)
-        FileHandle.standardOutput.write(Data((pin + "\n").utf8))
+        output.write(Data((pin + "\n").utf8))
         quit(0)
     }
 }

@@ -17,7 +17,10 @@ extension AppPlatform {
             preferencesDomain: LinuxPaths.applicationID,
             client: FreeRDPCommand.LinuxHelper.client(in: helper),
             kerberosPlugins: FreeRDPCommand.LinuxHelper.kerberosPlugins(in: helper),
-            askPass: { AskPassCommand(executable: executable, arguments: [LinuxPaths.askPassArgument, $0]) },
+            askPass: { module in
+                AskPassCommand(
+                    executable: executable, arguments: [LinuxPaths.askPassArgument, PINWindow.moduleArgument, module])
+            },
             screen: { nil }, displays: { [] },
             newConnectionName: { ConnectionList.newConnectionName.translated() },
             titleBarControls: { TitleBarControls { $0.translated() } },
@@ -30,11 +33,12 @@ extension AppPlatform {
 }
 
 extension SessionPlatform {
-    /// Next steps: keeping the computer awake (the desktop portal's Inhibit), the PIN dialog's messages.
+    /// The PIN dialog's messages over D-Bus (`LinuxPINMessages`). Next step: keeping the computer
+    /// awake (the desktop portal's Inhibit).
     @MainActor static var linux: SessionPlatform {
         SessionPlatform(
-            preventSleep: { nil }, observePINDialogs: { _ in }, closePINDialog: { _ in },
-            logger: .standardError(category: "session"))
+            preventSleep: { nil }, observePINDialogs: { LinuxPINMessages.observe($0) },
+            closePINDialog: { LinuxPINMessages.close(session: $0) }, logger: .standardError(category: "session"))
     }
 }
 

@@ -14,6 +14,7 @@ verze se číslují podle [Semantic Versioning](https://semver.org/lang/cs/). Ak
   připojení počká na kontrolu karty, která je ve čtečce teď (dřív mohlo převzít čtečku vyjmuté karty).
 - Po vložení karty nebo probuzení Macu se karta kontroluje jen jednou; dřív se někdy kontrolovala dvakrát
   za sebou a připojení na to čekalo o několik sekund déle.
+- Text, který vypíše ovladač karty, už nenaruší zadání PINu ani kontrolu karty.
 
 ## [0.7.5] - 2026-11-28
 

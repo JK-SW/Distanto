@@ -57,14 +57,6 @@ extension CardMonitorTests {
         await waitForCheck(monitor)
         #expect(monitor.pkcs11State == .noToken && changes == 3 && checkCount() == checks + 1)
 
-        // A card put in: "reading the card" until the check read it, also when it has none for us.
-        try checkPrints(reading([]))
-        report(.cardInSomeReader(true))
-        #expect(monitor.isReadingCard)
-        report(.tokensChanged)
-        await waitForCheck(monitor)
-        #expect(!monitor.isReadingCard && monitor.certificates.isEmpty && monitor.pkcs11State == .ready)
-
         // A module that cannot be loaded reaches no card: the certificates read through another go.
         try checkPrints(reading(["Jan Novák"]))
         report(.tokensChanged)
@@ -102,6 +94,79 @@ extension CardMonitorTests {
         #expect(monitor.certificates.map(\.holderName) == ["Jan Novák"] && !monitor.isReadingCard)
     }
 
+    /// A card put in: "reading the card" until the check read it, also when it has none for us.
+    @Test func aCardPutInIsBeingReadUntilChecked() async throws {
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let monitor = try monitor(fromCheck: true)
+        let report = try #require(fake.report)
+        try checkPrints(reading([], state: .noToken))
+        monitor.module = "/usr/lib/pkcs11.so"
+        await waitForCheck(monitor)
+        try checkPrints(reading([]))
+        report(.reader("Reader 1", cardIn: true))
+        report(.cardInSomeReader(true))
+        #expect(monitor.isReadingCard)
+        report(.tokensChanged)
+        await waitForCheck(monitor)
+        #expect(!monitor.isReadingCard && monitor.certificates.isEmpty && monitor.pkcs11State == .ready)
+    }
+
+    /// Another card put in keeps the certificates of the one still inserted; the readers found at
+    /// start after the first check are no card being read.
+    @Test func aCardPutInKeepsTheOthers() async throws {
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let monitor = try monitor(fromCheck: true)
+        var changes = 0
+        monitor.onChange = { changes += 1 }
+        let report = try #require(fake.report)
+        try checkPrints(reading(["Jan Novák"]))
+        monitor.module = "/usr/lib/pkcs11.so"
+        await waitForCheck(monitor)
+        report(.cardInSomeReader(true))  // the first round of the readers, after the check
+        #expect(!monitor.isReadingCard)
+        report(.reader("Reader 2", cardIn: true))
+        #expect(monitor.certificates.count == 1 && changes == 1 && monitor.pkcs11State == nil)
+        report(.cardInSomeReader(true))
+        #expect(monitor.isReadingCard, "the new card is being read")
+        // Connecting meanwhile waits for the check of the cards now (it starts once the change settled).
+        let state = Task { await monitor.currentState() }
+        try await Task.sleep(for: .milliseconds(300))
+        try checkPrints(reading(["Jan Novák", "Eva Nová"]))
+        report(.tokensChanged)
+        #expect(await state.value?.state == .ready)
+        #expect(monitor.certificates.count == 2 && changes == 2 && !monitor.isReadingCard)
+    }
+
+    /// A card put in right after the first check found none, before the first round of the readers
+    /// (which reports no change): it is read and checked.
+    @Test func aCardPutInRightAfterTheFirstCheckIsChecked() async throws {
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let monitor = try monitor(fromCheck: true)
+        let report = try #require(fake.report)
+        try checkPrints(reading([], state: .noToken))
+        monitor.module = "/usr/lib/pkcs11.so"
+        await waitForCheck(monitor)
+        try checkPrints(reading(["Jan Novák"]))
+        report(.cardInSomeReader(true))  // the first round of the readers
+        #expect(monitor.isReadingCard && monitor.isChecking)
+        await waitForCheck(monitor)
+        #expect(monitor.certificates.map(\.holderName) == ["Jan Novák"] && !monitor.isReadingCard)
+    }
+
+    /// The readers found at start after a check that found no certificates for us (a card without
+    /// them): that card was read, nothing is being read.
+    @Test func aCardCheckedAtStartIsNotBeingRead() async throws {
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let monitor = try monitor(fromCheck: true)
+        let report = try #require(fake.report)
+        try checkPrints(reading([]))
+        monitor.module = "/usr/lib/pkcs11.so"
+        await waitForCheck(monitor)
+        #expect(monitor.certificates.isEmpty && monitor.pkcs11State == .ready)
+        report(.cardInSomeReader(true))  // the first round of the readers, after the check
+        #expect(!monitor.isReadingCard)
+    }
+
     /// A card taken out while its first check runs (nothing known yet): that check is of a card no
     /// longer there and is not used; the change of the cards reported next reads them again.
     @Test func aCheckOfACardTakenOutMeanwhileIsNotUsed() async throws {
@@ -114,6 +179,25 @@ extension CardMonitorTests {
         report(.reader("Reader 1", cardIn: false))
         await waitForCheck(monitor)
         #expect(monitor.certificates.isEmpty && monitor.pkcs11State == nil)
+    }
+
+    /// Connecting while a check runs that a card put in made outdated: after it, the check of the
+    /// cards now is awaited (it starts once the change settled), not just the outdated one.
+    @Test func connectingWaitsForTheCheckDueAfterAnOutdatedOne() async throws {
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let monitor = try monitor(checkTakes: "0.5", fromCheck: true)
+        let report = try #require(fake.report)
+        try checkPrints(reading(["Jan Novák"]))
+        monitor.module = "/usr/lib/pkcs11.so"
+        try await Task.sleep(for: .milliseconds(100))
+        report(.reader("Reader 2", cardIn: true))
+        let state = Task { await monitor.currentState() }
+        try await Task.sleep(for: .milliseconds(800))  // the outdated check ended (dropped)
+        #expect(monitor.pkcs11State == nil)
+        try checkPrints(reading(["Jan Novák", "Eva Nová"]))
+        report(.tokensChanged)
+        #expect(await state.value?.reader == "Reader 1")
+        #expect(monitor.certificates.count == 2)
     }
 
     /// More output than a pipe holds: the app reads it while the check runs (else the check waits).

@@ -63,7 +63,31 @@ struct LinuxCardWatchTests {
         #expect(
             LinuxCardWatch.changes(from: ["A": Self.card(1)], to: ["A": Self.card(3)])
                 == Changes(readers: [("A", false), ("A", true)], cardInSomeReader: true))
+        // After pcscd restarted its counts start anew and a card may have been replaced meanwhile:
+        // each card still in a reader counts as taken out and put in, also with the same count.
+        let readers = ["A": Self.card(5), "B": Self.empty]
+        #expect(
+            LinuxCardWatch.changes(from: readers, to: readers, afterRestart: true)
+                == Changes(readers: [("A", false), ("A", true)], cardInSomeReader: true))
+        #expect(
+            LinuxCardWatch.changes(from: ["A": Self.card(5)], to: ["A": Self.empty], afterRestart: true)
+                == Changes(readers: [("A", false)], cardInSomeReader: false))
+        #expect(LinuxCardWatch.changes(from: ["A": Self.empty], to: ["A": Self.empty], afterRestart: true) == nil)
         // Other flags (in use by the session, unresponsive) are no card change.
         #expect(LinuxCardWatch.changes(from: ["A": Self.card(1)], to: ["A": Self.card(1) | 0x100]) == nil)
+    }
+}
+
+struct LinuxPINMessagesTests {
+    /// Each event of the PIN dialog has its own D-Bus signal, read back as the same event.
+    @Test func everyEventHasItsSignal() {
+        let signals = PINDialogEvent.allCases.map(LinuxPINMessages.signal)
+        #expect(Set(signals).count == PINDialogEvent.allCases.count && !signals.contains(LinuxPINMessages.closeSignal))
+        for event in PINDialogEvent.allCases {
+            #expect(LinuxPINMessages.event(signal: LinuxPINMessages.signal(event)) == event)
+        }
+        #expect(LinuxPINMessages.event(signal: LinuxPINMessages.closeSignal) == nil)
+        // D-Bus member names: letters only here.
+        #expect(signals.allSatisfy { $0.allSatisfy(\.isLetter) })
     }
 }

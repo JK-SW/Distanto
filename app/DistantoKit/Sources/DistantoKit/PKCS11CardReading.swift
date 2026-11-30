@@ -87,8 +87,10 @@ public struct PKCS11CardReading: Equatable, Sendable {
                 cutOff = true
                 continue
             }
+            // Any other line: not the check's output (the card's driver cannot write there, `ReservedOutput`).
+            guard line.hasPrefix(Self.certificatePrefix) else { return nil }
             let parts = line.dropFirst(Self.certificatePrefix.count).split(separator: " ")
-            guard line.hasPrefix(Self.certificatePrefix), parts.count == 3, let slot = UInt(parts[0]),
+            guard parts.count == 3, let slot = UInt(parts[0]),
                 let key = Int(parts[1]), key == 0 || key == 1, let der = Data(base64Encoded: String(parts[2]))
             else { return nil }
             certificates.append(Certificate(der: der, slot: slot, hasKey: key == 1))
