@@ -10,10 +10,7 @@ import UniformTypeIdentifiers
 /// computer, the gateway and the account (`LogAnonymizer`).
 struct LogView: View {
     @Environment(AppModel.self) private var model
-    @AppStorage(Self.importantOnlyKey) private var importantOnly = true
-
-    /// Remembered, so whoever turned it off for troubleshooting keeps the details.
-    static let importantOnlyKey = "LogImportantMessagesOnly"
+    @AppStorage(LogWindow.importantOnlyKey) private var importantOnly = true
 
     var body: some View {
         let hasLog = model.session.hasLog
@@ -27,25 +24,17 @@ struct LogView: View {
             }
         }
         .overlay {
-            if !hasLog, entries.isEmpty {
+            if let empty = LogWindow.page(importantOnly: importantOnly, hasLog: hasLog, hasEvents: !entries.isEmpty)
+                .emptyText
+            {
                 ContentUnavailableView {
                     Label {
-                        Text(shared: LogWindow.noConnection)
+                        Text(shared: empty.title)
                     } icon: {
                         Image(systemName: "text.alignleft")
                     }
                 } description: {
-                    Text(shared: LogWindow.noConnectionDetail)
-                }
-            } else if !hasLog, !importantOnly {
-                ContentUnavailableView {
-                    Label {
-                        Text(shared: LogWindow.nothingWritten)
-                    } icon: {
-                        Image(systemName: "text.alignleft")
-                    }
-                } description: {
-                    Text(shared: LogWindow.nothingWrittenDetail)
+                    Text(shared: empty.detail)
                 }
             }
         }
@@ -67,7 +56,10 @@ struct LogView: View {
                 }
             }
             .help(Text(shared: LogWindow.copyHelp))
-            .disabled(importantOnly ? entries.isEmpty : !hasLog && logFile == nil)
+            .disabled(
+                !LogWindow.canCopy(
+                    importantOnly: importantOnly, hasLog: hasLog, hasEvents: !entries.isEmpty,
+                    hasLogFile: logFile != nil))
             Button(action: saveLog) {
                 Label {
                     Text(shared: LogWindow.save)
@@ -76,7 +68,7 @@ struct LogView: View {
                 }
             }
             .help(Text(shared: LogWindow.saveHelp))
-            .disabled(entries.isEmpty && !hasLog && logFile == nil)
+            .disabled(!LogWindow.canSave(hasLog: hasLog, hasEvents: !entries.isEmpty, hasLogFile: logFile != nil))
         }
     }
 }
@@ -98,7 +90,7 @@ extension LogView {
             // Bytes that are not UTF-8 (e.g. a device name) are replaced, the rest is kept: on purpose
             // not the failable initializer, which would drop the whole log.
             // swiftlint:disable:next optional_data_string_conversion
-            let text = String(decoding: await Self.wholeLog(file: file, lines: lines), as: UTF8.self)
+            let text = String(decoding: await LogWindow.wholeLog(file: file, lines: lines), as: UTF8.self)
             NSPasteboard.general.clearContents()
             NSPasteboard.general.setString(text, forType: .string)
         }
@@ -120,7 +112,7 @@ extension LogView {
         let lines = session.log.texts
         let folder = String(LogArchive.name(at: now).dropLast(".zip".count))
         Task {
-            let log = await Self.wholeLog(file: file, lines: lines)
+            let log = await LogWindow.wholeLog(file: file, lines: lines)
             let result = await Task.detached {
                 Result {
                     // Without the names of the computer, the gateway and the account (`LogAnonymizer`); bytes
@@ -145,26 +137,9 @@ extension LogView {
         }
     }
 
-    /// The whole log from its file as written (read off the main thread), or the lines in memory.
-    private static func wholeLog(file: URL?, lines: [String]) async -> Data {
-        let data = await Task.detached { file.flatMap { try? Data(contentsOf: $0) } }.value
-        return data ?? Data(lines.joined(separator: "\n").utf8)
-    }
-
-    /// "16:38:29  ⚠ The connection was interrupted. Reconnecting…", one message per line, as shown.
+    /// The important messages as the window shows them.
     static func importantText(_ entries: [ConnectionLog.Entry]) -> String {
-        entries.map { entry in
-            let mark =
-                switch entry.event.severity {
-                case .info: ""
-                case .warning: "⚠ "
-                case .error: "✖ "
-                }
-            let text: String =
-                if case .unknown(let text, _) = entry.event { text } else { entry.event.appMessage ?? "" }
-            return "\(entry.time)  \(mark)\(text)"
-        }
-        .joined(separator: "\n") + "\n"
+        LogWindow.importantText(entries) { $0.appMessage }
     }
 }
 
