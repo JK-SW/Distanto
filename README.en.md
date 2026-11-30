@@ -101,6 +101,7 @@ it shows the connections and their state from the shared logic; connecting follo
 swift build --package-path app/DistantoLinux
 DISTANTO_HELPER=build/helper app/DistantoLinux/.build/debug/distanto
 scripts/linux-screenshot.sh shot.png [data directory] [language]   # headless GNOME Shell, debug build
+scripts/stage-linux.sh       # build/linux-root: release build in the installed layout (/usr), checked
 ```
 
 The version is kept only in `VERSION`; changing it on `main` publishes a GitHub Release with the

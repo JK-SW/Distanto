@@ -104,15 +104,19 @@ enum LinuxPaths {
     /// The desktop's ID of the app (reverse DNS without the hyphen, which app IDs do not allow).
     static let applicationID = "io.github.jk_sw.Distanto"
     static let askPassArgument = "--askpass"
+    /// `distanto --version` prints the version and ends (`scripts/stage-linux.sh` checks the
+    /// installed tree with it).
+    static let versionArgument = "--version"
 
     /// The version the package installed (`share/distanto/version` next to the program, written by
-    /// the package); "development" for a build from the sources.
-    static let version: String = {
-        let executable = URL(filePath: "/proc/self/exe").resolvingSymlinksInPath()
+    /// `scripts/stage-linux.sh` from `VERSION`); "development" for a build from the sources.
+    static let version = version(executable: URL(filePath: "/proc/self/exe").resolvingSymlinksInPath())
+
+    static func version(executable: URL) -> String {
         let file = executable.deletingLastPathComponent().appending(path: "../share/distanto/version")
         let text = (try? String(contentsOf: file, encoding: .utf8))?.trimmingCharacters(in: .whitespacesAndNewlines)
         return text.flatMap { $0.isEmpty ? nil : $0 } ?? "development"
-    }()
+    }
 
     /// The app's preferences (`~/.config/io.github.jk_sw.Distanto.plist`). Not `UserDefaults.standard`:
     /// on Linux its domain is the program's name, while the app reads some values from the domain

@@ -16,6 +16,24 @@ struct LinuxPathsTests {
                 == "/usr/lib/distanto/bin/sdl-freerdp")
     }
 
+    /// `share/distanto/version` next to the installed app (`scripts/stage-linux.sh`); without it, a
+    /// build from the sources.
+    @Test func theVersionIsTheInstalledOne() throws {
+        let root = FileManager.default.temporaryDirectory.appending(path: "distanto-version-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: root) }
+        let executable = root.appending(path: "usr/bin/distanto")
+        let share = root.appending(path: "usr/share/distanto", directoryHint: .isDirectory)
+        #expect(LinuxPaths.version(executable: executable) == "development")
+        // `bin/..` is resolved by the file system: bin exists, as where the app is installed.
+        try FileManager.default.createDirectory(
+            at: executable.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try FileManager.default.createDirectory(at: share, withIntermediateDirectories: true)
+        try Data("\n".utf8).write(to: share.appending(path: "version"))
+        #expect(LinuxPaths.version(executable: executable) == "development")
+        try Data("1.2.3\n".utf8).write(to: share.appending(path: "version"))
+        #expect(LinuxPaths.version(executable: executable) == "1.2.3")
+    }
+
     @MainActor @Test func theCatalogIsLookedForWhereItIsInstalled() {
         let locations = Texts.catalogLocations.map(\.standardizedFileURL.lastPathComponent)
         #expect(locations.allSatisfy { $0 == "Localizable.xcstrings" })
