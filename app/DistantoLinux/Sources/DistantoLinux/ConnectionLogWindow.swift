@@ -8,13 +8,14 @@ import Observation
 /// lines come; Copy Log copies what is shown. It stays (hidden) once opened, with its choice.
 @MainActor
 final class ConnectionLogWindow {
-    private let model: AppModel
-    private var window: Widget?
+    let model: AppModel
+    private(set) var window: Widget?
     private var stack: Widget?
     private var events: Widget?
     private var details: Widget?
     private var empty: Widget?
     private var copy: Widget?
+    private var save: Widget?
     private var eventsScroll: Widget?
     private var detailsScroll: Widget?
     /// The end of the details (where new lines go, and where the view follows them).
@@ -76,6 +77,11 @@ final class ConnectionLogWindow {
         self.copy = copy
         gtk_widget_set_tooltip_text(copy, LogWindow.copyHelp.translated())
         on(copy, "clicked") { [weak self] in self?.copyLog() }
+        let save = gtk_button_new_from_icon_name("document-save-symbolic")
+        self.save = save
+        gtk_widget_set_tooltip_text(save, LogWindow.saveHelp.translated())
+        on(save, "clicked") { [weak self] in self?.chooseSaveFile() }
+        adw_header_bar_pack_end(cast(header), save)
         adw_header_bar_pack_end(cast(header), copy)
         return header
     }
@@ -180,6 +186,9 @@ final class ConnectionLogWindow {
             importantOnly: importantOnly, hasLog: hasLog, hasEvents: !entries.isEmpty,
             hasLogFile: session.logFileURL != nil)
         gtk_widget_set_sensitive(copy, copyable ? 1 : 0)
+        let savable = LogWindow.canSave(
+            hasLog: hasLog, hasEvents: !entries.isEmpty, hasLogFile: session.logFileURL != nil)
+        gtk_widget_set_sensitive(save, savable ? 1 : 0)
     }
 
     private func show(importantOnly: Bool) {

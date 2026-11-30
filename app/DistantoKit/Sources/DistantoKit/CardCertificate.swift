@@ -89,3 +89,15 @@ public struct CardCertificate: Equatable, Sendable, Identifiable {
         return days
     }
 }
+
+extension CardCertificate {
+    /// "RSA 2048", "EC 256" from the key's type as swift-certificates describes it ("RSA2048.PublicKey",
+    /// "P256.PublicKey"; the diagnostics on Linux); `nil` for another.
+    public static func keyType(described text: String) -> String? {
+        let name = text.split(separator: ".").first.map(String.init) ?? ""
+        for (prefix, kind) in [("RSA", "RSA"), ("P", "EC")] where name.hasPrefix(prefix) {
+            if let bits = Int(name.dropFirst(prefix.count)) { return "\(kind) \(bits)" }
+        }
+        return nil
+    }
+}

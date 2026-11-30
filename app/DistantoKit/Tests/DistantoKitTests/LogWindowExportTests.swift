@@ -27,3 +27,21 @@ struct LogWindowExportTests {
         #expect(await LogWindow.wholeLog(file: nil, lines: ["a", "b"]) == Data("a\nb".utf8))
     }
 }
+
+extension LogWindowExportTests {
+    /// The saved archive holds no name of the computer, the gateway or the account.
+    @Test func theSavedArchiveIsAnonymous() throws {
+        let target = FileManager.default.temporaryDirectory.appending(path: "log-\(UUID().uuidString).zip")
+        defer { try? FileManager.default.removeItem(at: target) }
+        let log = Data("Distanto: /v:pc01.example.com /g:rdg.example.com\nconnected to pc01.example.com\n".utf8)
+        try LogArchive.save(
+            to: target, folder: "Distanto-log",
+            .init(log: log, important: "10:00:00  Connecting to pc01.example.com\n", diagnostics: "Version 1\n"),
+            anonymizer: LogAnonymizer(computer: "pc01.example.com", gateway: "rdg.example.com", name: "Office"))
+        let files = try ZipArchiveTests.files(in: try Data(contentsOf: target))
+        let saved = try #require(files["Distanto-log/connection.log"])
+        let important = try #require(files["Distanto-log/important.txt"])
+        #expect(!saved.isEmpty && !saved.contains("example.com") && !important.contains("pc01"))
+        #expect(files["Distanto-log/diagnostics.txt"] == "Version 1\n")
+    }
+}
