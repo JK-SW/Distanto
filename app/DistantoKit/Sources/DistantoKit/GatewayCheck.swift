@@ -29,7 +29,9 @@ public enum GatewayCheckResult: Equatable, Sendable {
             return
         }
         let urlError = error as? URLError
-        if urlError?.code == .secureConnectionFailed, Self.isCertificateFailure(urlError) {
+        if urlError?.code == .secureConnectionFailed || (Self.tlsFailuresAreUnknown && urlError?.code == .unknown),
+            Self.isCertificateFailure(urlError)
+        {
             self = .untrusted
             return
         }
@@ -71,24 +73,65 @@ public enum GatewayCheckResult: Equatable, Sendable {
             return codes.contains { $0.map(certificateFailures.contains) ?? false }
         }
     #else
-        /// Without Secure Transport a generic TLS failure carries no certificate reason.
-        static func isCertificateFailure(_: URLError?) -> Bool { false }
+        /// Without Secure Transport (Linux: curl) every TLS failure has the generic code; curl's
+        /// message tells a refused server certificate.
+        static func isCertificateFailure(_ error: URLError?) -> Bool {
+            isCurlCertificateFailure(error?.userInfo[NSLocalizedDescriptionKey] as? String)
+        }
     #endif
+
+    /// Foundation on Linux (curl) reports every TLS failure as an unknown error.
+    #if canImport(FoundationNetworking)
+        static let tlsFailuresAreUnknown = true
+    #else
+        static let tlsFailuresAreUnknown = false
+    #endif
+
+    /// curl's messages about the server's certificate (not trusted, expired, not for this host):
+    /// with OpenSSL (Debian, Ubuntu, Fedora), with GnuTLS, and curl's own for the error code.
+    static let curlCertificateFailures = [
+        "SSL certificate problem:", "SSL: no alternative certificate subject name",
+        "SSL: certificate subject name", "SSL certificate verify result:",
+        "server certificate verification failed", "server verification failed", "certificate verify failed",
+        "SSL peer certificate or SSH remote key was not OK",
+    ]
+
+    static func isCurlCertificateFailure(_ message: String?) -> Bool {
+        guard let message else { return false }
+        // Anywhere in the message: curl puts the TLS library's words after its own.
+        return curlCertificateFailures.contains { message.contains($0) }
+    }
 
     /// Checks a gateway: name lookup, connection to its HTTPS port and certificate trust. A gateway
     /// often does not answer ping, so this is what tells whether Distanto can reach it.
-    public static func probe(_ url: URL) async -> GatewayCheckResult {
-        var request = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 15)
+    ///
+    /// `timeout` between two answers; on Linux also in all, since there it does not limit making the
+    /// connection (a minute, while connecting waits).
+    public static func probe(_ url: URL, timeout: Duration = .seconds(15)) async -> GatewayCheckResult {
+        #if canImport(FoundationNetworking)
+            await withTimeout(timeout, fallback: .unknown, cancelling: { await request(url, timeout: timeout) })
+        #else
+            await request(url, timeout: timeout)
+        #endif
+    }
+
+    private static func request(_ url: URL, timeout: Duration) async -> GatewayCheckResult {
+        var request = URLRequest(
+            url: url, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: timeout.timeInterval)
         request.httpMethod = "HEAD"
         // A redirect (e.g. to a sign-in portal on another host) is the gateway's answer: following
         // it would blame the gateway for the other host's errors.
         let session = URLSession(configuration: .ephemeral, delegate: RedirectBlocker(), delegateQueue: nil)
-        defer { session.finishTasksAndInvalidate() }
-        do {
-            _ = try await session.data(for: request)
-            return GatewayCheckResult(error: nil)
-        } catch {
-            return GatewayCheckResult(error: error)
+        // The task exists before a cancellation can come (a task made in an invalidated session stops
+        // the process on Linux), and a cancellation stops it (Linux does not stop `data(for:)`).
+        let result = ResultLatch<GatewayCheckResult>()
+        let task = session.dataTask(with: request) { _, _, error in result.finish(GatewayCheckResult(error: error)) }
+        task.resume()
+        session.finishTasksAndInvalidate()
+        return await withTaskCancellationHandler {
+            await withCheckedContinuation { result.start($0) }
+        } onCancel: {
+            task.cancel()
         }
     }
 
@@ -100,10 +143,11 @@ public enum GatewayCheckResult: Equatable, Sendable {
 
 /// Keeps a request from following redirects: the redirect response itself is the result.
 final class RedirectBlocker: NSObject, URLSessionTaskDelegate, Sendable {
+    // With a completion handler: Foundation on Linux never calls the async variant (and follows).
     func urlSession(
         _: URLSession, task _: URLSessionTask, willPerformHTTPRedirection _: HTTPURLResponse,
-        newRequest _: URLRequest
-    ) async -> URLRequest? {
-        nil
+        newRequest _: URLRequest, completionHandler: @escaping @Sendable (URLRequest?) -> Void
+    ) {
+        completionHandler(nil)
     }
 }

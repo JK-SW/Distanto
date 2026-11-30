@@ -56,6 +56,44 @@ struct GatewayCheckTests {
         }
     #endif
 
+    /// curl (URLSession on Linux) says only in its message that the server's certificate was refused.
+    @Test func curlCertificateMessagesBlock() {
+        for message in [
+            "SSL certificate problem: self-signed certificate", "SSL certificate problem: certificate has expired",
+            "SSL: no alternative certificate subject name matches target host name 'rdg.example.com'",
+            "SSL certificate problem: self-signed certificate in certificate chain",
+            "server certificate verification failed. CAfile: /etc/ssl/certs/ca-certificates.crt CRLfile: none",
+            "SSL peer certificate or SSH remote key was not OK",
+            "server verification failed: certificate has expired. (CAfile: /etc/ssl/certs/ca-certificates.crt)",
+            "OpenSSL SSL_connect: error:0A000086:SSL routines::certificate verify failed",
+        ] {
+            #expect(GatewayCheckResult.isCurlCertificateFailure(message))
+        }
+        #expect(!GatewayCheckResult.isCurlCertificateFailure("OpenSSL SSL_connect: SSL_ERROR_SYSCALL"))
+        #expect(!GatewayCheckResult.isCurlCertificateFailure(nil))
+        #if canImport(Security)
+            // On macOS an unknown error is no TLS failure, whatever it carries.
+            let unknown = URLError(.unknown, userInfo: ["_kCFStreamErrorCodeKey": Int(errSSLBadCert)])
+            #expect(GatewayCheckResult(error: unknown) == .unknown)
+        #else
+            let refused = URLError(.unknown, userInfo: [NSLocalizedDescriptionKey: "SSL certificate problem: x"])
+            #expect(GatewayCheckResult(error: refused) == .untrusted)
+            #expect(GatewayCheckResult(error: URLError(.unknown)) == .unknown)
+        #endif
+    }
+
+    /// A gateway that accepts the connection and never answers: the check ends after its timeout
+    /// (the client then decides), not after the system's.
+    @Test func aSilentGatewayIsInconclusiveAfterTheTimeout() async throws {
+        try await withTCPListener { port in
+            let clock = ContinuousClock()
+            let started = clock.now
+            let url = try #require(URL(string: "https://127.0.0.1:\(port)/"))
+            #expect(await GatewayCheckResult.probe(url, timeout: .seconds(1)) == .unknown)
+            #expect(clock.now - started < .seconds(10))
+        }
+    }
+
     @Test func redirectsAreNotFollowed() async throws {
         let url = try #require(URL(string: "https://rdg.example.com/"))
         let target = try #require(URL(string: "https://portal.example.com/"))
@@ -64,9 +102,12 @@ struct GatewayCheckTests {
                 url: url, statusCode: 302, httpVersion: nil, headerFields: ["Location": target.absoluteString]))
         let session = URLSession(configuration: .ephemeral)
         defer { session.invalidateAndCancel() }
-        let next = await RedirectBlocker().urlSession(
-            session, task: session.dataTask(with: url), willPerformHTTPRedirection: response,
-            newRequest: URLRequest(url: target))
+        let next = await withCheckedContinuation { continuation in
+            RedirectBlocker().urlSession(
+                session, task: session.dataTask(with: url), willPerformHTTPRedirection: response,
+                newRequest: URLRequest(url: target)
+            ) { continuation.resume(returning: $0) }
+        }
         #expect(next == nil)
     }
 
