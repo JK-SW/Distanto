@@ -20,6 +20,10 @@ public struct PKCS11CardReading: Equatable, Sendable {
         }
     }
 
+    /// How long the app waits for a check that reads the certificates: a session on every token
+    /// (ProID+ about 10 s for one card), longer than the quick check (`PKCS11ProbeResult.checkTimeout`).
+    public static let readTimeout: Duration = .seconds(45)
+
     public var result: PKCS11ProbeResult
     public var certificates: [Certificate]
     /// A token held more certificates than are read (a safety limit no real card reaches).

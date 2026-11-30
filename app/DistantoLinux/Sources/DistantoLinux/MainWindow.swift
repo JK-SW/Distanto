@@ -25,11 +25,13 @@ final class MainWindow {
     /// What a running connection (or one being prepared) locks: the selected connection must not change.
     private var lockedWhileBusy: [Widget?] = []
     private var editButtons: [Widget?] = []
+    /// The buttons of the shown notice (`moduleNotice`), locked like the others.
+    var noticeButtons: [Widget?] = []
     private var editorDialog: ProfileEditorDialog?
 
     private enum Content: Equatable {
-        case welcome(Welcome.CardStep)
-        case detail(ConnectionProfile, ConnectionSummary, SessionButton, enabled: Bool)
+        case welcome(Welcome.CardStep, ModuleProblem?)
+        case detail(ConnectionProfile, ConnectionSummary, SessionButton, enabled: Bool, ModuleProblem?)
     }
 
     init(model: AppModel) {
@@ -92,9 +94,12 @@ final class MainWindow {
         let shown = content(readiness)
         if shown != drawnContent {
             drawnContent = shown
+            noticeButtons = []
             adw_toolbar_view_set_content(content, shown.flatMap { draw($0) })
         }
-        for button in lockedWhileBusy + editButtons { gtk_widget_set_sensitive(button, model.isBusy ? 0 : 1) }
+        for button in lockedWhileBusy + editButtons + noticeButtons {
+            gtk_widget_set_sensitive(button, model.isBusy ? 0 : 1)
+        }
         showAlert()
     }
 
@@ -124,20 +129,24 @@ final class MainWindow {
     }
 
     private func content(_ readiness: CardReadiness) -> Content? {
-        guard !model.profiles.isEmpty else { return .welcome(Welcome.CardStep(readiness, locale: Texts.locale)) }
+        var problem: ModuleProblem?
+        if case .moduleProblem(let found) = readiness { problem = found }
+        guard !model.profiles.isEmpty else {
+            return .welcome(Welcome.CardStep(readiness, locale: Texts.locale), problem)
+        }
         guard let profile = model.selectedProfile else { return nil }
         let summary = ConnectionSummary(profile: profile, readiness: readiness, gateway: model.shownGatewayStatus)
         let button = SessionButton(phase: model.session.phase, running: model.session.isRunning)
         // Like the macOS app: Connect when ready, Cancel and Disconnect until the client is stopping.
         let enabled = button == .connect ? model.isReadyToConnect : !model.session.isStopping
-        return .detail(profile, summary, button, enabled: enabled)
+        return .detail(profile, summary, button, enabled: enabled, problem)
     }
 
     private func draw(_ content: Content) -> Widget? {
         switch content {
-        case .welcome(let card): welcome(card)
-        case .detail(let profile, let summary, let button, let enabled):
-            detail(profile, summary: summary, button: button, enabled: enabled)
+        case .welcome(let card, let problem): welcome(card, problem: problem)
+        case .detail(let profile, let summary, let button, let enabled, let problem):
+            detail(profile, summary: summary, button: button, enabled: enabled, problem: problem)
         }
     }
 
@@ -230,7 +239,8 @@ final class MainWindow {
     // MARK: - The selected connection
 
     private func detail(
-        _ profile: ConnectionProfile, summary: ConnectionSummary, button: SessionButton, enabled: Bool
+        _ profile: ConnectionProfile, summary: ConnectionSummary, button: SessionButton, enabled: Bool,
+        problem: ModuleProblem?
     ) -> Widget? {
         let names = box(
             GTK_ORIENTATION_VERTICAL, spacing: 4,
@@ -244,7 +254,10 @@ final class MainWindow {
         gtk_list_box_set_selection_mode(cast(overview), GTK_SELECTION_NONE)
         for row in summary.rows { gtk_list_box_append(cast(overview), overviewRow(row)) }
 
-        return centered([header, overview, connectButton(button, enabled: enabled)])
+        return centered(
+            [header, overview] + [problem.map(moduleNotice)].compactMap(\.self) + [
+                connectButton(button, enabled: enabled)
+            ])
     }
 
     private func overviewRow(_ row: ConnectionSummary.Row) -> Widget? {

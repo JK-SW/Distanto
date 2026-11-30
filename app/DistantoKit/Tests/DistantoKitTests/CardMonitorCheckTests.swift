@@ -1,0 +1,138 @@
+import Foundation
+import Testing
+
+@testable import DistantoKit
+
+/// The cards where no system store lists their certificates (Linux): the check reads them.
+extension CardMonitorTests {
+    func reading(_ names: [String], state: PKCS11CardState = .ready) -> String {
+        PKCS11CardReading(
+            result: PKCS11ProbeResult(state: state, reader: "Reader 1"),
+            certificates: names.map { .init(der: Data($0.utf8), slot: 0, hasKey: true) }
+        ).encoded
+    }
+
+    @Test func theCheckReadsTheCertificates() async throws {
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let monitor = try monitor(fromCheck: true)
+        var changes = 0
+        monitor.onChange = { changes += 1 }
+        let report = try #require(fake.report)
+        #expect(!monitor.isChecking, "without a module nothing is read")
+
+        try checkPrints(reading(["Jan Novák"]))
+        monitor.module = "/usr/lib/pkcs11.so"
+        await waitForCheck(monitor)
+        #expect(monitor.certificates.map(\.holderName) == ["Jan Novák"] && changes == 1)
+        #expect(monitor.pkcs11State == .ready && monitor.tokenReader == "Reader 1")
+        // The check that found the certificates is the check of these cards: no second one.
+        #expect(checkCount() == 1 && fake.reads == 0)
+
+        // A card change: only the check tells what is on the cards now; the last check was of others.
+        try checkPrints(reading(["Jan Novák", "Eva Nová"]))
+        report(.tokensChanged)
+        #expect(monitor.isChecking && monitor.pkcs11State == nil && monitor.tokenReader == nil)
+        await waitForCheck(monitor)
+        #expect(monitor.certificates.count == 2 && changes == 2 && checkCount() == 2)
+
+        // A check that failed (the card busy, the driver stopped) says nothing about the cards.
+        try checkPrints(reading([], state: .failed(code: 5)))
+        report(.tokensChanged)
+        await waitForCheck(monitor)
+        #expect(monitor.certificates.count == 2 && changes == 2 && monitor.pkcs11State == .failed(code: 5))
+        try checkPrints(reading(["Jan Novák", "Eva Nová"]))
+
+        // The same cards again: nothing changes.
+        report(.tokensChanged)
+        await waitForCheck(monitor)
+        #expect(changes == 2 && monitor.pkcs11State == .ready)
+
+        // No card in any reader: the certificates go at once; one check (after the change of the
+        // cards is reported) confirms it.
+        try checkPrints(reading([], state: .noToken))
+        let checks = checkCount()
+        report(.cardInSomeReader(false))
+        #expect(monitor.certificates.isEmpty && changes == 3 && !monitor.isChecking && monitor.pkcs11State == nil)
+        report(.tokensChanged)
+        await waitForCheck(monitor)
+        #expect(monitor.pkcs11State == .noToken && changes == 3 && checkCount() == checks + 1)
+
+        // A card put in: "reading the card" until the check read it, also when it has none for us.
+        try checkPrints(reading([]))
+        report(.cardInSomeReader(true))
+        #expect(monitor.isReadingCard)
+        report(.tokensChanged)
+        await waitForCheck(monitor)
+        #expect(!monitor.isReadingCard && monitor.certificates.isEmpty && monitor.pkcs11State == .ready)
+
+        // A module that cannot be loaded reaches no card: the certificates read through another go.
+        try checkPrints(reading(["Jan Novák"]))
+        report(.tokensChanged)
+        await waitForCheck(monitor)
+        try checkPrints(PKCS11ProbeResult(state: .moduleNotLoadable))
+        report(.tokensChanged)
+        await waitForCheck(monitor)
+        #expect(monitor.certificates.isEmpty && monitor.pkcs11State == .moduleNotLoadable)
+
+        // Without a module no card can be read.
+        try checkPrints(reading(["Jan Novák"]))
+        report(.tokensChanged)
+        await waitForCheck(monitor)
+        monitor.module = nil
+        #expect(monitor.certificates.isEmpty && monitor.pkcs11State == nil)
+    }
+
+    /// A card in one reader taken out or replaced: its certificates go at once, also when another
+    /// card stays in a reader (the next check reads that one again).
+    @Test func aCardTakenOutTakesItsCertificates() async throws {
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let monitor = try monitor(fromCheck: true)
+        let report = try #require(fake.report)
+        try checkPrints(reading(["Jan Novák", "Eva Nová"]))
+        monitor.module = "/usr/lib/pkcs11.so"
+        await waitForCheck(monitor)
+        #expect(monitor.certificates.count == 2)
+        report(.reader("Reader 2", cardIn: false))
+        #expect(monitor.certificates.isEmpty && monitor.pkcs11State == nil)
+        report(.cardInSomeReader(true))
+        #expect(monitor.isReadingCard)
+        try checkPrints(reading(["Jan Novák"]))
+        report(.tokensChanged)
+        await waitForCheck(monitor)
+        #expect(monitor.certificates.map(\.holderName) == ["Jan Novák"] && !monitor.isReadingCard)
+    }
+
+    /// A card taken out while its first check runs (nothing known yet): that check is of a card no
+    /// longer there and is not used; the change of the cards reported next reads them again.
+    @Test func aCheckOfACardTakenOutMeanwhileIsNotUsed() async throws {
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let monitor = try monitor(checkTakes: "0.5", fromCheck: true)
+        let report = try #require(fake.report)
+        try checkPrints(reading(["Jan Novák"]))
+        monitor.module = "/usr/lib/pkcs11.so"
+        try await Task.sleep(for: .milliseconds(200))
+        report(.reader("Reader 1", cardIn: false))
+        await waitForCheck(monitor)
+        #expect(monitor.certificates.isEmpty && monitor.pkcs11State == nil)
+    }
+
+    /// More output than a pipe holds: the app reads it while the check runs (else the check waits).
+    @Test func aLongReadingArrivesWhole() async throws {
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let monitor = try monitor(fromCheck: true)
+        let names = (0..<40).map { "\($0) " + String(repeating: "x", count: 4096) }
+        try checkPrints(reading(names))
+        monitor.module = "/usr/lib/pkcs11.so"
+        await waitForCheck(monitor)
+        #expect(monitor.certificates.count == 40 && monitor.pkcs11State == .ready)
+    }
+
+    @Test func aCheckThatTakesTooLongIsStopped() async throws {
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let monitor = try monitor(checkTakes: "10", fromCheck: true, checkTimeout: .milliseconds(500))
+        try checkPrints(reading(["Jan Novák"]))
+        monitor.module = "/usr/lib/pkcs11.so"
+        await waitForCheck(monitor)
+        #expect(monitor.pkcs11State == .failed(code: PKCS11ProbeResult.timedOutCode) && monitor.certificates.isEmpty)
+    }
+}

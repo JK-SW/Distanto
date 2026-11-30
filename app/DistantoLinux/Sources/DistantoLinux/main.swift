@@ -7,7 +7,8 @@ import Foundation
 let arguments = Array(CommandLine.arguments.dropFirst())
 if arguments.first == CardMonitor.checkArgument, let module = arguments.dropFirst().first {
     setpgid(0, 0)
-    print(PKCS11Probe.probe(module: module).encoded)
+    // No system store lists the card's certificates (as on macOS): the check reads them too.
+    print(PKCS11CardReading.read(module: module).encoded)
     exit(0)
 }
 if arguments.first == LinuxPaths.askPassArgument {
@@ -31,8 +32,26 @@ let activate: @convention(c) (UnsafeMutablePointer<AdwApplication>?, gpointer?) 
 }
 
 MainLoop.attachMainQueue()
+// Foundation on Linux does not save preferences by itself (`LinuxPaths.savePreferences`).
+g_timeout_add_seconds(
+    1,
+    { _ in
+        LinuxPaths.savePreferences()
+        return 1  // G_SOURCE_CONTINUE
+    }, nil)
 // One instance: starting the app again brings its window forward.
 let application = adw_application_new(LinuxPaths.applicationID, G_APPLICATION_DEFAULT_FLAGS)
 g_signal_connect_data(
     application, "activate", unsafeBitCast(activate, to: GCallback.self), nil, nil, GConnectFlags(rawValue: 0))
-exit(g_application_run(cast(application), CommandLine.argc, CommandLine.unsafeArgv))
+// Ended by the session (logging out), `kill` or Ctrl+C: as when quit, so the preferences are saved.
+for signal in [SIGTERM, SIGINT, SIGHUP] {
+    g_unix_signal_add(
+        signal,
+        { _ in
+            g_application_quit(g_application_get_default())
+            return 0  // G_SOURCE_REMOVE
+        }, nil)
+}
+let status = g_application_run(cast(application), CommandLine.argc, CommandLine.unsafeArgv)
+LinuxPaths.savePreferences()
+exit(status)

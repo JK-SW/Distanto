@@ -2,9 +2,9 @@ internal import CAdw
 import DistantoKit
 import Foundation
 
-// What the shared app state needs on Linux. This first version shows the connections and the
-// state; what connecting needs (the card through PC/SC, the PIN dialog, the gateway check, keeping
-// the computer awake, network changes) comes with the next steps, each where noted.
+// What the shared app state needs on Linux. What connecting still needs (the PIN dialog, the
+// gateway check, keeping the computer awake, network changes) comes with the next steps, each
+// where noted.
 
 extension AppPlatform {
     @MainActor static var linux: AppPlatform {
@@ -12,7 +12,8 @@ extension AppPlatform {
         let helper = LinuxPaths.helper(executable: executable)
         return AppPlatform(
             session: .linux, cards: .linux(executable: executable), profiles: try? .standard(),
-            securityMemory: .standard(), clientConfig: try? .standard(), defaults: .standard,
+            securityMemory: .standard(user: LinuxPaths.preferences), clientConfig: try? .standard(),
+            defaults: LinuxPaths.preferences,
             preferencesDomain: LinuxPaths.applicationID,
             client: FreeRDPCommand.LinuxHelper.client(in: helper),
             kerberosPlugins: FreeRDPCommand.LinuxHelper.kerberosPlugins(in: helper),
@@ -38,16 +39,20 @@ extension SessionPlatform {
 }
 
 extension CardPlatform {
-    /// Next step: the cards through PC/SC and the PKCS#11 module (no CryptoTokenKit on Linux).
+    /// The readers through pcsc-lite (`LinuxCardWatch`); the certificates are read by the card check
+    /// through the PKCS#11 module (no system store lists them, as CryptoTokenKit does on macOS).
+    /// Next step: checking again after waking up (logind's PrepareForSleep).
     @MainActor static func linux(executable: URL) -> CardPlatform {
         #if DEBUG
             let demoCardHolder = ProcessInfo.processInfo.environment["DISTANTO_DEMO_CARD"]
         #else
             let demoCardHolder: String? = nil
         #endif
+        let logger = AppLogger.standardError(category: "card")
         return CardPlatform(
-            readCertificates: { [] }, watch: { _ in nil }, checkExecutable: executable,
-            logger: .standardError(category: "card"), demoCardHolder: demoCardHolder)
+            readCertificates: { [] }, watch: { report in LinuxCardWatch(logger: logger, report: report) },
+            checkExecutable: executable, logger: logger, demoCardHolder: demoCardHolder,
+            certificatesFromCheck: { $0.cardCertificates(logger: logger) }, checkTimeout: PKCS11CardReading.readTimeout)
     }
 }
 
@@ -84,6 +89,20 @@ enum LinuxPaths {
     /// The desktop's ID of the app (reverse DNS without the hyphen, which app IDs do not allow).
     static let applicationID = "io.github.jk_sw.Distanto"
     static let askPassArgument = "--askpass"
+
+    /// The app's preferences (`~/.config/io.github.jk_sw.Distanto.plist`). Not `UserDefaults.standard`:
+    /// on Linux its domain is the program's name, while the app reads some values from the domain
+    /// of its ID only (`ModuleApprovals`). Saved by `savePreferences`: Foundation here does not.
+    /// (Thread safe: Foundation only does not mark it Sendable here.)
+    nonisolated(unsafe) static let preferences = UserDefaults(suiteName: applicationID) ?? .standard
+
+    /// Writes changed preferences (CoreFoundation writes only when something changed): every second
+    /// (an approval or a remembered setting is not lost when the app crashes) and when it ends
+    /// (`main.swift`).
+    @discardableResult
+    static func savePreferences() -> Bool {
+        preferences.synchronize()
+    }
 
     /// The bundled RDP client (`scripts/assemble-helper.sh`): next to the app when installed
     /// (`lib/distanto`), or (debug builds) the directory in `DISTANTO_HELPER`, e.g. `build/helper`.
