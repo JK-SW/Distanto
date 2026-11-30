@@ -4,6 +4,7 @@
 # a debug build (`swift build --package-path app/DistantoLinux`) and gnome-shell.
 #   scripts/linux-screenshot.sh <file.png> [data directory] [language, e.g. cs]
 # The data directory holds the connections (`profiles.json`); empty or missing = the welcome.
+# DISTANTO_SCREENSHOT_EDITOR=1 in the environment: with the connection editor open.
 set -euo pipefail
 
 [[ $# -ge 1 ]] || { echo "usage: $0 <file.png> [data directory] [language]" >&2; exit 2; }

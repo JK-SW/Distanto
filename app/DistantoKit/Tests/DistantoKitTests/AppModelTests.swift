@@ -77,6 +77,27 @@ struct AppModelTests {
         #expect(self.model().profiles.isEmpty)
     }
 
+    @Test(.usesPreferences) func aFileThatIsNotLocalIsNotImported() {
+        defer { cleanUp() }
+        let model = model()
+        model.cannotImportRDP(named: "office.rdp")
+        #expect(model.alert == .rdpUnreadable && model.editing == nil)
+    }
+
+    @Test(.usesPreferences) func noFileIsImportedWhileConnecting() throws {
+        defer { cleanUp() }
+        let model = model()
+        let file = directory.appending(path: "office.rdp")
+        try "full address:s:pc01.example.com\r\n".write(to: file, atomically: true, encoding: .utf8)
+        model.isPreparingConnection = true  // the file was chosen while a connection started
+        model.importRDP(from: file)
+        model.cannotImportRDP(named: "other.rdp")
+        #expect(model.editing == nil && model.alert == nil)
+        model.isPreparingConnection = false
+        model.importRDP(from: file)
+        #expect(model.editing?.computer == "pc01.example.com")
+    }
+
     @Test(.usesPreferences) func doesNotConnectWithoutAGateway() throws {
         defer { cleanUp() }
         let model = model()

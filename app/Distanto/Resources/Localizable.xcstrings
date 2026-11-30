@@ -3245,6 +3245,23 @@
         }
       }
     },
+    "Remote Desktop Files (.rdp)": {
+      "extractionState": "manual",
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Soubory vzdálené plochy (.rdp)"
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Súbory vzdialenej plochy (.rdp)"
+          }
+        }
+      }
+    },
     "Remote desktop connection (Distanto)": {
       "extractionState": "manual",
       "localizations": {
