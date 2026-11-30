@@ -36,12 +36,19 @@ struct CardMonitorTests {
 
     /// What the card check prints from now on (`PKCS11ProbeResult.encoded`).
     func checkPrints(_ result: PKCS11ProbeResult) throws {
-        try result.encoded.write(to: checkResult, atomically: true, encoding: .utf8)
+        try checkPrints(result.encoded)
     }
 
-    /// - Parameter checkTakes: how long the card check runs, in seconds.
+    func checkPrints(_ output: String) throws {
+        try output.write(to: checkResult, atomically: true, encoding: .utf8)
+    }
+
+    /// - Parameters:
+    ///   - checkTakes: how long the card check runs, in seconds.
+    ///   - fromCheck: the certificates come from the check (Linux): each one's DER is its holder's name.
     func monitor(
-        checkOutput: PKCS11ProbeResult? = nil, checkTakes: String = "0", demoCardHolder: String? = nil
+        checkOutput: PKCS11ProbeResult? = nil, checkTakes: String = "0", demoCardHolder: String? = nil,
+        fromCheck: Bool = false, checkTimeout: Duration = PKCS11ProbeResult.checkTimeout
     ) throws -> CardMonitor {
         let script = directory.appending(path: "check.sh")
         try checkPrints(checkOutput ?? PKCS11ProbeResult(state: .noToken))
@@ -68,8 +75,18 @@ struct CardMonitorTests {
                 fake.report = report
                 return nil
             },
-            checkExecutable: script, logger: .none, demoCardHolder: demoCardHolder)
+            checkExecutable: script, logger: .none, demoCardHolder: demoCardHolder,
+            certificatesFromCheck: fromCheck ? Self.describe : nil, checkTimeout: checkTimeout)
         return CardMonitor(platform: platform)
+    }
+
+    @Sendable nonisolated static func describe(_ reading: PKCS11CardReading) -> [CardCertificate] {
+        reading.certificates.map {
+            CardCertificate(
+                tokenID: "slot", holderName: String(bytes: $0.der, encoding: .utf8) ?? "?",
+                sha1: String(repeating: "\($0.der.count % 10)", count: 40),
+                extendedKeyUsages: [CardCertificate.smartCardLogonOID])
+        }
     }
 
     func waitForCheck(_ monitor: CardMonitor) async {

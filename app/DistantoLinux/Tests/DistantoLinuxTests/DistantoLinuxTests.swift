@@ -35,3 +35,35 @@ struct LinuxLookTests {
         #expect(LinuxLog.writesInfo(environment: [:]))  // debug build: always
     }
 }
+
+struct LinuxCardWatchTests {
+    typealias Changes = LinuxCardWatch.Changes
+
+    static let empty: UInt = 0x10
+    /// A card in the reader after `events` card events.
+    static func card(_ events: UInt) -> UInt { 0x20 | events << 16 }
+
+    /// What the card monitor hears from the readers: each card put in or taken out, a reader
+    /// unplugged with its card as the card taken out, a card replaced between two waits as taken out
+    /// and put in, and whether any reader still holds one.
+    @Test func reportsTheCardsThatCameOrWent() {
+        #expect(LinuxCardWatch.changes(from: [:], to: ["A": Self.empty]) == nil)
+        #expect(
+            LinuxCardWatch.changes(from: [:], to: ["A": Self.card(1), "B": Self.empty])
+                == Changes(readers: [("A", true)], cardInSomeReader: true))
+        #expect(LinuxCardWatch.changes(from: ["A": Self.card(1)], to: ["A": Self.card(1), "B": Self.empty]) == nil)
+        #expect(
+            LinuxCardWatch.changes(from: ["A": Self.card(1), "B": Self.card(1)], to: ["B": Self.empty])
+                == Changes(readers: [("A", false), ("B", false)], cardInSomeReader: false))
+        #expect(
+            LinuxCardWatch.changes(
+                from: ["A": Self.card(1), "B": Self.empty], to: ["A": Self.card(1), "B": Self.card(2)])
+                == Changes(readers: [("B", true)], cardInSomeReader: true))
+        // Taken out and put back (or another card) while the app was not waiting.
+        #expect(
+            LinuxCardWatch.changes(from: ["A": Self.card(1)], to: ["A": Self.card(3)])
+                == Changes(readers: [("A", false), ("A", true)], cardInSomeReader: true))
+        // Other flags (in use by the session, unresponsive) are no card change.
+        #expect(LinuxCardWatch.changes(from: ["A": Self.card(1)], to: ["A": Self.card(1) | 0x100]) == nil)
+    }
+}

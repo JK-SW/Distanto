@@ -15,12 +15,13 @@ public struct SecurityMemory {
 
     /// The user's memory, or with test data (`AppDirectories.dataDirectoryVariable`, Debug builds)
     /// a separate one, empty at each launch: test connections never change the user's.
-    public static func standard(environment: [String: String] = ProcessInfo.processInfo.environment)
-        -> SecurityMemory
-    {
+    /// - Parameter user: the app's preferences (on Linux not `UserDefaults.standard`).
+    public static func standard(
+        environment: [String: String] = ProcessInfo.processInfo.environment, user: UserDefaults = .standard
+    ) -> SecurityMemory {
         guard AppDirectories.usesTestData(environment: environment),
             let defaults = UserDefaults(suiteName: testSuite)
-        else { return SecurityMemory() }
+        else { return SecurityMemory(defaults: user) }
         defaults.removePersistentDomain(forName: testSuite)
         return SecurityMemory(defaults: defaults)
     }

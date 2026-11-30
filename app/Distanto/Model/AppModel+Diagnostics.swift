@@ -218,6 +218,7 @@ extension AppModel {
         let kind: String =
             switch checked {
             case .developerID: "Developer ID"
+            case .installedBySystem: "installed by the system"
             case .unverified: "signed, not by a verified developer"
             case .unsigned: "unsigned"
             case .invalid: "invalid signature"

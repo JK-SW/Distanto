@@ -6,7 +6,8 @@
     /// Debug builds only, for screenshots without a visible desktop (a headless session; see
     /// `scripts/linux-screenshot.sh`): `DISTANTO_SCREENSHOT=<file.png>` saves the window once it
     /// is drawn and quits; with `DISTANTO_SCREENSHOT_EDITOR=1` the selected connection's editor
-    /// (or a new one) is open.
+    /// (or a new one) is open; `DISTANTO_SCREENSHOT_DELAY=<seconds>` waits longer (e.g. until the
+    /// card is read).
     @MainActor
     enum Screenshot {
         static func scheduleIfAsked(of window: Widget?, model: AppModel) {
@@ -15,8 +16,12 @@
             if environment["DISTANTO_SCREENSHOT_EDITOR"] != nil {
                 if let profile = model.selectedProfile { model.beginEditing(profile) } else { model.beginNewProfile() }
             }
+            // At most 25 s: the script stops the app after 30.
+            let asked =
+                environment["DISTANTO_SCREENSHOT_DELAY"].flatMap(Double.init).flatMap { $0.isFinite ? $0 : nil } ?? 2
+            let delay = min(max(asked, 0), 25)
             Task { @MainActor in
-                try? await Task.sleep(for: .seconds(2))  // drawn and laid out
+                try? await Task.sleep(for: .seconds(delay))  // drawn and laid out
                 let width = gtk_widget_get_width(window)
                 let height = gtk_widget_get_height(window)
                 let snapshot = gtk_snapshot_new()

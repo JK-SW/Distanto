@@ -8,10 +8,14 @@ public import Foundation
 #if canImport(Security)
     import Security
 #endif
+#if os(Linux)
+    import CSystem
+#endif
 
 /// Whether a PKCS#11 module may be loaded. The module runs inside the RDP client, the PIN dialog and
-/// the card check, so it sees the PIN: only a module from a verified publisher (Developer ID) is
-/// loaded without asking. Any other (ad-hoc signed, unsigned, another certificate chain) needs the
+/// the card check, so it sees the PIN: only a module from a verified publisher (Developer ID; on Linux,
+/// where libraries carry no signature, one the system's package manager installed) is loaded without
+/// asking. Any other (ad-hoc signed, unsigned, another certificate chain) needs the
 /// user's explicit approval, which holds for exactly that file (path and SHA-256). A module whose
 /// signature is broken (changed after signing) is never loaded.
 public enum ModuleTrust: Equatable, Sendable {
@@ -28,6 +32,9 @@ public enum ModuleTrust: Equatable, Sendable {
 public enum ModuleSignature: Equatable, Sendable {
     /// Intact and signed with a Developer ID certificate.
     case developerID
+    /// Linux: a known card module (`PKCS11ModuleLocator.knownMiddleware`) owned by root in folders only
+    /// root can change, as the system's package manager installs it (`CodeSignature.check`).
+    case installedBySystem
     /// Intact, but ad-hoc or another certificate: says nothing about who made it.
     case unverified
     case unsigned
@@ -108,13 +115,21 @@ public struct ModuleTrustChecker: Sendable {
     public mutating func trust(ofModuleAt path: String, approvals: ModuleApprovals) -> ModuleTrust {
         let file = Self.resolved(path)
         guard let current = identity(file) else { return .unreadable }
-        var entry = checked[path] ?? Checked(identity: current, signature: signature(file))
-        if entry.identity != current {
-            entry = Checked(identity: current, signature: signature(file))
+        var entry: Checked
+        if var known = checked[path], known.identity == current {
+            // Installed by the system depends on the folders above the file too, which may have
+            // changed: asked again where that is cheap (Linux: no reading of the file).
+            if known.signature == .installedBySystem || CodeSignature.checkIsCheap {
+                known.signature = signature(path)
+            }
+            entry = known
+        } else {
+            // The path as it is loaded: the check follows its links itself (on Linux the links matter).
+            entry = Checked(identity: current, signature: signature(path))
         }
         defer { checked[path] = entry }
         switch entry.signature {
-        case .developerID: return .trusted
+        case .developerID, .installedBySystem: return .trusted
         case .invalid: return .invalidSignature
         case .unverified, .unsigned: break
         }
@@ -155,11 +170,15 @@ public struct ModuleTrustChecker: Sendable {
 #if canImport(Security)
     /// Code signature checks of libraries loaded into the RDP client (PKCS#11 modules).
     public enum CodeSignature {
+        /// It reads and hashes the code: done again only when the file changed.
+        static let checkIsCheap = false
+
         /// Checks the signature for all architectures. An intact signature alone proves nothing (on
         /// Apple silicon all code is signed, at least ad-hoc); only a Developer ID names the publisher.
         /// Only a signature that no longer matches the code or is damaged counts as broken; any other
         /// problem (e.g. an unusual layout the strict check refuses) is treated like an unverified module.
         public static func check(atPath path: String) -> ModuleSignature {
+            let path = ModuleTrustChecker.resolved(path)
             var code: SecStaticCode?
             var requirement: SecRequirement?
             guard SecStaticCodeCreateWithPath(URL(filePath: path) as CFURL, [], &code) == errSecSuccess, let code,
@@ -182,10 +201,45 @@ public struct ModuleTrustChecker: Sendable {
             + "and certificate leaf[field.1.2.840.113635.100.6.1.13] exists"
     }
 #else
-    /// Code signature checks of libraries loaded into the RDP client (PKCS#11 modules).
+    /// Checks of libraries loaded into the RDP client (PKCS#11 modules) where they carry no signature.
     public enum CodeSignature {
-        /// Shared libraries carry no signature here: every module needs the user's approval.
-        public static func check(atPath _: String) -> ModuleSignature { .unsigned }
+        /// Only the owners and permissions of a few folders: done each time the module is used.
+        static let checkIsCheap = true
+
+        /// A known card module (ProID+, OpenSC where their packages put them), at exactly that path,
+        /// that only an administrator could have put there and only one can change: the folders on
+        /// the path (where a link could be pointed elsewhere), the file it leads to and every folder
+        /// above that are owned by root and writable by no one else. Any other module needs the
+        /// user's approval, like an unsigned one on macOS – also a root-owned loader such as the
+        /// p11-kit proxy, which loads further modules the user's files name.
+        public static func check(atPath path: String) -> ModuleSignature {
+            check(atPath: path, knownModules: PKCS11ModuleLocator.knownMiddleware.map(\.modulePath))
+        }
+
+        static func check(atPath path: String, knownModules: [String]) -> ModuleSignature {
+            guard path.hasPrefix("/"), knownModules.contains(path),
+                onlyRootCanChange((path as NSString).deletingLastPathComponent),
+                onlyRootCanChange(ModuleTrustChecker.resolved(path))
+            else { return .unsigned }
+            return .installedBySystem
+        }
+
+        /// The file or folder and every folder above it are root's and writable by no one else, also
+        /// through an access control list (an extended one is stored as an attribute; the basic
+        /// permissions alone are not).
+        private static func onlyRootCanChange(_ path: String) -> Bool {
+            var current = path
+            while true {
+                var info = stat()
+                guard stat(current, &info) == 0, info.st_uid == 0, info.st_mode & (S_IWGRP | S_IWOTH) == 0,
+                    getxattr(current, "system.posix_acl_access", nil, 0) < 0
+                else {
+                    return false
+                }
+                if current == "/" || current.isEmpty { return true }
+                current = (current as NSString).deletingLastPathComponent
+            }
+        }
     }
 #endif
 

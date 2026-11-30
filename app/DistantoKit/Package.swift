@@ -19,7 +19,7 @@ let strict: [SwiftSetting] = [
         .package(url: "https://github.com/apple/swift-certificates.git", exact: "1.21.1"),
     ]
     let kitDependencies: [Target.Dependency] = [
-        "CPKCS11", .product(name: "Crypto", package: "swift-crypto"),
+        "CPKCS11", "CSystem", .product(name: "Crypto", package: "swift-crypto"),
         .product(name: "SwiftASN1", package: "swift-asn1"), .product(name: "X509", package: "swift-certificates"),
     ]
     let testDependencies: [Target.Dependency] = [
@@ -43,6 +43,8 @@ let package = Package(
     targets: [
         // Minimal PKCS#11 access (public domain pkcs11.h) to check a card without a PIN.
         .target(name: "CPKCS11"),
+        // System calls the platform module does not offer (the access control lists on Linux).
+        .target(name: "CSystem"),
         .target(name: "DistantoKit", dependencies: kitDependencies, swiftSettings: strict),
         .testTarget(
             name: "DistantoKitTests", dependencies: testDependencies, exclude: ["Fixtures"], swiftSettings: strict),

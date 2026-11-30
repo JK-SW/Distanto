@@ -7,7 +7,7 @@ import Foundation
 extension MainWindow {
     // MARK: - Welcome (no connection yet)
 
-    func welcome(_ card: Welcome.CardStep) -> Widget? {
+    func welcome(_ card: Welcome.CardStep, problem: ModuleProblem?) -> Widget? {
         let title = label(Welcome.title.translated(), "title-1", xalign: 0.5)
         let subtitle = label(Welcome.subtitle.translated(), "title-3", "dim-label", xalign: 0.5, wraps: true)
         var cardLines = [label(card.title.translated(), "heading", wraps: true)]
@@ -34,11 +34,13 @@ extension MainWindow {
         let importFile = styled(gtk_button_new_with_label(ConnectionCommand.importRDPFile.title.translated()), "flat")
         gtk_widget_set_halign(importFile, GTK_ALIGN_CENTER)
         on(importFile, "clicked") { [weak self] in self?.chooseRDPFile() }
-        return centered([
-            icon("computer-symbolic", size: 96, "accent"),
-            box(GTK_ORIENTATION_VERTICAL, spacing: 8, [title, subtitle]), steps,
-            box(GTK_ORIENTATION_VERTICAL, spacing: 6, [setUp, importFile]),
-        ])
+        return centered(
+            [
+                icon("computer-symbolic", size: 96, "accent"),
+                box(GTK_ORIENTATION_VERTICAL, spacing: 8, [title, subtitle]), steps,
+            ]
+                + [problem.map(moduleNotice)].compactMap(\.self)
+                + [box(GTK_ORIENTATION_VERTICAL, spacing: 6, [setUp, importFile])])
     }
 
     private func step(_ number: Int, _ lines: [Widget?]) -> Widget? {

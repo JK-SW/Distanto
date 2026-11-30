@@ -49,6 +49,25 @@ struct ModuleTrustTests {
         #expect(calls.digest.load(ordering: .relaxed) == 0)
     }
 
+    /// Installed by the system depends on the folders above the file too: asked each time, and a
+    /// folder others may write to now means approval, although the file itself is the same.
+    @Test func whatTheSystemInstalledIsCheckedEachTime() {
+        let answers = Answers([.installedBySystem, .installedBySystem, .unsigned])
+        var checker = ModuleTrustChecker(
+            identity: { _ in Self.version1 }, signature: { _ in answers.next() }, digest: { _ in "aa" })
+        #expect(checker.trust(ofModuleAt: Self.path, approvals: .init()) == .trusted)
+        #expect(checker.trust(ofModuleAt: Self.path, approvals: .init()) == .trusted)
+        #expect(checker.trust(ofModuleAt: Self.path, approvals: .init()) == .needsApproval(sha256: "aa"))
+        #expect(checker.checkedSignature(ofModuleAt: Self.path) == .unsigned)
+    }
+
+    final class Answers: @unchecked Sendable {
+        private let lock = NSLock()
+        private var left: [ModuleSignature]
+        init(_ answers: [ModuleSignature]) { left = answers }
+        func next() -> ModuleSignature { lock.withLock { left.isEmpty ? .unsigned : left.removeFirst() } }
+    }
+
     @Test(arguments: [ModuleSignature.unverified, .unsigned])
     func otherModulesNeedApprovalOfThatFile(_ signature: ModuleSignature) {
         var checker = Self.checker(signature: signature, sha256: "aa")
@@ -92,14 +111,16 @@ struct ModuleTrustTests {
                 calls.digest.add(1, ordering: .relaxed)
                 return "aa"
             })
+        // Where the check is cheap (Linux) it runs each time; the hash only when the file changed.
+        let signatureChecks = CodeSignature.checkIsCheap ? 3 : 1
         for _ in 0..<3 { _ = checker.trust(ofModuleAt: Self.path, approvals: .init()) }
-        #expect(calls.signature.load(ordering: .relaxed) == 1)
+        #expect(calls.signature.load(ordering: .relaxed) == signatureChecks)
         #expect(calls.digest.load(ordering: .relaxed) == 1)
 
         // Rewritten in place with the same size and modification time: the status change time differs.
         identity.withLock { $0.changed.tv_nsec = 5 }
         _ = checker.trust(ofModuleAt: Self.path, approvals: .init())
-        #expect(calls.signature.load(ordering: .relaxed) == 2)
+        #expect(calls.signature.load(ordering: .relaxed) == signatureChecks + 1)
         #expect(calls.digest.load(ordering: .relaxed) == 2)
     }
 
@@ -184,11 +205,46 @@ struct ModuleTrustTests {
         return (String(bytes: data, encoding: .utf8) ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
-    /// On a Mac with ProID+ installed: its module is signed with a Developer ID (no approval needed).
-    @Test(.enabled(if: FileManager.default.fileExists(atPath: PKCS11ModuleLocator.knownMiddleware[0].modulePath)))
-    func installedProIDModuleHasADeveloperID() {
-        #expect(CodeSignature.check(atPath: PKCS11ModuleLocator.knownMiddleware[0].modulePath) == .developerID)
-    }
+    #if !os(Linux)
+        /// On a Mac with ProID+ installed: its module is signed with a Developer ID (no approval needed).
+        /// (Its Linux package installs the module owned by the first user, so there it needs approval.)
+        @Test(.enabled(if: FileManager.default.fileExists(atPath: PKCS11ModuleLocator.knownMiddleware[0].modulePath)))
+        func installedProIDModuleHasADeveloperID() {
+            #expect(CodeSignature.check(atPath: PKCS11ModuleLocator.knownMiddleware[0].modulePath) == .developerID)
+        }
+    #endif
+
+    #if os(Linux)
+        /// A known card module root owns and only root can change; not a file the user could have
+        /// put or changed, and no other library of the system (e.g. the p11-kit proxy).
+        @Test func trustsTheKnownModulesTheSystemInstalled() throws {
+            #expect(CodeSignature.check(atPath: "/bin/sh", knownModules: ["/bin/sh"]) == .installedBySystem)
+            // Exactly the known path: another path to the same file is not.
+            #expect(CodeSignature.check(atPath: "/bin/sh", knownModules: ["/usr/bin/sh"]) == .unsigned)
+            #expect(CodeSignature.check(atPath: "/bin/sh", knownModules: []) == .unsigned)
+            #expect(CodeSignature.check(atPath: "/bin/sh") == .unsigned)  // root's, but no card module
+            let directory = FileManager.default.temporaryDirectory.appending(path: "cg-module-\(UUID().uuidString)")
+            try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+            defer { try? FileManager.default.removeItem(at: directory) }
+            let link = directory.appending(path: "libc.so")
+            try FileManager.default.createSymbolicLink(
+                atPath: link.path(percentEncoded: false), withDestinationPath: "/bin/sh")
+            // A link in the user's folder to a module of the system: the user could point it elsewhere.
+            let path = link.path(percentEncoded: false)
+            #expect(CodeSignature.check(atPath: path, knownModules: [path]) == .unsigned)
+            #expect(
+                CodeSignature.check(atPath: "relative/module.so", knownModules: ["relative/module.so"]) == .unsigned)
+            #expect(
+                CodeSignature.check(atPath: "/nonexistent/module.so", knownModules: ["/nonexistent/module.so"])
+                    == .unsigned)
+            // A copy the user owns (in a folder others may write to) is no system's module.
+            try FileManager.default.setAttributes(
+                [.posixPermissions: 0o777], ofItemAtPath: directory.path(percentEncoded: false))
+            let copy = directory.appending(path: "copy.so").path(percentEncoded: false)
+            try FileManager.default.copyItem(atPath: "/bin/sh", toPath: copy)
+            #expect(CodeSignature.check(atPath: copy, knownModules: [copy]) == .unsigned)
+        }
+    #endif
 }
 
 struct ModuleProblemTests {

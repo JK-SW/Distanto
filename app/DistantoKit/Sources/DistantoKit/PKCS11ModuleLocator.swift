@@ -16,16 +16,39 @@ public struct PKCS11ModuleLocator: Sendable {
     }
 
     /// Middleware probed in this order.
-    public static let knownMiddleware: [Middleware] = [
-        .init(
-            name: "ProID+",
-            modulePath: "/usr/local/lib/ProIDPlus/libproidqcm11.dylib",
-            downloadURL: URL(string: "https://proid.cz")),
-        .init(
-            name: "OpenSC",
-            modulePath: "/Library/OpenSC/lib/opensc-pkcs11.so",
-            downloadURL: URL(string: "https://github.com/OpenSC/OpenSC/releases")),
-    ]
+    #if os(Linux)
+        /// The distributions' packages (Debian and Ubuntu, then Fedora and RHEL), x86_64 only (the
+        /// Linux version is amd64 only: ProID+ has no other); the card's module directly, never the
+        /// p11-kit proxy (the client loads it in a way only the module itself works).
+        public static let knownMiddleware: [Middleware] = [
+            .init(
+                name: "ProID+", modulePath: "/usr/lib/x86_64-linux-gnu/libproidqcm11.so",
+                downloadURL: URL(string: "https://proid.cz")),
+            .init(
+                name: "ProID+", modulePath: "/usr/lib64/libproidqcm11.so",
+                downloadURL: URL(string: "https://proid.cz")),
+            .init(
+                name: "OpenSC", modulePath: "/usr/lib/x86_64-linux-gnu/opensc-pkcs11.so",
+                downloadURL: URL(string: "https://github.com/OpenSC/OpenSC/wiki")),
+            .init(
+                name: "OpenSC", modulePath: "/usr/lib64/opensc-pkcs11.so",
+                downloadURL: URL(string: "https://github.com/OpenSC/OpenSC/wiki")),
+            .init(
+                name: "OpenSC", modulePath: "/usr/lib64/pkcs11/opensc-pkcs11.so",
+                downloadURL: URL(string: "https://github.com/OpenSC/OpenSC/wiki")),
+        ]
+    #else
+        public static let knownMiddleware: [Middleware] = [
+            .init(
+                name: "ProID+",
+                modulePath: "/usr/local/lib/ProIDPlus/libproidqcm11.dylib",
+                downloadURL: URL(string: "https://proid.cz")),
+            .init(
+                name: "OpenSC",
+                modulePath: "/Library/OpenSC/lib/opensc-pkcs11.so",
+                downloadURL: URL(string: "https://github.com/OpenSC/OpenSC/releases")),
+        ]
+    #endif
 
     private let candidates: [Middleware]
     private let isUsable: @Sendable (String) -> Bool
@@ -46,7 +69,7 @@ public struct PKCS11ModuleLocator: Sendable {
         return installed.first?.modulePath
     }
 
-    /// All known middleware that is installed on this Mac.
+    /// All known middleware that is installed on this computer.
     public var installed: [Middleware] {
         candidates.filter { isUsable($0.modulePath) }
     }
