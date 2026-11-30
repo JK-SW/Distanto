@@ -28,6 +28,7 @@ final class MainWindow {
     /// The buttons of the shown notice (`moduleNotice`), locked like the others.
     var noticeButtons: [Widget?] = []
     private var editorDialog: ProfileEditorDialog?
+    private lazy var logWindow = ConnectionLogWindow(model: model)
 
     private enum Content: Equatable {
         case welcome(Welcome.CardStep, ModuleProblem?)
@@ -55,7 +56,12 @@ final class MainWindow {
         adw_navigation_split_view_set_sidebar(cast(split), sidebar())
         let toolbar = adw_toolbar_view_new()
         content = cast(toolbar)
-        adw_toolbar_view_add_top_bar(cast(toolbar), titleless(adw_header_bar_new()))
+        let header = titleless(adw_header_bar_new())
+        let log = gtk_button_new_from_icon_name("text-x-generic-symbolic")
+        gtk_widget_set_tooltip_text(log, LogWindow.title.translated())
+        on(log, "clicked") { [weak self] in self?.showLog() }
+        adw_header_bar_pack_end(cast(header), log)
+        adw_toolbar_view_add_top_bar(cast(toolbar), header)
         adw_navigation_split_view_set_content(cast(split), adw_navigation_page_new(toolbar, "Distanto"))
 
         // A narrow window: the list and the selected connection become two pages.
@@ -67,12 +73,21 @@ final class MainWindow {
         adw_application_window_add_breakpoint(cast(window), narrow)
 
         adw_application_window_set_content(cast(window), split)
+        // From the app (a failed connection's details) and from the remote desktop's title bar.
+        model.openLogWindow = { [weak self] in self?.showLog() }
+        model.onShowLog = { [weak self] in self?.showLog() }
         update()
         followEditor()
         gtk_window_present(cast(window))
         #if DEBUG
             Screenshot.scheduleIfAsked(of: window, model: model)
+            // The log window's screenshot (instead of the main window's): it opens at once.
+            if ProcessInfo.processInfo.environment["DISTANTO_LOG_SCREENSHOT"] != nil { showLog() }
         #endif
+    }
+
+    func showLog() {
+        logWindow.present(over: window)
     }
 
     // MARK: - Drawing what the model says

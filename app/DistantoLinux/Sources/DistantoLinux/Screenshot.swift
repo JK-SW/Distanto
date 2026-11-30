@@ -8,7 +8,8 @@
     /// is drawn and quits; with `DISTANTO_SCREENSHOT_EDITOR=1` the selected connection's editor
     /// (or a new one) is open; `DISTANTO_SCREENSHOT_DELAY=<seconds>` waits longer (e.g. until the
     /// card is read). The PIN dialog (its own process, started with the app's environment) has its
-    /// own variable: `DISTANTO_PIN_SCREENSHOT`.
+    /// own variable: `DISTANTO_PIN_SCREENSHOT`, and so has the log window (`DISTANTO_LOG_SCREENSHOT`,
+    /// which opens it; instead of the main window's).
     @MainActor
     enum Screenshot {
         /// - Parameters:

@@ -84,3 +84,14 @@ public enum LogWindow {
         without the names of the computer, the gateway and your account, to send it to your IT department
         """
 }
+
+extension LogWindow.Page {
+    /// The title and the explanation of an empty page.
+    public var emptyText: (title: LocalizedText, detail: LocalizedText)? {
+        switch self {
+        case .noConnection: (LogWindow.noConnection, LogWindow.noConnectionDetail)
+        case .nothingWritten: (LogWindow.nothingWritten, LogWindow.nothingWrittenDetail)
+        case .events, .details: nil
+        }
+    }
+}
