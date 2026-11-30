@@ -60,15 +60,19 @@ final class LinuxCardWatch: Sendable {
 
     /// The changes between what the readers held before and now (`nil`: no card came or went). A
     /// reader unplugged with its card counts as the card taken out; a card taken out and put back
-    /// (or replaced) between two waits as taken out and put in.
-    static func changes(from before: [String: ReaderState], to now: [String: ReaderState]) -> Changes? {
+    /// (or replaced) between two waits as taken out and put in. After pcscd restarted (`afterRestart`)
+    /// its counts start anew and a card may have been replaced meanwhile: each card still in a reader
+    /// counts as taken out and put in (it is read again).
+    static func changes(
+        from before: [String: ReaderState], to now: [String: ReaderState], afterRestart: Bool = false
+    ) -> Changes? {
         var readers: [(name: String, cardIn: Bool)] = []
         for name in Set(before.keys).union(now.keys).sorted() {
             let was = before[name].map(cardIn) ?? false
             let isIn = now[name].map(cardIn) ?? false
             if was != isIn {
                 readers.append((name, isIn))
-            } else if isIn, let old = before[name], let new = now[name], events(old) != events(new) {
+            } else if isIn, afterRestart || events(before[name] ?? 0) != events(now[name] ?? 0) {
                 readers += [(name, false), (name, true)]
             }
         }
@@ -83,25 +87,35 @@ final class LinuxCardWatch: Sendable {
     ) {
         var known: [String: ReaderState] = [:]
         var first = true
+        var resumed = false
         while !context.isStopped {
             guard context.establish() else {
                 // No pcscd (yet): the monitor's first check found no card, the first readers found are news.
                 first = false
+                resumed = true  // a pcscd started later counts the card events anew
                 Thread.sleep(forTimeInterval: 2)
                 continue
             }
             var failed = false
+            var serviceLost = false
             while !context.isStopped {
-                guard let now = context.waitForChange(after: known, logger: logger, failed: &failed) else { break }
-                if let changes = changes(from: known, to: now) {
+                guard
+                    let now = context.waitForChange(
+                        after: known, logger: logger, failed: &failed, serviceLost: &serviceLost)
+                else { break }
+                if let changes = changes(from: known, to: now, afterRestart: resumed) {
                     let some = changes.cardInSomeReader
                     logger.info("Readers: \(changes.readers.count) changed, card in some reader: \(public: some)")
                     report(changes, first)
                 }
                 first = false
+                resumed = false
                 known = now
             }
             context.release()
+            // Only another pcscd counts the card events anew (`changes(afterRestart:)`); after another
+            // error the same one still counts them.
+            if serviceLost { resumed = true }
             if failed, !context.isStopped { Thread.sleep(forTimeInterval: 2) }
         }
     }
@@ -163,12 +177,16 @@ private final class PCSCContext: @unchecked Sendable {
 
     /// Waits until a card or a reader changes and returns the readers' states then; returns at once
     /// when the readers differ from `known` (the first round). `nil`: the context is gone (pcscd
-    /// stopped, or `stop`); `failed` then says whether it was an error.
+    /// stopped, or `stop`); `failed` then says whether it was an error, `serviceLost` whether pcscd
+    /// is gone (stopped or restarted).
     func waitForChange(
-        after known: [String: LinuxCardWatch.ReaderState], logger: AppLogger, failed: inout Bool
+        after known: [String: LinuxCardWatch.ReaderState], logger: AppLogger, failed: inout Bool,
+        serviceLost: inout Bool
     ) -> [String: LinuxCardWatch.ReaderState]? {
         guard let context = lock.withLock({ handle }) else { return nil }
-        guard let names = readers(context) else {
+        var error: LONG = SCARD_S_SUCCESS
+        guard let names = readers(context, error: &error) else {
+            serviceLost = Self.isServiceLost(error)
             // pcscd stopped or restarted: not every card taken out; the context is made again.
             failed = true
             logger.error("Listing the readers failed")
@@ -200,6 +218,7 @@ private final class PCSCContext: @unchecked Sendable {
         case SCARD_E_TIMEOUT: return known
         default:
             failed = result != SCARD_E_CANCELLED
+            serviceLost = Self.isServiceLost(result)
             if failed { logger.error("Waiting for the readers failed: \(Int(truncatingIfNeeded: result))") }
             return nil
         }
@@ -214,20 +233,29 @@ private final class PCSCContext: @unchecked Sendable {
         return now
     }
 
-    /// The names of the readers plugged in now (none: an empty list); `nil` when pcscd cannot say.
-    private func readers(_ context: SCARDCONTEXT) -> [String]? {
+    private static func isServiceLost(_ result: LONG) -> Bool {
+        result == SCARD_E_NO_SERVICE || result == SCARD_E_SERVICE_STOPPED
+    }
+
+    /// The names of the readers plugged in now (none: an empty list); `nil` when pcscd cannot say
+    /// (`error`: why).
+    private func readers(_ context: SCARDCONTEXT, error: inout LONG) -> [String]? {
         var listed: [CChar]?
         for _ in 0..<3 where listed == nil {  // a reader plugged in between the two calls makes it longer
             var length: DWORD = 0
             let sized = SCardListReaders(context, nil, nil, &length)
             if sized == SCARD_E_NO_READERS_AVAILABLE { return [] }
-            guard sized == SCARD_S_SUCCESS else { return nil }
+            guard sized == SCARD_S_SUCCESS else {
+                error = sized
+                return nil
+            }
             var buffer = [CChar](repeating: 0, count: Int(length))
             let result = SCardListReaders(context, nil, &buffer, &length)
             if result == SCARD_E_NO_READERS_AVAILABLE { return [] }
             if result == SCARD_S_SUCCESS {
                 listed = buffer
             } else if result != SCARD_E_INSUFFICIENT_BUFFER {
+                error = result
                 return nil
             }
         }

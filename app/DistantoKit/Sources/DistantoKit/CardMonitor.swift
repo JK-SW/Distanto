@@ -87,6 +87,11 @@ public final class CardMonitor {
     }
     nonisolated public static let checkArgument = "--check-card"
     private var checkPending = false
+    /// A card came or went (`CardEvent.reader`) and the check of the cards now starts when the
+    /// change settles (`tokensChanged`): until then no check tells about them.
+    private var checkDue = false
+    /// How long `currentState` waits for that check to start (the change settles in about a second).
+    static let checkDueWait: Duration = .seconds(3)
     /// Changes with the cards and the module: a check started before (`checkGeneration`) is outdated.
     private var cardsGeneration = 0
     private var checkGeneration = 0
@@ -127,29 +132,39 @@ public final class CardMonitor {
         case .cardInSomeReader(let present):
             cardInReader(present)
         case .reader(let reader, let cardIn):
-            cardsChanged()
+            cardsChanged(cardTakenOut: !cardIn)
             onReaderChange?(reader, cardIn)
         }
     }
 
     /// With the certificates from the check (Linux): a card put in or taken out of a reader (or
-    /// replaced) makes a running check one of other cards, and the certificates may be of a card
-    /// taken out, so they go now. The check of the cards now (after the change of the cards,
-    /// reported next) reads those still inserted again.
-    private func cardsChanged() {
+    /// replaced: taken out and put in) makes a running check one of other cards. The certificates
+    /// may be of a card taken out, so then they go now; those of a card still inserted stay when
+    /// another one is put in. The check of the cards now (after the change of the cards, reported
+    /// next) reads them all again.
+    private func cardsChanged(cardTakenOut: Bool) {
         guard platform.certificatesFromCheck != nil else { return }
         cardsGeneration += 1
         forgetCheck()
-        if !certificates.isEmpty { show([]) }
+        checkDue = true
+        if cardTakenOut, !certificates.isEmpty { show([]) }
     }
 
     /// A reader reports a card seconds before its certificates are available: say so meanwhile.
     private func cardInReader(_ present: Bool) {
         logger.info("Card in reader: \(public: present)")
         let fromCheck = platform.certificatesFromCheck != nil
-        if !present { cardsChanged() }
+        if !present { cardsChanged(cardTakenOut: true) }
         readingGiveUp?.cancel()
-        guard reading.cardInReader(present, hasCertificates: !certificates.isEmpty) else { return }
+        // A check of the cards now already told what is on them (the readers found at start, after
+        // the first check): nothing is being read. Not when it found no card, but one is in a reader
+        // now (put in right after it): that card is checked.
+        let missed = fromCheck && present && checkTask == nil && pkcs11State == .noToken
+        let known = fromCheck && checkTask == nil && pkcs11State != nil && !missed
+        // A card came or went and the check of the cards now is due: being read until it ends.
+        let read = !checkDue && (!certificates.isEmpty || known)
+        if missed { refresh() }
+        guard reading.cardInReader(present, hasCertificates: read) else { return }
         // With the certificates from the check, its result ends the reading; this only in case
         // (without a module no check runs).
         let givesUpAfter =
@@ -206,6 +221,7 @@ public final class CardMonitor {
     /// Checks the card through the PKCS#11 module in a separate process (takes about 2–3 s).
     public func scheduleCheck() {
         guard demoCardHolder == nil else { return }
+        checkDue = false  // this one is of the cards now
         let fromCheck = platform.certificatesFromCheck
         // With the certificates from the check, it runs also without any known yet.
         guard let module, fromCheck != nil || !certificates.isEmpty else {
@@ -265,12 +281,22 @@ public final class CardMonitor {
         moduleInfo = result.info  // of this module and card only
     }
 
-    /// The result of the last check; waits while a check is in progress. A check of cards that
-    /// changed meanwhile does not count: the next one (if any cards are left) does.
+    /// The result of the last check; waits while a check is in progress or due after a card came or
+    /// went. A check of cards that changed meanwhile does not count: the next one (if any cards are
+    /// left) does.
     public func currentState() async -> PKCS11ProbeResult? {
-        while let task = checkTask {
-            await task.value  // its result is used or dropped, and the next check started, if any
-            if checkTask == task { break }  // the monitor is gone
+        // The certificates of a card still inserted stay meanwhile, but not which reader holds the token.
+        // A check running now may be outdated (dropped): the one due may still come after it.
+        let deadline = ContinuousClock.now + Self.checkDueWait
+        while !Task.isCancelled {
+            if let task = checkTask {
+                await task.value  // its result is used or dropped, and the next check started, if any
+                if checkTask == task { break }  // the monitor is gone
+            } else if checkDue, ContinuousClock.now < deadline {
+                try? await Task.sleep(for: .milliseconds(50))
+            } else {
+                break
+            }
         }
         return pkcs11State.map { PKCS11ProbeResult(state: $0, reader: tokenReader, info: moduleInfo) }
     }

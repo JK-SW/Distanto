@@ -22,7 +22,9 @@ enum Main {
             // Its own process group: if the card driver hangs, Distanto stops it together with any
             // process the driver started (`CardMonitor.check`).
             setpgid(0, 0)
-            print(PKCS11Probe.probe(module: module).encoded)
+            // The card's driver may write to the output too: only the result goes there.
+            let output = ReservedOutput.reserve()
+            output.write(Data((PKCS11Probe.probe(module: module).encoded + "\n").utf8))
             exit(0)
         } else {
             if let running = SingleInstance.otherInstance() {

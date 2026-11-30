@@ -7,13 +7,17 @@
     /// `scripts/linux-screenshot.sh`): `DISTANTO_SCREENSHOT=<file.png>` saves the window once it
     /// is drawn and quits; with `DISTANTO_SCREENSHOT_EDITOR=1` the selected connection's editor
     /// (or a new one) is open; `DISTANTO_SCREENSHOT_DELAY=<seconds>` waits longer (e.g. until the
-    /// card is read).
+    /// card is read). The PIN dialog (its own process, started with the app's environment) has its
+    /// own variable: `DISTANTO_PIN_SCREENSHOT`.
     @MainActor
     enum Screenshot {
-        static func scheduleIfAsked(of window: Widget?, model: AppModel) {
+        /// - Parameters:
+        ///   - model: the main window's (the PIN dialog has none).
+        ///   - variable: the variable with the file to save the window in.
+        static func scheduleIfAsked(of window: Widget?, model: AppModel?, variable: String = "DISTANTO_SCREENSHOT") {
             let environment = ProcessInfo.processInfo.environment
-            guard let path = environment["DISTANTO_SCREENSHOT"], let window else { return }
-            if environment["DISTANTO_SCREENSHOT_EDITOR"] != nil {
+            guard let path = environment[variable], let window else { return }
+            if environment["DISTANTO_SCREENSHOT_EDITOR"] != nil, let model {
                 if let profile = model.selectedProfile { model.beginEditing(profile) } else { model.beginNewProfile() }
             }
             // At most 25 s: the script stops the app after 30.

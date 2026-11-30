@@ -7,12 +7,14 @@ import Foundation
 let arguments = Array(CommandLine.arguments.dropFirst())
 if arguments.first == CardMonitor.checkArgument, let module = arguments.dropFirst().first {
     setpgid(0, 0)
+    // The card's driver may write to the output too: only the result goes there.
+    let output = ReservedOutput.reserve()
     // No system store lists the card's certificates (as on macOS): the check reads them too.
-    print(PKCS11CardReading.read(module: module).encoded)
+    output.write(Data((PKCS11CardReading.read(module: module).encoded + "\n").utf8))
     exit(0)
 }
 if arguments.first == LinuxPaths.askPassArgument {
-    exit(1)  // the PIN dialog follows in a later step: until then no PIN, and the client gives up
+    PINWindow.run(arguments: Array(arguments.dropFirst()))
 }
 
 @MainActor

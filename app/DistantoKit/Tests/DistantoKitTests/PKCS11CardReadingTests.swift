@@ -31,7 +31,8 @@ struct PKCS11CardReadingTests {
     @Test func aBrokenCheckHasNoCertificates() {
         let unreadable = PKCS11ProbeResult(state: .failed(code: PKCS11ProbeResult.unreadableCode))
         #expect(PKCS11CardReading(processOutput: "", signal: nil).result == unreadable)
-        for garbage in ["certificate x", "certificate 0 2 AA==", "certificate 0 AA=="] {
+        // Only the check writes to its output (`ReservedOutput`): any other line, or one cut off, is not its.
+        for garbage in ["module says hello", "certif", "certificate x", "certificate 0 2 AA==", "certificate 0 AA=="] {
             #expect(
                 PKCS11CardReading(processOutput: reading.encoded + "\n" + garbage, signal: nil).result == unreadable)
         }
