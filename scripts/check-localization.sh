@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Fails when the app has UI strings that are missing from the string catalog, not translated
 # to every language, translated with other placeholders (%@, %lld…) than the original, or no
-# longer used, and when the user guides of the languages differ in their sections.
+# longer used, when the Linux app writes a text of its own instead of a shared one, and when the
+# user guides of the languages differ in their sections.
 # Needs a finished Debug build (scripts/test.sh does one).
 source "$(dirname "$0")/common.sh"
 CATALOG="$ROOT/app/Distanto/Resources/Localizable.xcstrings"
@@ -135,6 +136,12 @@ for key, entry in catalog["strings"].items():
 for p in problems: print("FAIL:", p)
 sys.exit(1 if problems else 0)
 PY
+
+# The Linux app shows only the shared texts (checked above), none of its own.
+linux_sources=()
+while IFS= read -r -d '' f; do linux_sources+=("$f"); done \
+  < <(find "$ROOT/app/DistantoLinux/Sources" -name '*.swift' -print0)
+python3 -I "$ROOT/scripts/check-linux-texts.py" "${linux_sources[@]}"
 
 # The transitional update for the former name (app/RenameBridge) has its own few strings.
 python3 -I - "$ROOT/app/RenameBridge/Localizable.xcstrings" "${LANGS[@]}" <<'PY'

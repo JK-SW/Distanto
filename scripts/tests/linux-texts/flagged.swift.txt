@@ -1,0 +1,27 @@
+// Each line marked FAIL in its comment must be reported (scripts/test-linux-texts.sh), no other. Not compiled (.txt: no lint).
+func untranslated() {
+    let a = gtk_button_new_with_label("Save")  // FAIL
+    gtk_widget_set_tooltip_text(a, "Copy \(n) lines")  // FAIL
+    adw_alert_dialog_add_response(cast(d), "ok", "OK")  // FAIL
+    _ = buttonContent("New connection", icon: "list-add-symbolic")  // FAIL
+    _ = label(ok ? "Yes" : "No")  // FAIL
+    _ = label(name ?? "Unknown")  // FAIL
+    _ = label("Hello " + name)  // FAIL
+    _ = label(#"Raw text"#)  // FAIL
+    _ = self.noteLabel("Saved")  // FAIL
+    _ = box.label("Hello")  // FAIL
+    _ = Outer.Inner.label("Nested type")  // FAIL
+    gtk_button_set_label(b, "Set label")  // FAIL
+    gtk_label_set_text(cast(l), String(format: "Copied %d lines", n))  // FAIL
+    _ = label("\(count) \(n == 1 ? "line" : "lines")")  // FAIL
+    _ = comboRow(.scale, [(1, "Off"), (2, "On")], selected: 1) { _ in }  // FAIL
+    let choice = Choice(field: .security, [(1, "Weak")], selected: 1) { _ in }  // FAIL
+    choice.replaceOptions(with: [(2, "Strong")], selected: 2)  // FAIL
+    _ = gtk_button_new_with_mnemonic("_Open")  // FAIL
+    gtk_label_set_markup(l, "<b>Bold</b> text")  // FAIL
+    _ = label(  // FAIL (a multi-line call: reported at its first line)
+        """
+        Several
+        lines
+        """)
+}

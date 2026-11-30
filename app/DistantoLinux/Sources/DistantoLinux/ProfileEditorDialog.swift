@@ -91,7 +91,7 @@ final class ProfileEditorDialog {
     private func follow() {
         guard !closed else { return }
         withObservationTracking {
-            certificates?.replace(with: certificateOptions(), selected: editor.certificateSHA1)
+            certificates?.replaceOptions(with: certificateOptions(), selected: editor.certificateSHA1)
             gtk_widget_set_tooltip_text(
                 securityRow, editor.securityHelp.map { $0.translated() }.joined(separator: " "))
             gtk_widget_set_sensitive(save, editor.canSave ? 1 : 0)
@@ -374,7 +374,7 @@ private final class Choice<Value: Equatable> {
             })
     }
 
-    func replace(with options: [(Value, String)], selected: Value) {
+    func replaceOptions(with options: [(Value, String)], selected: Value) {
         guard !options.elementsEqual(self.options, by: { $0.0 == $1.0 && $0.1 == $1.1 }) else { return }
         replacing = true
         defer { replacing = false }

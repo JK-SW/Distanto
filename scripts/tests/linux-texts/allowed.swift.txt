@@ -1,0 +1,27 @@
+// Nothing here may be reported (scripts/test-linux-texts.sh): shared texts, values, the app's name,
+// technical strings, comments.
+private func label(_ text: String, _ classes: String..., wraps: Bool = false) -> Widget? { nil }
+private final class Choice<Value> {
+    init(field: Field, _ options: [(Value, String)], selected: Value) {}
+}
+func translated() {
+    _ = label(Welcome.title.translated(), "title-1")
+    _ = label(PINDialog.signingIn(to: host).translated(), "dim-label", wraps: true)
+    _ = label("\(number)", "accent", "heading")
+    _ = label("\(String(format: "%d", g(x)))")
+    _ = label("\n")
+    _ = label("\u{2026}")
+    _ = label("")
+    _ = label("Distanto ")
+    adw_navigation_page_new(toolbar, "Distanto")
+    adw_alert_dialog_add_response(cast(d), "cancel", AppAlert.dismiss.translated())
+    gtk_editable_set_text(cast(row), "")
+    gtk_label_set_markup(l, "<b>\(title)</b> &amp; \(other)")
+    adw_preferences_row_set_title(row, "\(name.translated()) &amp; \(other.translated())")
+    let button = gtk_button_new_from_icon_name("document-save-symbolic")
+    on(button, "clicked") { save() }
+    _ = comboRow(.scale, scales.map { ($0, ProfileEditor.percent($0, locale: Texts.locale)) }, selected: nil)
+    // gtk_label_set_text(l, "commented")
+    /* label("block") /* nested label("inner") */ label("still a comment") */
+    _ = s.replacing("a", with: "b")
+}
