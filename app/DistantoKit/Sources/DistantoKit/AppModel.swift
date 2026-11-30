@@ -278,7 +278,7 @@ public final class AppModel {
     }
 
     /// Connect was clicked and waits for the card check to finish.
-    public private(set) var isPreparingConnection = false
+    public internal(set) var isPreparingConnection = false  // set by tests
 
     public private(set) var moduleProblem: ModuleProblem?
 
@@ -362,6 +362,7 @@ public final class AppModel {
     /// Opens the editor pre-filled from an `.rdp` file; the user confirms with Save. (A file chosen
     /// in a sandboxed app's file dialog must be accessible while this runs.)
     public func importRDP(from url: URL) {
+        guard !isBusy else { return }  // chosen while a connection started meanwhile
         do {
             let name = url.deletingPathExtension().lastPathComponent
             let profile = try RDPFile(contentsOf: url).makeProfile(name: name)
@@ -370,6 +371,14 @@ public final class AppModel {
             logger.error("Cannot import \(hashed: url.lastPathComponent): \(private: error)")
             alert = .rdpUnreadable
         }
+    }
+
+    /// A chosen file that cannot be read as a local file (on Linux one in a network location
+    /// without a local path): the same alert as for an unreadable file.
+    public func cannotImportRDP(named name: String) {
+        guard !isBusy else { return }
+        logger.error("Cannot import \(hashed: name): not a local file")
+        alert = .rdpUnreadable
     }
 
     // MARK: - Middleware and connection

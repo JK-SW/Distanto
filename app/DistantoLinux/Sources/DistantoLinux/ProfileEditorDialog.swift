@@ -1,0 +1,407 @@
+internal import CAdw
+import DistantoKit
+import Foundation
+import Observation
+
+/// The connection editor: the macOS sheet's sections and fields in the same order (DistantoKit
+/// `ProfileEditor` decides them, their texts, choices and checks), as a libadwaita preferences page
+/// with Cancel and Save in its header. Typing changes the editor; what depends on it (the messages
+/// under the fields, Save) follows without the fields being rebuilt.
+@MainActor
+final class ProfileEditorDialog {
+    let editor: ProfileEditor
+    private let model: AppModel
+    /// Kept (own reference) until it closed; afterwards nothing in it is touched.
+    private var dialog: UnsafeMutablePointer<AdwDialog>?
+    private var closed = false
+    private var save: Widget?
+    private var computerRow: Widget?
+    private var gatewayRow: Widget?
+    private var moduleRow: Widget?
+    private var computerMessage: Widget?
+    private var gatewayMessage: Widget?
+    private var moduleMessage: Widget?
+    private var windowSizeRow: Widget?
+    private var signInNote: Widget?
+    private var securityRow: Widget?
+    private var certificates: Choice<String?>?
+    /// The combo rows' choices: their signals hold them only weakly.
+    private var choices: [AnyObject] = []
+
+    init(editor: ProfileEditor, model: AppModel) {
+        self.editor = editor
+        self.model = model
+    }
+
+    func present(over window: Widget?) {
+        let page = adw_preferences_page_new()
+        if editor.isImported { add(importedGroup(), to: page) }
+        add(connectionGroup(), to: page)
+        add(displayGroup(), to: page)
+        add(sharingGroup(), to: page)
+        add(advancedGroup(), to: page)
+        if !editor.isNew { add(deleteGroup(), to: page) }
+
+        let header = adw_header_bar_new()
+        adw_header_bar_set_show_start_title_buttons(cast(header), 0)
+        adw_header_bar_set_show_end_title_buttons(cast(header), 0)
+        let cancel = gtk_button_new_with_label(ProfileEditor.Action.cancel.title.translated())
+        on(cancel, "clicked") { [weak self] in self?.close() }
+        let save = styled(gtk_button_new_with_label(ProfileEditor.Action.save.title.translated()), "suggested-action")
+        self.save = save
+        on(save, "clicked") { [weak self] in self?.saveProfile() }
+        adw_header_bar_pack_start(cast(header), cancel)
+        adw_header_bar_pack_end(cast(header), save)
+
+        let toolbar = adw_toolbar_view_new()
+        adw_toolbar_view_add_top_bar(cast(toolbar), header)
+        adw_toolbar_view_set_content(cast(toolbar), page)
+        let dialog = adw_dialog_new()
+        g_object_ref_sink(UnsafeMutableRawPointer(dialog))
+        self.dialog = dialog
+        adw_dialog_set_content_width(dialog, 560)
+        adw_dialog_set_content_height(dialog, 620)
+        adw_dialog_set_child(dialog, toolbar)
+        // Escape, the window closing, Cancel or Save: the editor is done with.
+        // Emitted after the closing animation: this object may be gone by then (the window let go of
+        // it on Save), the dialog is released either way.
+        on(dialog, "closed") { [weak self] in
+            if let self {
+                closed = true
+                if model.editing === editor { model.editing = nil }
+                self.dialog = nil
+            }
+            g_object_unref(UnsafeMutableRawPointer(dialog))  // still alive while it emits the signal
+        }
+        follow()
+        adw_dialog_present(dialog, window)
+    }
+
+    func close() {
+        guard !closed else { return }
+        adw_dialog_close(dialog)
+    }
+
+    private func saveProfile() {
+        guard let profile = editor.makeProfile() else { return }
+        model.save(profile)  // closes the editor (`AppModel.editing`)
+    }
+
+    /// Updates what depends on the fields, and again when they change.
+    private func follow() {
+        guard !closed else { return }
+        withObservationTracking {
+            certificates?.replace(with: certificateOptions(), selected: editor.certificateSHA1)
+            gtk_widget_set_tooltip_text(
+                securityRow, editor.securityHelp.map { $0.translated() }.joined(separator: " "))
+            gtk_widget_set_sensitive(save, editor.canSave ? 1 : 0)
+            show(editor.computerMessage, in: computerMessage, for: computerRow)
+            show(editor.gatewayMessage, in: gatewayMessage, for: gatewayRow)
+            show(editor.moduleMessage, in: moduleMessage, for: moduleRow)
+            gtk_widget_set_visible(windowSizeRow, editor.showsWindowSize ? 1 : 0)
+            if let note = editor.windowsSignInNote { gtk_label_set_text(cast(signInNote), note.translated()) }
+            gtk_widget_set_visible(signInNote, editor.windowsSignInNote == nil ? 0 : 1)
+        } onChange: { [weak self] in
+            Task { @MainActor in self?.follow() }
+        }
+    }
+
+    /// Advice for an empty field dimmed, an error that blocks saving in red, with its field (the
+    /// messages are below the group's rows).
+    private func show(_ message: ProfileEditor.Message?, in label: Widget?, for row: Widget?) {
+        if message?.isError == true {
+            gtk_widget_add_css_class(row, "error")
+        } else {
+            gtk_widget_remove_css_class(row, "error")
+        }
+        gtk_widget_set_visible(label, message == nil ? 0 : 1)
+        guard let message else { return }
+        gtk_label_set_text(cast(label), message.text.translated())
+        gtk_widget_remove_css_class(label, message.isError ? "dim-label" : "error")
+        gtk_widget_add_css_class(label, message.isError ? "error" : "dim-label")
+    }
+
+    // MARK: - Sections
+
+    private func importedGroup() -> Widget? {
+        let group = self.group(ProfileEditor.Section.importedConnection)
+        let warning = box(
+            GTK_ORIENTATION_HORIZONTAL, spacing: 12,
+            [
+                icon("security-medium-symbolic", size: 24, "warning"),
+                label(ProfileEditor.importWarning.translated(), "warning", wraps: true),
+            ])
+        adw_preferences_group_add(cast(group), margins(warning, vertical: 6, horizontal: 6))
+        return group
+    }
+
+    private func connectionGroup() -> Widget? {
+        let group = self.group(ProfileEditor.Section.connection)
+        adw_preferences_group_add(cast(group), entryRow(.name, editor.name) { [weak self] in self?.editor.name = $0 })
+        computerRow = entryRow(.computer, editor.computer) { [weak self] in self?.editor.computer = $0 }
+        adw_preferences_group_add(cast(group), computerRow)
+        computerMessage = messageLabel(in: group)
+        gatewayRow = entryRow(.gateway, editor.gateway) { [weak self] in self?.editor.gateway = $0 }
+        adw_preferences_group_add(cast(group), gatewayRow)
+        gatewayMessage = messageLabel(in: group)
+        return group
+    }
+
+    private func displayGroup() -> Widget? {
+        let group = self.group(ProfileEditor.Section.display)
+        let modes = DisplaySettings.Mode.allCases.map { ($0, $0.title.translated()) }
+        adw_preferences_group_add(
+            cast(group),
+            comboRow(.showAs, modes, selected: editor.displayMode) { [weak self] in self?.editor.displayMode = $0 })
+        // The display's size is not known here yet: every preset is offered.
+        let sizes: [(WindowSize?, String)] =
+            [(nil, ProfileEditor.automaticWindowSize(locale: Texts.locale).translated())]
+            + editor.windowSizes { _ in true }.map { (Optional($0), $0.description) }
+        let windowSize = comboRow(.windowSize, sizes, selected: editor.windowSize) { [weak self] in
+            self?.editor.windowSize = $0
+        }
+        windowSizeRow = windowSize
+        adw_preferences_group_add(cast(group), windowSize)
+        let scales: [(Int?, String)] =
+            [(nil, ProfileEditor.automatic.translated())]
+            + editor.scales.map { (Optional($0), ProfileEditor.percent($0, locale: Texts.locale)) }
+        adw_preferences_group_add(
+            cast(group), comboRow(.scale, scales, selected: editor.scale) { [weak self] in self?.editor.scale = $0 })
+        return group
+    }
+
+    private func sharingGroup() -> Widget? {
+        let group = self.group(ProfileEditor.Section.sharingAndInput)
+        adw_preferences_group_add(
+            cast(group), switchRow(.clipboard, editor.clipboard) { [weak self] in self?.editor.clipboard = $0 })
+        adw_preferences_group_add(
+            cast(group), switchRow(.audio, editor.audio) { [weak self] in self?.editor.audio = $0 })
+        adw_preferences_group_add(
+            cast(group),
+            switchRow(.scrollDirection, editor.scrollLikeThisMac) { [weak self] in
+                self?.editor.scrollLikeThisMac = $0
+            })
+        return group
+    }
+
+    /// Closed unless the connection uses one of its settings; only the user closes it again.
+    private func advancedGroup() -> Widget? {
+        let group = adw_preferences_group_new()
+        let expander = adw_expander_row_new()
+        adw_preferences_row_set_title(cast(expander), ProfileEditor.Section.advanced.title.translated())
+        adw_expander_row_set_expanded(cast(expander), editor.usesAdvancedSettings ? 1 : 0)
+
+        adw_expander_row_add_row(cast(expander), certificateRow())
+
+        let remembered = model.rememberedSecurity(for: editor.id)
+        let security = comboRow(
+            .security, ConnectionSecurity.allCases.map { ($0, $0.title(remembered: remembered).translated()) },
+            selected: editor.security
+        ) { [weak self] in self?.editor.security = $0 }
+        securityRow = security  // its explanation follows the choices (`follow`)
+        adw_expander_row_add_row(cast(expander), security)
+
+        let signIn = WindowsSignIn.allCases.map { ($0, $0.title.translated()) }
+        adw_expander_row_add_row(
+            cast(expander),
+            comboRow(.windowsSignIn, signIn, selected: editor.windowsSignIn) { [weak self] in
+                self?.editor.windowsSignIn = $0
+            })
+        let note = noteLabel("")
+        signInNote = note
+        adw_expander_row_add_row(cast(expander), note)
+
+        if editor.keepSessionActiveAvailable {
+            adw_expander_row_add_row(
+                cast(expander),
+                switchRow(.keepSessionActive, editor.keepSessionActive) { [weak self] in
+                    self?.editor.keepSessionActive = $0
+                })
+            adw_expander_row_add_row(cast(expander), noteLabel(ProfileEditor.keepSessionActiveNote.translated()))
+        }
+
+        moduleRow = entryRow(.module, editor.pkcs11Module) { [weak self] in self?.editor.pkcs11Module = $0 }
+        adw_expander_row_add_row(cast(expander), moduleRow)
+        adw_preferences_group_add(cast(group), expander)
+        // Also while the section is closed: a module that blocks saving says so.
+        moduleMessage = messageLabel(in: group)
+        if let footer = ProfileEditor.Section.advanced.footer {
+            adw_preferences_group_add(
+                cast(group), margins(label(footer.translated(), "dim-label", wraps: true), vertical: 6, horizontal: 6))
+        }
+        return group
+    }
+
+    /// The valid sign-in certificates of the inserted card, and the chosen one if it is not on it;
+    /// follows the card (`follow`).
+    private func certificateRow() -> Widget? {
+        let choice = Choice(
+            field: .certificate, certificateOptions(), selected: editor.certificateSHA1
+        ) { [weak self] in self?.editor.certificateSHA1 = $0 }
+        certificates = choice
+        choices.append(choice)
+        return choice.row
+    }
+
+    private func certificateOptions() -> [(String?, String)] {
+        let offered = ProfileEditor.certificates(on: model.cards.certificates, at: Date())
+        var certificates: [(String?, String)] = [(nil, ProfileEditor.automaticCertificate.translated())]
+        certificates += offered.map {
+            (Optional($0.sha1), ProfileEditor.certificate($0, locale: Texts.locale).translated())
+        }
+        if editor.chosenCertificateIsMissing(from: offered) {
+            certificates.append((editor.certificateSHA1, ProfileEditor.certificateNotOnCard.translated()))
+        }
+        return certificates
+    }
+
+    private func deleteGroup() -> Widget? {
+        let group = adw_preferences_group_new()
+        let delete = styled(
+            gtk_button_new_with_label(ProfileEditor.Action.delete.title.translated()), "destructive-action")
+        gtk_widget_set_halign(delete, GTK_ALIGN_START)
+        on(delete, "clicked") { [weak self] in self?.confirmDelete() }
+        adw_preferences_group_add(cast(group), delete)
+        return group
+    }
+
+    private func confirmDelete() {
+        let question = adw_alert_dialog_new(ProfileEditor.deleteQuestion.translated(), nil)
+        adw_alert_dialog_add_response(cast(question), "cancel", ProfileEditor.Action.cancel.title.translated())
+        adw_alert_dialog_add_response(cast(question), "delete", ProfileEditor.Action.confirmDelete.title.translated())
+        adw_alert_dialog_set_response_appearance(cast(question), "delete", ADW_RESPONSE_DESTRUCTIVE)
+        adw_alert_dialog_set_close_response(cast(question), "cancel")
+        on(
+            question, "response",
+            with: { [weak self] response in
+                guard let self, let response, String(cString: response.assumingMemoryBound(to: CChar.self)) == "delete",
+                    let profile = model.profiles.first(where: { $0.id == self.editor.id })
+                else { return }
+                model.delete(profile)  // closes the editor
+            })
+        adw_dialog_present(cast(question), cast(dialog))
+    }
+
+    // MARK: - Rows
+
+    private func group(_ section: ProfileEditor.Section) -> Widget? {
+        let group = adw_preferences_group_new()
+        adw_preferences_group_set_title(cast(group), section.title.translated())
+        if let footer = section.footer { adw_preferences_group_set_description(cast(group), footer.translated()) }
+        return group
+    }
+
+    private func add(_ group: Widget?, to page: Widget?) {
+        adw_preferences_page_add(cast(page), cast(group))
+    }
+
+    private func entryRow(
+        _ field: ProfileEditor.Field, _ text: String, onChange: @escaping @MainActor (String) -> Void
+    ) -> Widget? {
+        let row = adw_entry_row_new()
+        adw_preferences_row_set_title(cast(row), field.title.translated())
+        gtk_editable_set_text(cast(row), text)
+        help(field, row)
+        on(row, "changed") { onChange(String(cString: gtk_editable_get_text(cast(row)))) }
+        return row
+    }
+
+    private func switchRow(
+        _ field: ProfileEditor.Field, _ isOn: Bool, onChange: @escaping @MainActor (Bool) -> Void
+    ) -> Widget? {
+        let row = adw_switch_row_new()
+        adw_preferences_row_set_title(cast(row), field.title.translated())
+        adw_switch_row_set_active(cast(row), isOn ? 1 : 0)
+        help(field, row)
+        on(row, "notify::active", with: { _ in onChange(adw_switch_row_get_active(cast(row)) != 0) })
+        return row
+    }
+
+    private func comboRow<Value: Equatable>(
+        _ field: ProfileEditor.Field, _ options: [(Value, String)], selected: Value,
+        onChange: @escaping @MainActor (Value) -> Void
+    ) -> Widget? {
+        let choice = Choice(field: field, options, selected: selected, onChange: onChange)
+        choices.append(choice)
+        return choice.row
+    }
+
+    private func messageLabel(in group: Widget?) -> Widget? {
+        let message = margins(label("", wraps: true), vertical: 4, horizontal: 12)
+        gtk_widget_set_visible(message, 0)
+        adw_preferences_group_add(cast(group), message)
+        return message
+    }
+
+    private func noteLabel(_ text: String) -> Widget? {
+        margins(label(text, "dim-label", wraps: true), vertical: 8, horizontal: 12)
+    }
+}
+
+/// A choice among options (value and its title) in a combo row; a value not among them selects the
+/// first. The options can change while it is shown (the certificates of a card inserted meanwhile).
+@MainActor
+private final class Choice<Value: Equatable> {
+    let row: Widget?
+    private let field: String
+    private let titles: OpaquePointer?
+    private var options: [(Value, String)]
+    /// The options are being replaced: the selection GTK moves meanwhile is not the user's.
+    private var replacing = false
+
+    init(
+        field: ProfileEditor.Field, _ options: [(Value, String)], selected: Value,
+        onChange: @escaping @MainActor (Value) -> Void
+    ) {
+        self.options = options
+        self.field = "\(field)"
+        let titles = gtk_string_list_new(nil)
+        self.titles = titles
+        for option in options { gtk_string_list_append(titles, option.1) }
+        let row = adw_combo_row_new()
+        self.row = row
+        adw_preferences_row_set_title(cast(row), field.title.translated())
+        adw_combo_row_set_model(cast(row), cast(titles))
+        g_object_unref(UnsafeMutableRawPointer(titles))  // the row keeps it
+        select(selected)
+        help(field, row)
+        on(
+            row, "notify::selected",
+            with: { [weak self] _ in
+                guard let self, !replacing else { return }
+                let index = Int(adw_combo_row_get_selected(cast(row)))
+                if self.options.indices.contains(index) { onChange(self.options[index].0) }
+            })
+    }
+
+    func replace(with options: [(Value, String)], selected: Value) {
+        guard !options.elementsEqual(self.options, by: { $0.0 == $1.0 && $0.1 == $1.1 }) else { return }
+        replacing = true
+        defer { replacing = false }
+        let shown = guint(self.options.count)
+        self.options = options
+        var titles = options.map { strdup($0.1) } + [nil]
+        defer { titles.forEach { free($0) } }
+        titles.withUnsafeMutableBufferPointer { buffer in
+            buffer.withMemoryRebound(to: UnsafePointer<CChar>?.self) {
+                gtk_string_list_splice(self.titles, 0, shown, $0.baseAddress)
+            }
+        }
+        select(selected)
+    }
+
+    /// The options always hold the editor's value (`ProfileEditor` adds one it does not offer); one
+    /// missing is a bug, logged, and the editor keeps its value (not changed behind the user's back).
+    private func select(_ value: Value) {
+        let index = options.firstIndex { $0.0 == value }
+        if index == nil { Self.logger.error("A choice does not offer the current value of \(public: field)") }
+        adw_combo_row_set_selected(cast(row), guint(index ?? 0))
+    }
+
+    private static var logger: AppLogger { .standardError(category: "app") }
+}
+
+@MainActor
+private func help(_ field: ProfileEditor.Field, _ row: Widget?) {
+    if let help = field.help { gtk_widget_set_tooltip_text(row, help.translated()) }
+}

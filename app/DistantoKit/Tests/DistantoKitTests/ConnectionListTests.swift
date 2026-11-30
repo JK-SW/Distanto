@@ -64,7 +64,9 @@ struct ConnectionListTests {
 extension AppCatalogTests {
     @Test func connectionTextsAreTranslated() throws {
         let catalog = try Self.catalog()
-        let texts = [ConnectionList.title, ConnectionList.newConnectionName] + ConnectionCommand.allCases.map(\.title)
+        let texts =
+            [ConnectionList.title, ConnectionList.newConnectionName, ConnectionList.rdpFiles]
+            + ConnectionCommand.allCases.map(\.title)
         for text in texts {
             for language in ["cs", "sk"] {
                 #expect(catalog.string(text, language: language) != text.key, "\(language): \(text.key)")

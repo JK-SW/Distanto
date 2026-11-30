@@ -1,14 +1,20 @@
 #if DEBUG
     internal import CAdw
+    import DistantoKit
     import Foundation
 
     /// Debug builds only, for screenshots without a visible desktop (a headless session; see
     /// `scripts/linux-screenshot.sh`): `DISTANTO_SCREENSHOT=<file.png>` saves the window once it
-    /// is drawn and quits.
+    /// is drawn and quits; with `DISTANTO_SCREENSHOT_EDITOR=1` the selected connection's editor
+    /// (or a new one) is open.
     @MainActor
     enum Screenshot {
-        static func scheduleIfAsked(of window: Widget?) {
-            guard let path = ProcessInfo.processInfo.environment["DISTANTO_SCREENSHOT"], let window else { return }
+        static func scheduleIfAsked(of window: Widget?, model: AppModel) {
+            let environment = ProcessInfo.processInfo.environment
+            guard let path = environment["DISTANTO_SCREENSHOT"], let window else { return }
+            if environment["DISTANTO_SCREENSHOT_EDITOR"] != nil {
+                if let profile = model.selectedProfile { model.beginEditing(profile) } else { model.beginNewProfile() }
+            }
             Task { @MainActor in
                 try? await Task.sleep(for: .seconds(2))  // drawn and laid out
                 let width = gtk_widget_get_width(window)

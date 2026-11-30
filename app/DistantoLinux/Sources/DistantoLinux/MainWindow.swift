@@ -8,8 +8,8 @@ import Observation
 /// welcome instead. It draws `AppModel` and draws again whenever what it showed changes.
 @MainActor
 final class MainWindow {
-    private let model: AppModel
-    private var window: Widget?
+    let model: AppModel
+    private(set) var window: Widget?
     private var list: Widget?
     private var cardTile: Widget?
     private var content: OpaquePointer?
@@ -22,6 +22,10 @@ final class MainWindow {
     private var drawnReadiness: CardReadiness?
     /// An alert dialog is open: the next alert waits until it closes.
     private var alertOpen = false
+    /// What a running connection (or one being prepared) locks: the selected connection must not change.
+    private var lockedWhileBusy: [Widget?] = []
+    private var editButtons: [Widget?] = []
+    private var editorDialog: ProfileEditorDialog?
 
     private enum Content: Equatable {
         case welcome(Welcome.CardStep)
@@ -62,9 +66,10 @@ final class MainWindow {
 
         adw_application_window_set_content(cast(window), split)
         update()
+        followEditor()
         gtk_window_present(cast(window))
         #if DEBUG
-            Screenshot.scheduleIfAsked(of: window)
+            Screenshot.scheduleIfAsked(of: window, model: model)
         #endif
     }
 
@@ -89,7 +94,33 @@ final class MainWindow {
             drawnContent = shown
             adw_toolbar_view_set_content(content, shown.flatMap { draw($0) })
         }
+        for button in lockedWhileBusy + editButtons { gtk_widget_set_sensitive(button, model.isBusy ? 0 : 1) }
         showAlert()
+    }
+
+    /// The editor opens when the model has one (`AppModel.editing`) and closes when it is done.
+    /// Only that is followed here: the dialog follows its fields itself, and building it reads them
+    /// outside this tracking (else every key typed in it would draw the window again).
+    private func followEditor() {
+        let editor = withObservationTracking {
+            model.editing
+        } onChange: { [weak self] in
+            Task { @MainActor in self?.followEditor() }
+        }
+        showEditor(editor)
+    }
+
+    private func showEditor(_ editor: ProfileEditor?) {
+        if let editor {
+            guard editorDialog?.editor !== editor else { return }
+            editorDialog?.close()
+            let dialog = ProfileEditorDialog(editor: editor, model: model)
+            editorDialog = dialog
+            dialog.present(over: window)
+        } else if let open = editorDialog {
+            editorDialog = nil
+            open.close()
+        }
     }
 
     private func content(_ readiness: CardReadiness) -> Content? {
@@ -128,13 +159,14 @@ final class MainWindow {
         let tile = styled(gtk_list_box_new(), "boxed-list")
         gtk_list_box_set_selection_mode(cast(tile), GTK_SELECTION_NONE)
         cardTile = tile
-        // The editor and the import follow in the next step.
         let newConnection = buttonContent(ConnectionCommand.newConnection.title.translated(), icon: "list-add-symbolic")
         gtk_widget_set_hexpand(newConnection, 1)
         gtk_widget_set_halign(newConnection, GTK_ALIGN_START)
         let importFile = styled(gtk_button_new_from_icon_name("document-open-symbolic"), "flat")
         gtk_widget_set_tooltip_text(importFile, ConnectionCommand.importRDPFile.title.translated())
-        for button in [newConnection, importFile] { gtk_widget_set_sensitive(button, 0) }
+        on(newConnection, "clicked") { [weak self] in self?.model.beginNewProfile() }
+        on(importFile, "clicked") { [weak self] in self?.chooseRDPFile() }
+        lockedWhileBusy = [newConnection, importFile]
         let actions = box(GTK_ORIENTATION_HORIZONTAL, spacing: 6, [styled(newConnection, "flat"), importFile])
         let bottom = margins(box(GTK_ORIENTATION_VERTICAL, spacing: 6, [tile, actions]), vertical: 8, horizontal: 8)
 
@@ -148,12 +180,19 @@ final class MainWindow {
     private func fillList() {
         listed = model.profiles
         gtk_list_box_remove_all(cast(list))
+        editButtons = []
         for profile in listed {
             let row = adw_action_row_new()
             adw_preferences_row_set_title(cast(row), profile.name)
             adw_preferences_row_set_use_markup(cast(row), 0)
             adw_action_row_set_subtitle(cast(row), profile.computer.description)
             adw_action_row_add_prefix(cast(row), icon("computer-symbolic", "accent"))
+            let edit = styled(gtk_button_new_from_icon_name("document-edit-symbolic"), "flat")
+            gtk_widget_set_valign(edit, GTK_ALIGN_CENTER)
+            gtk_widget_set_tooltip_text(edit, ConnectionCommand.editConnection.title.translated())
+            on(edit, "clicked") { [weak self] in self?.model.beginEditing(profile) }
+            adw_action_row_add_suffix(cast(row), edit)
+            editButtons.append(edit)
             gtk_list_box_append(cast(list), row)
         }
     }
@@ -243,52 +282,6 @@ final class MainWindow {
         return button
     }
 
-    // MARK: - Welcome (no connection yet)
-
-    private func welcome(_ card: Welcome.CardStep) -> Widget? {
-        let title = label(Welcome.title.translated(), "title-1", xalign: 0.5)
-        let subtitle = label(Welcome.subtitle.translated(), "title-3", "dim-label", xalign: 0.5, wraps: true)
-        var cardLines = [label(card.title.translated(), "heading", wraps: true)]
-        if let detail = card.detail {
-            cardLines.append(label(detail.translated(), card.detailIsWarning ? "warning" : "dim-label", wraps: true))
-        }
-        if let advice = card.advice, !card.offersMiddlewareDownload {
-            cardLines.append(label(advice.translated(), "dim-label", wraps: true))
-        }
-        let steps = styled(gtk_list_box_new(), "boxed-list")
-        gtk_list_box_set_selection_mode(cast(steps), GTK_SELECTION_NONE)
-        gtk_list_box_append(cast(steps), step(1, cardLines))
-        gtk_list_box_append(
-            cast(steps),
-            step(
-                2,
-                [
-                    label(Welcome.setUpStep.translated(), "heading", wraps: true),
-                    label(Welcome.setUpStepDetail.translated(), "dim-label", wraps: true),
-                ]))
-        let setUp = styled(gtk_button_new_with_label(Welcome.setUp.translated()), "suggested-action", "pill")
-        gtk_widget_set_halign(setUp, GTK_ALIGN_CENTER)
-        gtk_widget_set_sensitive(setUp, 0)  // the editor follows in the next step
-        return centered([
-            icon("computer-symbolic", size: 96, "accent"),
-            box(GTK_ORIENTATION_VERTICAL, spacing: 8, [title, subtitle]), steps, setUp,
-        ])
-    }
-
-    private func step(_ number: Int, _ lines: [Widget?]) -> Widget? {
-        let mark = label("\(number)", "accent", "heading", xalign: 0.5)
-        gtk_widget_set_size_request(mark, 24, -1)
-        gtk_widget_set_valign(mark, GTK_ALIGN_START)
-        let row = gtk_list_box_row_new()
-        gtk_list_box_row_set_activatable(cast(row), 0)
-        let text = box(GTK_ORIENTATION_VERTICAL, spacing: 2, lines)
-        gtk_widget_set_hexpand(text, 1)
-        gtk_list_box_row_set_child(
-            cast(row),
-            margins(box(GTK_ORIENTATION_HORIZONTAL, spacing: 12, [mark, text]), vertical: 10, horizontal: 14))
-        return row
-    }
-
     // MARK: - Alerts
 
     /// One alert at a time; closing it clears only that alert, then shows the next one, if any.
@@ -308,7 +301,7 @@ final class MainWindow {
 
     // MARK: - Layout
 
-    private func centered(_ children: [Widget?]) -> Widget? {
+    func centered(_ children: [Widget?]) -> Widget? {
         let column = box(GTK_ORIENTATION_VERTICAL, spacing: 28, children)
         gtk_widget_set_valign(column, GTK_ALIGN_CENTER)
         let clamp = adw_clamp_new()
