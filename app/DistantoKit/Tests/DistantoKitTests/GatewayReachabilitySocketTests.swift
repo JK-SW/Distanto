@@ -32,6 +32,46 @@ func withTCPListener(_ body: (UInt16) async throws -> Void) async throws {
     try await body(UInt16(bigEndian: address.sin_port))
 }
 
+/// A one-request HTTP server on 127.0.0.1 that answers `response` (head and body) to the first
+/// request, then closes; `body` gets its address.
+func withHTTPServer<T>(answering response: [UInt8], _ body: (URL) async throws -> T) async throws -> T {
+    #if canImport(Glibc)
+        let listener = socket(AF_INET, Int32(SOCK_STREAM.rawValue), 0)
+    #else
+        let listener = socket(AF_INET, SOCK_STREAM, 0)
+    #endif
+    try #require(listener >= 0)
+    defer { close(listener) }
+    var address = sockaddr_in()
+    address.sin_family = sa_family_t(AF_INET)
+    address.sin_addr.s_addr = inet_addr("127.0.0.1")
+    var length = socklen_t(MemoryLayout<sockaddr_in>.size)
+    let bound = withUnsafeMutablePointer(to: &address) {
+        $0.withMemoryRebound(to: sockaddr.self, capacity: 1) {
+            bind(listener, $0, length) == 0 && listen(listener, 1) == 0 && getsockname(listener, $0, &length) == 0
+        }
+    }
+    try #require(bound)
+    let server = Thread {
+        let connection = accept(listener, nil, nil)
+        guard connection >= 0 else { return }
+        #if canImport(Glibc)
+            let flags = Int32(MSG_NOSIGNAL)
+        #else
+            var noSignal: Int32 = 1
+            setsockopt(connection, SOL_SOCKET, SO_NOSIGPIPE, &noSignal, socklen_t(MemoryLayout<Int32>.size))
+            let flags: Int32 = 0
+        #endif
+        var request = [UInt8](repeating: 0, count: 4096)
+        _ = recv(connection, &request, request.count, 0)
+        _ = response.withUnsafeBytes { send(connection, $0.baseAddress, $0.count, flags) }
+        close(connection)
+    }
+    server.start()
+    let url = try #require(URL(string: "http://127.0.0.1:\(UInt16(bigEndian: address.sin_port))/"))
+    return try await body(url)
+}
+
 /// The probe through POSIX sockets (the one Linux uses; runs on macOS too).
 struct GatewayReachabilitySocketTests {
     @Test func reachesAListeningPort() async throws {

@@ -47,7 +47,7 @@ enum LinuxPINMessages {
     /// The app learns what happens to the dialogs (`SessionPlatform.observePINDialogs`).
     @MainActor
     static func observe(_ observer: @escaping PINDialogObserver) {
-        subscribe(member: nil, session: nil) { member, session in
+        subscribe(member: nil) { member, session in
             if let event = event(signal: member) { observer(event, session) }
         }
     }
@@ -56,45 +56,25 @@ enum LinuxPINMessages {
     @MainActor
     static func onClose(session: String, _ action: @escaping @MainActor () -> Void) {
         // Compared as session IDs, not as text (the same ID may come in another case).
-        subscribe(member: closeSignal, session: nil) { _, sender in
+        subscribe(member: closeSignal) { _, sender in
             if PINDialogMessages.sessionID(in: [PINDialogMessages.sessionVariable: sender ?? ""]) == session {
                 action()
             }
         }
     }
 
-    /// Kept for the lifetime of the process (the subscription is never removed).
-    private final class Subscriber {
-        let receive: @MainActor (String, String?) -> Void
-        init(_ receive: @escaping @MainActor (String, String?) -> Void) { self.receive = receive }
-    }
-
+    /// The signals of the interface (any sender on the session bus: the dialog runs as the user too),
+    /// with the session ID they carry.
     @MainActor
-    private static func subscribe(
-        member: String?, session: String?, _ receive: @escaping @MainActor (String, String?) -> Void
-    ) {
-        guard let bus = g_bus_get_sync(G_BUS_TYPE_SESSION, nil, nil) else { return }
-        let subscriber = Unmanaged.passRetained(Subscriber(receive)).toOpaque()
-        // Delivered in the main loop of the thread that subscribed: the main thread.
-        _ = g_dbus_connection_signal_subscribe(
-            bus, nil, interface, member, path, session, G_DBUS_SIGNAL_FLAGS_NONE,
-            { _, _, _, _, member, parameters, data in
-                guard let member, let data else { return }
-                let name = String(cString: member)
-                var session: String?
-                if let parameters, g_variant_n_children(parameters) == 1,
-                    let child = g_variant_get_child_value(parameters, 0)
-                {
-                    if String(cString: g_variant_get_type_string(child)) == "s" {
-                        session = String(cString: g_variant_get_string(child, nil))
-                    }
-                    g_variant_unref(child)
-                }
-                let address = Int(bitPattern: data)
-                MainActor.assumeIsolated {
-                    guard let data = UnsafeMutableRawPointer(bitPattern: address) else { return }
-                    Unmanaged<Subscriber>.fromOpaque(data).takeUnretainedValue().receive(name, session)
-                }
-            }, subscriber, nil)
+    private static func subscribe(member: String?, _ receive: @escaping @MainActor (String, String?) -> Void) {
+        let match = DBusSignals.Match(sender: nil, interface: interface, member: member, path: path)
+        DBusSignals.subscribe(bus: G_BUS_TYPE_SESSION, match) { name, parameters in
+            var session: String?
+            if let argument = DBusSignals.onlyArgument(parameters, type: "s") {
+                session = String(cString: g_variant_get_string(argument, nil))
+                g_variant_unref(argument)
+            }
+            receive(name, session)
+        }
     }
 }

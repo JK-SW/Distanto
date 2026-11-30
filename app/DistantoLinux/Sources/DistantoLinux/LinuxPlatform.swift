@@ -2,8 +2,7 @@ internal import CAdw
 import DistantoKit
 import Foundation
 
-// What the shared app state needs on Linux. What connecting still needs (keeping the computer
-// awake, network changes) comes with the next steps, each where noted.
+// What the shared app state needs on Linux (the system's side: `LinuxSystem`).
 
 extension AppPlatform {
     @MainActor static var linux: AppPlatform {
@@ -35,16 +34,17 @@ extension AppPlatform {
             disconnectQuestion: { DisconnectQuestion { $0.translated() } },
             probeGateway: { await GatewayReachability.probe($0) }, findRootCA: { await PKINITAnchor.root(of: $0) },
             open: { url in g_app_info_launch_default_for_uri(url.absoluteString, nil, nil) },
-            watchNetwork: { _ in nil }, skipsGatewayCheck: skipsGatewayCheck, logger: .standardError(category: "app"))
+            watchNetwork: { LinuxNetworkWatch(report: $0) }, skipsGatewayCheck: skipsGatewayCheck,
+            logger: .standardError(category: "app"))
     }
 }
 
 extension SessionPlatform {
-    /// The PIN dialog's messages over D-Bus (`LinuxPINMessages`). Next step: keeping the computer
-    /// awake (the desktop portal's Inhibit).
+    /// The PIN dialog's messages over D-Bus (`LinuxPINMessages`); the computer kept awake through
+    /// GTK (`preventSuspend`).
     @MainActor static var linux: SessionPlatform {
         SessionPlatform(
-            preventSleep: { nil }, observePINDialogs: { LinuxPINMessages.observe($0) },
+            preventSleep: { preventSuspend() }, observePINDialogs: { LinuxPINMessages.observe($0) },
             closePINDialog: { LinuxPINMessages.close(session: $0) }, logger: .standardError(category: "session"))
     }
 }
@@ -52,7 +52,7 @@ extension SessionPlatform {
 extension CardPlatform {
     /// The readers through pcsc-lite (`LinuxCardWatch`); the certificates are read by the card check
     /// through the PKCS#11 module (no system store lists them, as CryptoTokenKit does on macOS).
-    /// Next step: checking again after waking up (logind's PrepareForSleep).
+    /// Waking up (logind) checks the cards again.
     @MainActor static func linux(executable: URL) -> CardPlatform {
         #if DEBUG
             let demoCardHolder = ProcessInfo.processInfo.environment["DISTANTO_DEMO_CARD"]
@@ -61,7 +61,11 @@ extension CardPlatform {
         #endif
         let logger = AppLogger.standardError(category: "card")
         return CardPlatform(
-            readCertificates: { [] }, watch: { report in LinuxCardWatch(logger: logger, report: report) },
+            readCertificates: { [] },
+            watch: { report in
+                LinuxSleepWatch.watch(report: report, logger: logger)
+                return LinuxCardWatch(logger: logger, report: report)
+            },
             checkExecutable: executable, logger: logger, demoCardHolder: demoCardHolder,
             certificatesFromCheck: { $0.cardCertificates(logger: logger) }, checkTimeout: PKCS11CardReading.readTimeout)
     }
