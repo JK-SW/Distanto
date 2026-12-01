@@ -7,7 +7,7 @@ import Foundation
 
 extension MainWindow {
     func moduleNotice(_ problem: ModuleProblem) -> Widget? {
-        let tone = CardReadiness.moduleProblem(problem).tone.styleClass
+        let tone = CardReadiness.moduleProblem(problem).tone
         var lines = [
             label(problem.title.translated(), "heading", wraps: true),
             label(problem.message.translated(), "dim-label", wraps: true),
@@ -31,19 +31,7 @@ extension MainWindow {
             // The module comes from the connection's settings (not found automatically).
             lines.append(editButton(profile))
         }
-        let mark = icon(problem.isApproval ? "security-medium-symbolic" : "dialog-warning-symbolic", size: 24, tone)
-        gtk_widget_set_valign(mark, GTK_ALIGN_START)
-        let text = box(GTK_ORIENTATION_VERTICAL, spacing: 4, lines)
-        gtk_widget_set_hexpand(text, 1)
-        let row = gtk_list_box_row_new()
-        gtk_list_box_row_set_activatable(cast(row), 0)
-        gtk_list_box_row_set_child(
-            cast(row),
-            margins(box(GTK_ORIENTATION_HORIZONTAL, spacing: 12, [mark, text]), vertical: 12, horizontal: 14))
-        let notice = styled(gtk_list_box_new(), "boxed-list")
-        gtk_list_box_set_selection_mode(cast(notice), GTK_SELECTION_NONE)
-        gtk_list_box_append(cast(notice), row)
-        return notice
+        return notice(icon: problem.isApproval ? "security-medium-symbolic" : "dialog-warning-symbolic", tone, lines)
     }
 
     private func editButton(_ profile: ConnectionProfile) -> Widget? {

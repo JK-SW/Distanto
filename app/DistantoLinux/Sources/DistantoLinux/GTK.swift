@@ -126,3 +126,31 @@ extension StatusTone {
         }
     }
 }
+
+/// A spinning mark: something is in progress.
+@MainActor
+func spinner(size: Int32 = 16) -> Widget? {
+    let spinner = gtk_spinner_new()
+    gtk_widget_set_size_request(spinner, size, size)
+    gtk_spinner_start(cast(spinner))
+    return spinner
+}
+
+/// What screen readers say about a widget besides its text (e.g. a step's state, which its mark
+/// shows only as a picture).
+@MainActor
+func setAccessibleDescription(_ widget: Widget?, _ text: String) {
+    var property = GTK_ACCESSIBLE_PROPERTY_DESCRIPTION
+    var value = GValue()
+    g_value_init(&value, GTypes.string)
+    g_value_set_string(&value, text)
+    gtk_accessible_update_property_value(cast(widget), 1, &property, &value)
+    g_value_unset(&value)
+}
+
+/// GLib's fundamental types for values (`G_TYPE_BOOLEAN`, `G_TYPE_STRING`: C macros Swift does
+/// not import).
+enum GTypes {
+    static let boolean = GType(5 << G_TYPE_FUNDAMENTAL_SHIFT)
+    static let string = GType(16 << G_TYPE_FUNDAMENTAL_SHIFT)
+}

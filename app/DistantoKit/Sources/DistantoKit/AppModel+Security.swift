@@ -69,7 +69,7 @@ extension AppModel {
     }
 
     /// The last attempt is the selected connection, unchanged (an action on its failure is meant for it).
-    private var lastAttemptIsSelected: Bool {
+    var lastAttemptIsSelected: Bool {
         guard let lastAttempt, let selected = selectedProfile else { return false }
         return lastAttempt.profile.id == selected.id && lastAttempt.profile.computer == selected.computer
     }

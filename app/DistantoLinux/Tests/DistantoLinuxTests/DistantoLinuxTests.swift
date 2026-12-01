@@ -47,6 +47,23 @@ struct LinuxLookTests {
         #expect(tones.map(\.styleClass) == ["success", "warning", "error", "accent", "dim-label"])
     }
 
+    /// The card's notices use the macOS app's symbols: a date for the certificate, the card when
+    /// none is inserted, a warning otherwise.
+    @Test func cardNoticesHaveTheirIcons() {
+        #expect(CardReadiness.expired.noticeIcon == "x-office-calendar-symbolic")
+        #expect(CardReadiness.noCard.noticeIcon == "auth-smartcard-symbolic")
+        #expect(CardReadiness.noMiddleware.noticeIcon == "dialog-warning-symbolic")
+        #expect(CardReadiness.needsReinsert.noticeIcon == "dialog-warning-symbolic")
+    }
+
+    /// Every failure has an icon of the desktop's theme (the macOS app's symbols).
+    @Test func failuresHaveTheirIcons() {
+        let symbols: [FailureSymbol] = [.untrusted, .weakerSecurity, .account, .time, .card, .network, .problem]
+        #expect(Set(symbols.map(\.iconName)).count == symbols.count)
+        #expect(symbols.allSatisfy { $0.iconName.hasSuffix("-symbolic") })
+        #expect(SessionFailure.wrongPIN.symbol.iconName == "auth-smartcard-symbolic")
+    }
+
     @Test func theLogHidesPrivateValues() {
         let line = LinuxLog.line(category: "app", level: .error, "Gateway \(hashed: "rdg.example.com") failed")
         #expect(line.hasPrefix("distanto[app] error: Gateway <hash: ") && line.hasSuffix("> failed\n"))
