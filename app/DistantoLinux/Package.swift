@@ -14,7 +14,9 @@ let strict: [SwiftSetting] = [
 let package = Package(
     name: "DistantoLinux",
     products: [
-        .executable(name: "distanto", targets: ["DistantoLinux"])
+        .executable(name: "distanto", targets: ["DistantoLinux"]),
+        // The menu entry, description and icon for the packages (scripts/stage-linux.sh).
+        .executable(name: "distanto-desktop-files", targets: ["DesktopFilesTool"]),
     ],
     dependencies: [.package(path: "../DistantoKit")],
     targets: [
@@ -23,6 +25,9 @@ let package = Package(
         .executableTarget(
             name: "DistantoLinux",
             dependencies: ["CAdw", "CPCSC", .product(name: "DistantoKit", package: "DistantoKit")],
+            swiftSettings: strict),
+        .executableTarget(
+            name: "DesktopFilesTool", dependencies: [.product(name: "DistantoKit", package: "DistantoKit")],
             swiftSettings: strict),
         // Without GTK running: what the app decides itself (paths, styles, the log).
         .testTarget(name: "DistantoLinuxTests", dependencies: ["DistantoLinux"], swiftSettings: strict),
