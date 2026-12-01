@@ -5,12 +5,19 @@ import Foundation
 // The app's executable also runs its helper processes (as on macOS): the card check, which may
 // hang in the card's driver and is then stopped with its process group, and the PIN dialog.
 let arguments = Array(CommandLine.arguments.dropFirst())
+// A closed pipe or terminal (the app stopped reading the card check, the client ended, the terminal
+// it was started from closed) makes a write fail instead of ending the process.
+signal(SIGPIPE, SIG_IGN)
+if arguments.first == CardMonitor.checkArgument {
+    _ = distanto_disable_core_dumps()  // the card's module is loaded (the PIN dialog: `PINWindow`)
+}
 if arguments.first == CardMonitor.checkArgument, let module = arguments.dropFirst().first {
     setpgid(0, 0)
     // The card's driver may write to the output too: only the result goes there.
     let output = ReservedOutput.reserve()
     // No system store lists the card's certificates (as on macOS): the check reads them too.
-    output.write(Data((PKCS11CardReading.read(module: module).encoded + "\n").utf8))
+    // The app may have stopped waiting (quit, a newer check): then nobody reads it.
+    try? output.write(contentsOf: Data((PKCS11CardReading.read(module: module).encoded + "\n").utf8))
     exit(0)
 }
 if arguments.first == LinuxPaths.versionArgument {

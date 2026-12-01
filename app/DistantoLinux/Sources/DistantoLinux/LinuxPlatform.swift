@@ -79,7 +79,9 @@ extension AppLogger {
         let info = LinuxLog.writesInfo(environment: ProcessInfo.processInfo.environment)
         return AppLogger { level, message in
             guard level == .error || info else { return }
-            FileHandle.standardError.write(Data(LinuxLog.line(category: category, level: level, message).utf8))
+            // Closed (the terminal it was started from): the line is lost, the app keeps running (SIGPIPE ignored).
+            let line = LinuxLog.line(category: category, level: level, message)
+            try? FileHandle.standardError.write(contentsOf: Data(line.utf8))
         }
     }
 }

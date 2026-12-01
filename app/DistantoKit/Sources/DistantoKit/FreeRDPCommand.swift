@@ -149,11 +149,15 @@ public struct FreeRDPCommand: Equatable, Sendable {
     /// Nothing else is passed on: WinPR reads its log settings from the environment (`WLOG_FILTER`
     /// could turn on the smart card data dumps, which contain the PIN), OpenSSL its trust store
     /// (`SSL_CERT_FILE`), Kerberos its configuration (`KRB5_CONFIG`, Distanto sets its own) and dyld
-    /// libraries to load (`DYLD_INSERT_LIBRARIES`). The proxy variables
-    /// stay: FreeRDP connects to the gateway through them (`libfreerdp/core/proxy.c`).
+    /// libraries to load (`DYLD_INSERT_LIBRARIES`, on Linux `LD_PRELOAD`). The proxy variables
+    /// stay: FreeRDP connects to the gateway through them (`libfreerdp/core/proxy.c`). On Linux the
+    /// desktop session's: without them SDL finds no display (Wayland, X11) and the sound no server,
+    /// the PIN dialog no display either; `LANGUAGE` is the language the user chose (glib reads it first).
     public static let inheritedVariables: Set<String> = [
         "HOME", "USER", "LOGNAME", "TMPDIR", "PATH", "SHELL", "LANG", "__CF_USER_TEXT_ENCODING",
         "https_proxy", "HTTPS_PROXY", "no_proxy", "NO_PROXY",
+        "LANGUAGE", "XDG_RUNTIME_DIR", "XDG_SESSION_TYPE", "XDG_CURRENT_DESKTOP", "WAYLAND_DISPLAY", "DISPLAY",
+        "XAUTHORITY", "DBUS_SESSION_BUS_ADDRESS",
     ]
 
     /// The environment to start the client with: the allowed variables of `inherited` (and the

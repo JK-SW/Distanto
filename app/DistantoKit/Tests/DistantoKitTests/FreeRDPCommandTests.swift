@@ -408,3 +408,23 @@ struct FreeRDPLinuxHelperTests {
                 == "/usr/lib/distanto/lib/krb5/plugins/")
     }
 }
+
+extension FreeRDPCommandTests {
+    /// Linux: the desktop session (the display, its sound and D-Bus) for the client and the PIN dialog
+    /// it starts; without it SDL finds no display. Libraries to preload are never passed on.
+    @Test func passesTheDesktopSession() throws {
+        let command = try FreeRDPCommand(
+            executable: client, profile: profile(), pkcs11Module: module, config: config,
+            askPass: AskPassCommand(executable: URL(filePath: "/x/distanto"), arguments: ["--askpass"]))
+        let session = [
+            "XDG_RUNTIME_DIR": "/run/user/1000", "WAYLAND_DISPLAY": "wayland-0", "DISPLAY": ":0",
+            "XAUTHORITY": "/run/user/1000/.mutter-Xwaylandauth", "XDG_SESSION_TYPE": "wayland",
+            "XDG_CURRENT_DESKTOP": "ubuntu:GNOME", "DBUS_SESSION_BUS_ADDRESS": "unix:path=/run/user/1000/bus",
+            "LANGUAGE": "cs:en",
+        ]
+        let environment = command.processEnvironment(
+            inheriting: session.merging(["LD_PRELOAD": "/tmp/x.so", "LD_LIBRARY_PATH": "/tmp"]) { $1 })
+        for (variable, value) in session { #expect(environment[variable] == value, "\(variable)") }
+        #expect(!environment.keys.contains { $0.hasPrefix("LD_") })
+    }
+}

@@ -307,3 +307,20 @@ struct ModuleApprovalsStorageTests {
         #expect(ModuleApprovals(savedIn: defaults, domain: domain).hashes.isEmpty)
     }
 }
+
+extension ModuleTrustTests {
+    /// The approval says why in the user's words: on Linux a known card software is asked about only
+    /// when its files are not protected, any other is unknown; on macOS it is the publisher.
+    @Test func theApprovalSaysWhy() {
+        let known = PKCS11ModuleLocator.knownMiddleware[0].modulePath
+        #if os(Linux)
+            #expect(ModuleProblem.needsApproval(path: known, sha256: "aa").approvalReason == .notProtected)
+            #expect(
+                ModuleProblem.needsApproval(path: "/opt/card/other.so", sha256: "aa").approvalReason == .unknownSoftware
+            )
+        #else
+            #expect(ModuleProblem.needsApproval(path: known, sha256: "aa").approvalReason == .unverifiedPublisher)
+        #endif
+        #expect(ModuleProblem.unreadable(path: known).approvalReason == nil)
+    }
+}

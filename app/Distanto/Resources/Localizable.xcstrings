@@ -18,6 +18,23 @@
         }
       }
     },
+    "%@ can be changed without the administrator's password. Distanto asks again whenever the file changes.": {
+      "extractionState": "manual",
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Soubor %@ lze změnit bez hesla správce. Distanto se zeptá znovu, kdykoli se soubor změní."
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Súbor %@ sa dá zmeniť bez hesla správcu. Distanto sa opýta znova, kedykoľvek sa súbor zmení."
+          }
+        }
+      }
+    },
     "%@ – valid until %@": {
       "extractionState": "manual",
       "localizations": {
@@ -1822,6 +1839,23 @@
         }
       }
     },
+    "Distanto does not know this smart card software.": {
+      "extractionState": "manual",
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Distanto tento software čipové karty nezná."
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Distanto tento softvér čipovej karty nepozná."
+          }
+        }
+      }
+    },
     "Distanto is the new name of CardGate and takes over its connections and settings. Quit CardGate (this ends its connection), then open Distanto again.": {
       "localizations": {
         "cs": {
@@ -2630,6 +2664,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Predtým prijímal silnejšie zabezpečenie, než ponúka teraz. Ak to jeho správca zmenil zámerne, pripojte sa so slabším zabezpečením. Inak môže ísť o odpočúvanie spojenia: nepripájajte sa a kontaktujte IT oddelenie."
+          }
+        }
+      }
+    },
+    "Its files can be changed without the administrator's password, so a harmful program could replace it and learn your PIN. Use it only if you installed it yourself from the card maker or got it from your IT department.": {
+      "extractionState": "manual",
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jeho soubory lze změnit bez hesla správce, takže by ho škodlivý program mohl podvrhnout a zjistit váš PIN. Použijte ho, jen pokud jste ho sami nainstalovali od výrobce karty nebo ho máte od IT oddělení."
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jeho súbory sa dajú zmeniť bez hesla správcu, takže by ho škodlivý program mohol podvrhnúť a zistiť váš PIN. Použite ho, len ak ste ho sami nainštalovali od výrobcu karty alebo ho máte od IT oddelenia."
           }
         }
       }
@@ -5588,6 +5639,23 @@
         }
       }
     },
+    "The smart card software is not protected against changes.": {
+      "extractionState": "manual",
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Software čipové karty není chráněný proti změnám."
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Softvér čipovej karty nie je chránený proti zmenám."
+          }
+        }
+      }
+    },
     "The system ended the remote desktop program": {
       "extractionState": "manual",
       "localizations": {
@@ -5839,6 +5907,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "Použiť modul od neovereného vydavateľa?"
+          }
+        }
+      }
+    },
+    "Use the unprotected smart card software?": {
+      "extractionState": "manual",
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Použít nechráněný software čipové karty?"
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Použiť nechránený softvér čipovej karty?"
+          }
+        }
+      }
+    },
+    "Use unknown smart card software?": {
+      "extractionState": "manual",
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Použít neznámý software čipové karty?"
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Použiť neznámy softvér čipovej karty?"
           }
         }
       }

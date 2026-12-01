@@ -46,8 +46,10 @@ struct WelcomeTextsTests {
     }
 
     @Test func approvalNamesTheModuleFile() {
-        let message = ModuleProblem.Approval.message(path: "/Library/Card/libcard.dylib")
-        #expect(message.arguments == [.text("libcard.dylib")])
+        for reason in ModuleProblem.ApprovalReason.allCases {
+            let message = ModuleProblem.Approval.message(path: "/Library/Card/libcard.dylib", reason: reason)
+            #expect(message.arguments == [.text("libcard.dylib")], "\(reason)")
+        }
     }
 }
 
@@ -69,10 +71,12 @@ extension AppCatalogTests {
             .unreadable(path: "/m"),
         ]
         texts += problems.flatMap { [$0.title, $0.message] }
-        texts += [
-            ModuleProblem.Approval.action, ModuleProblem.Approval.question, ModuleProblem.Approval.message(path: "/m"),
-            ModuleProblem.Approval.confirm, ModuleProblem.Approval.cancel,
-        ]
+        texts += [ModuleProblem.Approval.action, ModuleProblem.Approval.confirm, ModuleProblem.Approval.cancel]
+        for reason in ModuleProblem.ApprovalReason.allCases {
+            texts += [
+                ModuleProblem.Approval.question(reason), ModuleProblem.Approval.message(path: "/m", reason: reason),
+            ]
+        }
         texts += [CardReadiness.tileTitle, CardReadiness.checking, CardReadiness.downloadMiddleware]
         texts += [Welcome.title, Welcome.subtitle, Welcome.setUpStep, Welcome.setUpStepDetail, Welcome.setUp]
         let step = Welcome.CardStep(.ready(WelcomeTextsTests.certificate, expiresInDays: nil), locale: .texts(in: "en"))

@@ -24,7 +24,8 @@ enum Main {
             setpgid(0, 0)
             // The card's driver may write to the output too: only the result goes there.
             let output = ReservedOutput.reserve()
-            output.write(Data((PKCS11Probe.probe(module: module).encoded + "\n").utf8))
+            // The app may have stopped waiting (quit, a newer check): SIGPIPE then ends this process quietly.
+            try? output.write(contentsOf: Data((PKCS11Probe.probe(module: module).encoded + "\n").utf8))
             exit(0)
         } else {
             if let running = SingleInstance.otherInstance() {

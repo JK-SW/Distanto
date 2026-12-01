@@ -15,10 +15,11 @@ for tool in dpkg-deb dpkg-shlibdeps python3; do
   command -v "$tool" >/dev/null || die "$tool not found (README.en.md, Linux)"
 done
 
-# What SDL opens itself when the window appears (X11 or Wayland, OpenGL/EGL, input, screen saver);
-# dpkg-shlibdeps sees only what the programs are linked to. Names as in Ubuntu 24.04 and Debian 13.
+# What SDL opens itself when the window appears (X11 or Wayland, OpenGL/EGL, input, screen saver)
+# and the SVG loader of GdkPixbuf (the app's picture); dpkg-shlibdeps sees only what the programs are linked to. Names as in Ubuntu 24.04 and Debian 13.
 RUNTIME=(libx11-6 libx11-xcb1 libxext6 libxcursor1 libxi6 libxrandr2 libxss1 libxfixes3 libxkbcommon0
-  libwayland-client0 libwayland-cursor0 libwayland-egl1 libdecor-0-0 libegl1 libgl1 libudev1 libdbus-1-3)
+  libwayland-client0 libwayland-cursor0 libwayland-egl1 libdecor-0-0 libegl1 libgl1 libudev1 libdbus-1-3
+  librsvg2-common)
 
 # The version of what was staged (it may be older than VERSION if it was not staged again).
 version="$(tr -d '[:space:]' <"$STAGE/usr/share/distanto/version")"

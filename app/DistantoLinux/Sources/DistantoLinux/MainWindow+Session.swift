@@ -29,7 +29,7 @@ extension MainWindow {
             [label(profile.name, "title-1"), label(profile.computer.description, "title-3", "dim-label")])
         gtk_widget_set_valign(names, GTK_ALIGN_CENTER)
         let header = box(
-            GTK_ORIENTATION_HORIZONTAL, spacing: 20, [icon("computer-symbolic", size: 76, "accent"), names])
+            GTK_ORIENTATION_HORIZONTAL, spacing: 20, [illustration(width: 76), names])
         gtk_widget_set_halign(header, GTK_ALIGN_CENTER)
 
         var overview: Widget?

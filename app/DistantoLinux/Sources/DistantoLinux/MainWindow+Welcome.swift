@@ -38,7 +38,7 @@ extension MainWindow {
         on(importFile, "clicked") { [weak self] in self?.chooseRDPFile() }
         return centered(
             [
-                icon("computer-symbolic", size: 96, "accent"),
+                illustration(width: 96),
                 box(GTK_ORIENTATION_VERTICAL, spacing: 8, [title, subtitle]), steps,
             ]
                 + [problem.map(moduleNotice)].compactMap(\.self)
