@@ -150,6 +150,11 @@ known_upstream_findings() {
     # user-to-user ticket encoding (KRB_TGT_REP), which Distanto does not use; patch 0015 is elsewhere
     winpr/libwinpr/sspi/Kerberos/kerberos.c)
       echo "Access to field 'cbBuffer' results in a dereference of a null pointer (loaded from variable 'buf') [core.NullDereference]" ;;
+    # the terminal's stream on the error path of reading from a terminal (FreeRDP marks both NOLINT);
+    # patch 0026 adds only a call at the top of that function
+    libfreerdp/utils/passphrase.c)
+      echo "Opened stream never closed. Potential resource leak [unix.Stream]"
+      echo "Opened stream never closed. Potential resource leak [unix.Stream]" ;;
     *) ;;
   esac
 }
@@ -164,7 +169,7 @@ analyze_patched_sources() {
     libfreerdp/core/freerdp.c client/common/client.c client/SDL/SDL3/sdl_monitor.cpp client/SDL/SDL3/sdl_context.cpp \
     client/SDL/SDL3/sdl_freerdp.cpp client/SDL/SDL3/sdl_utils.cpp client/SDL/SDL3/sdl_input.cpp \
     client/SDL/SDL3/sdl_window.cpp client/SDL/SDL3/sdl_disp.cpp client/SDL/SDL3/sdl_titlebar.cpp \
-    client/SDL/SDL3/sdl_titlebar_macos.mm winpr/libwinpr/ncrypt/ncrypt_pkcs11.c; do
+    client/SDL/SDL3/sdl_titlebar_macos.mm winpr/libwinpr/ncrypt/ncrypt_pkcs11.c libfreerdp/utils/passphrase.c; do
     [[ $PLATFORM == linux && "$file" == *_macos.mm ]] && continue   # built on macOS only
     cmd="$(python3 -I -c '
 import json, shlex, sys

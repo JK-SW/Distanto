@@ -2,29 +2,103 @@ internal import CAdw
 import DistantoKit
 import Foundation
 
-/// The app's picture (`Illustration`, the same as the macOS app's) in the light or dark style, as
-/// wide as `width`; drawn from SVG at twice the size, so it stays sharp on a scaled display. When
-/// the system cannot load SVG, a plain computer icon in the accent colour.
+/// The app's picture (`Illustration`, the same as the macOS app's), `width` wide, drawn with cairo
+/// in the light or dark style: sharp at any scale. `redrawIllustrations` draws it again when the
+/// style changes.
 @MainActor
 func illustration(width: Int32) -> Widget? {
+    let area = gtk_drawing_area_new()
     let height = Int32((Double(width) * Illustration.height / Illustration.width).rounded())
-    let dark = adw_style_manager_get_dark(adw_style_manager_get_default()) != 0
-    let svg = Data(Illustration.svg(dark: dark).utf8)
-    let bytes = svg.withUnsafeBytes { g_bytes_new($0.baseAddress, gsize($0.count)) }
-    defer { g_bytes_unref(bytes) }
-    let stream = g_memory_input_stream_new_from_bytes(bytes)
-    defer { g_object_unref(UnsafeMutableRawPointer(stream)) }
-    guard let pixbuf = gdk_pixbuf_new_from_stream_at_scale(stream, width * 2, height * 2, 1, nil, nil) else {
-        return icon("computer-symbolic", size: width, "accent")
+    gtk_drawing_area_set_content_width(cast(area), width)
+    gtk_drawing_area_set_content_height(cast(area), height)
+    gtk_widget_set_halign(area, GTK_ALIGN_CENTER)
+    gtk_widget_set_valign(area, GTK_ALIGN_CENTER)
+    gtk_drawing_area_set_draw_func(cast(area), drawIllustration, nil, nil)
+    return area
+}
+
+/// Draws the pictures under `widget` again (the light or dark style changed): they only paint.
+@MainActor
+func redrawIllustrations(under widget: Widget?) {
+    guard let widget else { return }
+    if g_type_check_instance_is_a(UnsafeMutablePointer(OpaquePointer(widget)), gtk_drawing_area_get_type()) != 0 {
+        gtk_widget_queue_draw(widget)
     }
-    defer { g_object_unref(UnsafeMutableRawPointer(pixbuf)) }
-    let texture = gdk_texture_new_for_pixbuf(pixbuf)
-    defer { g_object_unref(UnsafeMutableRawPointer(texture)) }
-    let picture = gtk_picture_new_for_paintable(texture)
-    gtk_picture_set_content_fit(cast(picture), GTK_CONTENT_FIT_CONTAIN)
-    gtk_picture_set_can_shrink(cast(picture), 1)
-    gtk_widget_set_size_request(picture, width, height)
-    gtk_widget_set_halign(picture, GTK_ALIGN_CENTER)
-    gtk_widget_set_valign(picture, GTK_ALIGN_CENTER)
-    return picture
+    var child = gtk_widget_get_first_child(widget)
+    while let current = child {
+        redrawIllustrations(under: current)
+        child = gtk_widget_get_next_sibling(current)
+    }
+}
+
+private let drawIllustration: GtkDrawingAreaDrawFunc = { _, cairo, width, height, _ in
+    guard let cairo else { return }
+    // GTK draws on the main thread.
+    let dark = MainActor.assumeIsolated { adw_style_manager_get_dark(adw_style_manager_get_default()) != 0 }
+    cairo_scale(cairo, Double(width) / Illustration.width, Double(height) / Illustration.height)
+    for layer in Illustration.layers(dark: dark) {
+        cairo_save(cairo)
+        if layer.rotation != 0 {
+            cairo_translate(cairo, layer.pivot.x, layer.pivot.y)
+            cairo_rotate(cairo, layer.rotation * .pi / 180)
+            cairo_translate(cairo, -layer.pivot.x, -layer.pivot.y)
+        }
+        for shape in layer.shapes { draw(shape, cairo) }
+        cairo_restore(cairo)
+    }
+}
+
+private func draw(_ shape: Illustration.Shape, _ cairo: OpaquePointer) {
+    switch shape {
+    case .roundedRect(let x, let y, let width, let height, let radius, let fill, let stroke, let lineWidth):
+        // Circular corners, as the macOS app draws them.
+        cairo_new_sub_path(cairo)
+        cairo_arc(cairo, x + width - radius, y + radius, radius, -.pi / 2, 0)
+        cairo_arc(cairo, x + width - radius, y + height - radius, radius, 0, .pi / 2)
+        cairo_arc(cairo, x + radius, y + height - radius, radius, .pi / 2, .pi)
+        cairo_arc(cairo, x + radius, y + radius, radius, .pi, 3 * .pi / 2)
+        cairo_close_path(cairo)
+        switch fill {
+        case .color(let color):
+            source(color, cairo)
+            cairo_fill_preserve(cairo)
+        case .verticalGradient(let top, let bottom, let startY, let endY):
+            let gradient = cairo_pattern_create_linear(0, startY, 0, endY)
+            cairo_pattern_add_color_stop_rgba(gradient, 0, top.red, top.green, top.blue, top.opacity)
+            cairo_pattern_add_color_stop_rgba(gradient, 1, bottom.red, bottom.green, bottom.blue, bottom.opacity)
+            cairo_set_source(cairo, gradient)
+            cairo_fill_preserve(cairo)
+            cairo_pattern_destroy(gradient)
+        }
+        if let stroke {
+            source(stroke, cairo)
+            cairo_set_line_width(cairo, lineWidth)
+            cairo_stroke(cairo)
+        }
+        cairo_new_path(cairo)
+    case .lines(let steps, let color, let width, let roundCaps):
+        cairo_new_path(cairo)
+        for step in steps {
+            switch step {
+            case .move(let point): cairo_move_to(cairo, point.x, point.y)
+            case .line(let point): cairo_line_to(cairo, point.x, point.y)
+            case .arc(let center, let radius, let start, let end, let clockwise):
+                // SwiftUI's counterclockwise (y down) goes towards larger angles, as cairo_arc.
+                let (first, last) = (start * .pi / 180, end * .pi / 180)
+                if clockwise {
+                    cairo_arc_negative(cairo, center.x, center.y, radius, first, last)
+                } else {
+                    cairo_arc(cairo, center.x, center.y, radius, first, last)
+                }
+            }
+        }
+        source(color, cairo)
+        cairo_set_line_width(cairo, width)
+        cairo_set_line_cap(cairo, roundCaps ? CAIRO_LINE_CAP_ROUND : CAIRO_LINE_CAP_BUTT)
+        cairo_stroke(cairo)
+    }
+}
+
+private func source(_ color: Illustration.Color, _ cairo: OpaquePointer) {
+    cairo_set_source_rgba(cairo, color.red, color.green, color.blue, color.opacity)
 }
