@@ -201,6 +201,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             model?.onClientEnded = { [weak self] in self?.clientEnded() }
             model?.onShowLog = { [weak self] in self?.showLog() }
             followSession()
+            openFiles()
         }
     }
     private var windows = SessionWindowPolicy()
@@ -210,6 +211,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private let reconnectNotice = ReconnectNotice()
     /// Quitting waits for the client to end (`applicationShouldTerminate`).
     private var quit = PendingQuit()
+    /// `.rdp` files opened with the app; when they started it, they wait for the main window's model.
+    private var openedFiles: [URL] = []
 
     private var mainWindow: NSWindow? {
         NSApp.windows.first { $0.identifier?.rawValue.hasPrefix(WindowID.main) == true }
@@ -301,6 +304,42 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         if windows.forwardsActivation(windowVisible: windowVisible, modalOpen: NSApp.modalWindow != nil) {
             showDesktop()
         }
+    }
+
+    /// Finder (double-click, Open With): the first file, as Import does (the editor holds one
+    /// connection), in the main window, which comes forward.
+    func application(_: NSApplication, open urls: [URL]) {
+        openedFiles = urls
+        openFiles()
+    }
+
+    private func openFiles() {
+        guard let model, let file = openedFiles.first else { return }
+        openedFiles = []
+        if model.isBusy {
+            // Over the remote desktop the main window would stay hidden (`forwardActivation`), or stay
+            // in front of it afterwards: a modal alert, then the desktop again.
+            DispatchQueue.main.async { [weak self] in
+                MainActor.assumeIsolated { self?.cannotOpenDuringConnection() }
+            }
+            return
+        }
+        if let mainWindow {
+            mainWindow.makeKeyAndOrderFront(nil)
+        } else {
+            model.openMainWindow?()
+        }
+        NSApp.activate()
+        model.open(rdpFile: file)
+    }
+
+    private func cannotOpenDuringConnection() {
+        NSApp.activate()
+        let alert = NSAlert()
+        alert.messageText = AppAlert.rdpDuringConnection.title.translated()
+        alert.informativeText = AppAlert.rdpDuringConnection.message.translated()
+        alert.runModal()
+        showDesktop()
     }
 
     func applicationShouldHandleReopen(_: NSApplication, hasVisibleWindows _: Bool) -> Bool {

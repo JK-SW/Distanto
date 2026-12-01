@@ -32,6 +32,7 @@ struct ContentView: View {
         }
         .onAppear {
             model.openLogWindow = { openWindow(id: WindowID.log) }
+            model.openMainWindow = { openWindow(id: WindowID.main) }
         }
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
             model.refreshMiddleware()

@@ -128,6 +128,8 @@ public final class AppModel {
     public var onShowLog: (() -> Void)?
     /// Opens the log window (a SwiftUI action, set by the main window's view).
     @ObservationIgnored public var openLogWindow: (() -> Void)?
+    /// Opens the main window again after it was closed (as `openLogWindow`).
+    @ObservationIgnored public var openMainWindow: (() -> Void)?
     /// The update settings and the last check (`Updater.diagnostics`), for the saved log.
     @ObservationIgnored public var updateStatus: (() -> [(String, String)])?
     public private(set) var middleware: PKCS11ModuleLocator.Middleware?
@@ -329,7 +331,7 @@ public final class AppModel {
     }
 
     /// The hidden setting offers keeping an idle session active in the editor.
-    private var keepSessionActiveAvailable: Bool { SessionOptions.keepSessionActiveAvailable(in: platform.defaults) }
+    var keepSessionActiveAvailable: Bool { SessionOptions.keepSessionActiveAvailable(in: platform.defaults) }
 
     /// A new or edited connection would change the selected one while a connection starts or runs.
     public func beginNewProfile() {
@@ -358,28 +360,6 @@ public final class AppModel {
         if profiles.isEmpty { securityMemory.forgetAnchors() }
         editing = nil
         if selectionMoved { selectionChanged() } else { persist() }
-    }
-
-    /// Opens the editor pre-filled from an `.rdp` file; the user confirms with Save. (A file chosen
-    /// in a sandboxed app's file dialog must be accessible while this runs.)
-    public func importRDP(from url: URL) {
-        guard !isBusy else { return }  // chosen while a connection started meanwhile
-        do {
-            let name = url.deletingPathExtension().lastPathComponent
-            let profile = try RDPFile(contentsOf: url).makeProfile(name: name)
-            editing = ProfileEditor(importing: profile, keepSessionActiveAvailable: keepSessionActiveAvailable)
-        } catch {
-            logger.error("Cannot import \(hashed: url.lastPathComponent): \(private: error)")
-            alert = .rdpUnreadable
-        }
-    }
-
-    /// A chosen file that cannot be read as a local file (on Linux one in a network location
-    /// without a local path): the same alert as for an unreadable file.
-    public func cannotImportRDP(named name: String) {
-        guard !isBusy else { return }
-        logger.error("Cannot import \(hashed: name): not a local file")
-        alert = .rdpUnreadable
     }
 
     // MARK: - Middleware and connection

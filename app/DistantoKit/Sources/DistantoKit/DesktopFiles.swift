@@ -25,6 +25,12 @@ public struct DesktopFiles: Sendable {
 
     public var desktopEntryName: String { "\(applicationID).desktop" }
     public var metainfoName: String { "\(applicationID).metainfo.xml" }
+    /// In `share/mime/packages`.
+    public var mimeTypesName: String { "\(applicationID).xml" }
+
+    /// The type of Remote Desktop files, as Windows App names it on macOS (shared-mime-info does
+    /// not know it: the file manager would show them as text and not offer the app).
+    public static let rdpMIMEType = "application/x-rdp"
 
     /// The translations, in a stable order.
     var languages: [String] {
@@ -39,8 +45,10 @@ public struct DesktopFiles: Sendable {
             lines.append("Comment[\(language)]=" + Self.entryValue(summary(language)))
         }
         lines += [
-            "Exec=distanto", "Icon=\(applicationID)", "Terminal=false", "Categories=Network;RemoteAccess;",
-            "StartupNotify=true", "SingleMainWindow=true",
+            // Files opened with the app (double-click, Open With) as URIs: one in a network location
+            // may have no local path (`AppModel.openRDPFile(notLocalNamed:)`).
+            "Exec=distanto %U", "Icon=\(applicationID)", "Terminal=false", "Categories=Network;RemoteAccess;",
+            "MimeType=\(Self.rdpMIMEType);", "StartupNotify=true", "SingleMainWindow=true",
         ]
         return lines.joined(separator: "\n") + "\n"
     }
@@ -71,6 +79,7 @@ public struct DesktopFiles: Sendable {
             #"  <launchable type="desktop-id">\#(desktopEntryName)</launchable>"#,
             "  <provides>",
             "    <binary>distanto</binary>",
+            "    <mediatype>\(Self.rdpMIMEType)</mediatype>",
             "  </provides>",
             #"  <content_rating type="oars-1.1"/>"#,
         ]
@@ -82,6 +91,19 @@ public struct DesktopFiles: Sendable {
             ]
         }
         lines.append("</component>")
+        return lines.joined(separator: "\n") + "\n"
+    }
+
+    /// The type of `.rdp` files for shared-mime-info (any case of the extension; Remote Desktop
+    /// files are UTF-8 or UTF-16 text, so not a kind of `text/plain`).
+    public var mimeTypes: String {
+        var lines = [
+            #"<?xml version="1.0" encoding="UTF-8"?>"#,
+            #"<mime-info xmlns="http://www.freedesktop.org/standards/shared-mime-info">"#,
+            #"  <mime-type type="\#(Self.rdpMIMEType)">"#,
+        ]
+        lines += translated(element: "comment", indent: "    ") { [rdpFileType($0)] }
+        lines += [#"    <glob pattern="*.rdp"/>"#, "  </mime-type>", "</mime-info>"]
         return lines.joined(separator: "\n") + "\n"
     }
 

@@ -5,6 +5,11 @@ verze se číslují podle [Semantic Versioning](https://semver.org/lang/cs/). Ak
 
 ## [Unreleased]
 
+### Přidáno
+- Soubor `.rdp` jde otevřít přímo z Finderu (Otevřít v aplikaci → Distanto, nebo dvojklikem, pokud Distanto
+  je pro soubory .rdp nastavené jako výchozí aplikace): otevře se nastavení připojení vyplněné ze souboru, stejně jako
+  po importu. Během připojení nebo při otevřeném nastavení připojení Distanto řekne, proč soubor teď neotevře.
+
 ### Opraveno
 - Po smazání připojení, které bylo vybrané jen proto, že bylo první v seznamu, se pro nově vybrané
   připojení znovu načte modul karty a ověří brána (dřív zůstal stav brány z předchozího připojení).

@@ -2,7 +2,7 @@ import DistantoKit
 import Foundation
 
 // Writes what a Linux package installs for the desktop (`DesktopFiles`) into a `share` directory:
-// the menu entry, the software centre's description and the icon. Not installed itself
+// the menu entry, the software centre's description, the type of `.rdp` files and the icon. Not installed itself
 // (scripts/stage-linux.sh runs it).
 // Usage: distanto-desktop-files CATALOG ICON.svg SHARE [VERSION DATE]
 
@@ -20,6 +20,7 @@ do {
     let places = [
         ("applications", files.desktopEntryName, Data(files.desktopEntry.utf8)),
         ("metainfo", files.metainfoName, Data(files.metainfo.utf8)),
+        ("mime/packages", files.mimeTypesName, Data(files.mimeTypes.utf8)),
         ("icons/hicolor/scalable/apps", files.iconName, try Data(contentsOf: URL(filePath: arguments[1]))),
     ]
     for (directory, name, data) in places {
