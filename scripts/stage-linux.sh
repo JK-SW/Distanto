@@ -8,14 +8,21 @@
 #   usr/share/distanto/Localizable.xcstrings    the texts: the catalog the macOS app compiles
 #   usr/share/distanto/version                  VERSION (the diagnostics, `distanto --version`)
 #   usr/share/doc/distanto/                     the licence and the third-party notices
+#   usr/share/applications, metainfo, icons     the menu entry, the software centre's description and
+#                                               the icon (DesktopFiles in DistantoKit, translated
+#                                               from the catalog)
 # The app finds the rest relative to itself (LinuxPaths, Texts.catalogLocations), so the tree works
-# wherever it is unpacked. Then checks it: Swift is linked in, the libraries are there, the app
+# wherever it is unpacked when started directly; the menu entry starts `distanto` from PATH, as
+# installed in /usr/bin by the packages. Then checks it: Swift is linked in, the libraries are there, the app
 # reads its version.
 source "$(dirname "$0")/common.sh"
 
 [[ $PLATFORM == linux ]] || die "Linux only"
 [[ -x "$HELPER/$CLIENT" ]] || die "run scripts/assemble-helper.sh first"
 command -v swift >/dev/null || die "swift not found (README.en.md, Linux)"
+for tool in desktop-file-validate appstreamcli; do
+  command -v "$tool" >/dev/null || die "$tool not found (README.en.md, Linux)"
+done
 
 STAGE="$BUILD/linux-root"
 package="$ROOT/app/DistantoLinux"
@@ -25,6 +32,15 @@ build=(-c release --static-swift-stdlib --package-path "$package")
 log "Building the app (release)"
 swift build "${build[@]}"
 bin="$(swift build "${build[@]}" --show-bin-path)"
+# The release date of VERSION (none for a version not released yet). Between releases VERSION is
+# still the last release's, as everywhere in the app (`--version`, About); packages are built
+# only from the release. Compared as text: a version may hold characters a pattern would read
+# otherwise (`1.0.0+1`); spaces and a CR at the end of the line do not count.
+released="$(awk -v heading="## [$version] - " 'index($0, heading) == 1 {
+  date = substr($0, length(heading) + 1)
+  sub(/[ \t\r]+$/, "", date)
+  if (date ~ /^[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]$/) print date
+}' "$ROOT/CHANGELOG.md")"
 
 log "Assembling $STAGE"
 rm -rf "$STAGE"
@@ -38,6 +54,8 @@ cp "$ROOT/app/Distanto/Resources/Localizable.xcstrings" "$STAGE/usr/share/distan
 printf '%s\n' "$version" >"$STAGE/usr/share/distanto/version"
 cp "$ROOT/LICENSE" "$ROOT/NOTICE" "$STAGE/usr/share/doc/distanto/"
 "$ROOT/scripts/third-party-notices.sh" --linux-app >"$STAGE/usr/share/doc/distanto/ThirdPartyNotices.txt"
+"$bin/distanto-desktop-files" "$ROOT/app/Distanto/Resources/Localizable.xcstrings" \
+  "$ROOT/app/DistantoLinux/Resources/distanto.svg" "$STAGE/usr/share" ${released:+"$version" "$released"}
 
 log "Checking the installed layout"
 missing="$(ldd "$STAGE/usr/bin/distanto" \
@@ -49,5 +67,14 @@ shown="$("$STAGE/usr/bin/distanto" --version)"
 for file in usr/lib/distanto/bin/sdl-freerdp usr/share/distanto/Localizable.xcstrings; do
   [[ -f "$STAGE/$file" ]] || die "$file is missing"
 done
+# Named by the app's ID (DesktopFiles.linuxApplicationID): one of each.
+share="$STAGE/usr/share"
+entry=("$share"/applications/*.desktop)
+id="$(basename "${entry[0]}" .desktop)"
+[[ ${#entry[@]} -eq 1 && -f "$share/metainfo/$id.metainfo.xml" && -f "$share/icons/hicolor/scalable/apps/$id.svg" ]] \
+  || die "the menu entry, description and icon do not match"
+desktop-file-validate "${entry[0]}"
+# Without the network: the URLs are not fetched (CI, a build without access).
+appstreamcli validate --no-net --explain "$share/metainfo/$id.metainfo.xml"
 
 log "Installed layout ready in $STAGE ($(du -sh "$STAGE" | cut -f1))"

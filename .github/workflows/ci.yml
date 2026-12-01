@@ -81,7 +81,7 @@ jobs:
             libx11-dev libxext-dev libxrandr-dev libxcursor-dev libxi-dev libxss-dev libxtst-dev \
             libxkbcommon-dev libwayland-dev wayland-protocols libdecor-0-dev libegl-dev libgl-dev \
             libdrm-dev libgbm-dev libpulse-dev libdbus-1-dev libudev-dev libcurl4-openssl-dev \
-            libadwaita-1-dev
+            libadwaita-1-dev desktop-file-utils appstream
 
       - name: Show toolchain
         run: clang --version && cmake --version

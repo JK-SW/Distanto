@@ -101,8 +101,8 @@ enum LinuxLog {
 }
 
 enum LinuxPaths {
-    /// The desktop's ID of the app (reverse DNS without the hyphen, which app IDs do not allow).
-    static let applicationID = "io.github.jk_sw.Distanto"
+    /// The desktop's ID of the app (also of its menu entry and icon: `DesktopFiles`).
+    static let applicationID = DesktopFiles.linuxApplicationID
     static let askPassArgument = "--askpass"
     /// `distanto --version` prints the version and ends (`scripts/stage-linux.sh` checks the
     /// installed tree with it).

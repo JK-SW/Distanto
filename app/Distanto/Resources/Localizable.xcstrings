@@ -1788,6 +1788,23 @@
         }
       }
     },
+    "Distanto connects to a remote computer through an RD Gateway that requires signing in with a smart card or token.": {
+      "extractionState": "manual",
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Distanto se připojí ke vzdálenému počítači přes RD Gateway, která vyžaduje přihlášení čipovou kartou nebo tokenem."
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Distanto sa pripojí k vzdialenému počítaču cez RD Gateway, ktorá vyžaduje prihlásenie čipovou kartou alebo tokenom."
+          }
+        }
+      }
+    },
     "Distanto is the new name of CardGate and takes over its connections and settings. Quit CardGate (this ends its connection), then open Distanto again.": {
       "localizations": {
         "cs": {
@@ -3296,6 +3313,23 @@
         }
       }
     },
+    "Remote desktop with smart card sign-in": {
+      "extractionState": "manual",
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vzdálená plocha s přihlášením čipovou kartou"
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vzdialená plocha s prihlásením čipovou kartou"
+          }
+        }
+      }
+    },
     "Remove the card or token and insert it again.": {
       "extractionState": "manual",
       "localizations": {
@@ -3377,6 +3411,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Uloží archív ZIP s dôležitými správami, celým logom a diagnostickými údajmi, bez mien počítača, brány a vášho účtu, aby ste ho mohli poslať IT oddeleniu"
+          }
+        }
+      }
+    },
+    "Save your connections, insert the card, enter its PIN and the remote desktop opens. Before connecting, Distanto checks the card, the gateway and the computer's certificate, and explains every problem with a recommended step.": {
+      "extractionState": "manual",
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Uložte si připojení, vložte kartu, zadejte PIN a otevře se vzdálená plocha. Před připojením Distanto zkontroluje kartu, bránu i certifikát počítače a u každého problému doporučí další krok."
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Uložte si pripojenia, vložte kartu, zadajte PIN a otvorí sa vzdialená plocha. Pred pripojením Distanto skontroluje kartu, bránu aj certifikát počítača a pri každom probléme odporučí ďalší krok."
           }
         }
       }
