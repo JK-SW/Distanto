@@ -152,20 +152,32 @@ public struct FreeRDPCommand: Equatable, Sendable {
     /// libraries to load (`DYLD_INSERT_LIBRARIES`, on Linux `LD_PRELOAD`). The proxy variables
     /// stay: FreeRDP connects to the gateway through them (`libfreerdp/core/proxy.c`). On Linux the
     /// desktop session's: without them SDL finds no display (Wayland, X11) and the sound no server,
-    /// the PIN dialog no display either; `LANGUAGE` is the language the user chose (glib reads it first).
+    /// the PIN dialog no display either; `LANGUAGE` is the language the user chose (glib reads it first);
+    /// GTK's data folders (also the user's, with their icon and cursor themes), theme, input method, scale and
+    /// the cursor's theme and size.
     public static let inheritedVariables: Set<String> = [
         "HOME", "USER", "LOGNAME", "TMPDIR", "PATH", "SHELL", "LANG", "__CF_USER_TEXT_ENCODING",
         "https_proxy", "HTTPS_PROXY", "no_proxy", "NO_PROXY",
         "LANGUAGE", "XDG_RUNTIME_DIR", "XDG_SESSION_TYPE", "XDG_CURRENT_DESKTOP", "WAYLAND_DISPLAY", "DISPLAY",
-        "XAUTHORITY", "DBUS_SESSION_BUS_ADDRESS",
+        "XAUTHORITY", "DBUS_SESSION_BUS_ADDRESS", "XDG_DATA_DIRS", "GTK_IM_MODULE", "XMODIFIERS", "GDK_SCALE",
+        "XCURSOR_THEME", "XCURSOR_SIZE", "XDG_DATA_HOME", "GTK_THEME",
     ]
+
+    /// Linux: the user's own `XDG_CONFIG_HOME` (empty when it was not set): the client gets its own
+    /// folder there, the PIN dialog puts this one back for GTK and dconf.
+    public static let userConfigHomeVariable = "DISTANTO_USER_CONFIG_HOME"
 
     /// The environment to start the client with: the allowed variables of `inherited` (and the
     /// locale, `LC_*`) and this command's own variables.
     public func processEnvironment(inheriting inherited: [String: String]) -> [String: String] {
-        inherited
+        var result =
+            inherited
             .filter { Self.inheritedVariables.contains($0.key) || $0.key.hasPrefix("LC_") }
             .merging(environment) { _, own in own }
+        #if os(Linux)
+            result[Self.userConfigHomeVariable] = inherited["XDG_CONFIG_HOME"] ?? ""
+        #endif
+        return result
     }
 
     /// A PKCS#11 module path FreeRDP can take as a sub-option (it splits them at commas).

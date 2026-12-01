@@ -5,8 +5,9 @@ import Foundation
 // The app's executable also runs its helper processes (as on macOS): the card check, which may
 // hang in the card's driver and is then stopped with its process group, and the PIN dialog.
 let arguments = Array(CommandLine.arguments.dropFirst())
-// A closed pipe or terminal (the app stopped reading the card check, the client ended, the terminal
-// it was started from closed) makes a write fail instead of ending the process.
+// A closed pipe or socket makes a write fail instead of ending the process: the card check's and the
+// PIN dialog's answer nobody reads any more (the app stopped waiting, the client ended), the app's
+// log on standard error (journald restarted, a terminal's pipe closed). The client ignores it too.
 signal(SIGPIPE, SIG_IGN)
 if arguments.first == CardMonitor.checkArgument {
     _ = distanto_disable_core_dumps()  // the card's module is loaded (the PIN dialog: `PINWindow`)

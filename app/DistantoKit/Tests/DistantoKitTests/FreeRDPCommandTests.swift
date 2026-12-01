@@ -420,11 +420,22 @@ extension FreeRDPCommandTests {
             "XDG_RUNTIME_DIR": "/run/user/1000", "WAYLAND_DISPLAY": "wayland-0", "DISPLAY": ":0",
             "XAUTHORITY": "/run/user/1000/.mutter-Xwaylandauth", "XDG_SESSION_TYPE": "wayland",
             "XDG_CURRENT_DESKTOP": "ubuntu:GNOME", "DBUS_SESSION_BUS_ADDRESS": "unix:path=/run/user/1000/bus",
-            "LANGUAGE": "cs:en",
+            "LANGUAGE": "cs:en", "XDG_DATA_DIRS": "/usr/local/share:/usr/share", "GTK_IM_MODULE": "ibus",
+            "XMODIFIERS": "@im=ibus", "GDK_SCALE": "2", "XCURSOR_THEME": "Adwaita", "XCURSOR_SIZE": "48",
+            "XDG_DATA_HOME": "/home/u/.data", "GTK_THEME": "Adwaita:dark",
         ]
         let environment = command.processEnvironment(
             inheriting: session.merging(["LD_PRELOAD": "/tmp/x.so", "LD_LIBRARY_PATH": "/tmp"]) { $1 })
         for (variable, value) in session { #expect(environment[variable] == value, "\(variable)") }
+        // Linux: the PIN dialog puts the user's configuration back (the client has its own folder).
+        let custom = command.processEnvironment(inheriting: ["XDG_CONFIG_HOME": "/home/u/.cfg"])
+        #expect(custom["XDG_CONFIG_HOME"] == config.directory.path(percentEncoded: false))
+        #if os(Linux)
+            #expect(environment[FreeRDPCommand.userConfigHomeVariable] == "")
+            #expect(custom[FreeRDPCommand.userConfigHomeVariable] == "/home/u/.cfg")
+        #else
+            #expect(custom[FreeRDPCommand.userConfigHomeVariable] == nil)
+        #endif
         #expect(!environment.keys.contains { $0.hasPrefix("LD_") })
     }
 }

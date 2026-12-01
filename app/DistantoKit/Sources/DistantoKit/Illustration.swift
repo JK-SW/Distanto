@@ -2,7 +2,7 @@ import Foundation
 
 /// The app's picture (the welcome screen, a connection's overview): a monitor with a lock and a
 /// smart card tilted in front of it, in the app's own colours (not the system's accent). Both apps
-/// draw it from this description – macOS in a Canvas, Linux as SVG (`svg(dark:)`) – so it looks the same.
+/// draw it from this description – macOS in a SwiftUI Canvas, Linux with cairo – so it looks the same.
 public enum Illustration {
     /// The coordinates' extent; the picture keeps this aspect ratio.
     public static let width = 132.0
@@ -29,7 +29,8 @@ public enum Illustration {
     public enum Step: Equatable, Sendable {
         case move(Point)
         case line(Point)
-        /// As SwiftUI's `Path.addArc` (degrees, y pointing down, `clockwise` as SwiftUI counts it).
+        /// As SwiftUI's `Path.addArc` (degrees, y pointing down, `clockwise` as SwiftUI counts it:
+        /// `false` goes towards larger angles, as cairo's `cairo_arc`).
         case arc(center: Point, radius: Double, start: Double, end: Double, clockwise: Bool)
     }
 
@@ -104,98 +105,5 @@ public enum Illustration {
             .roundedRect(
                 x: 101, y: 68, width: 13, height: 3, radius: 1.5, fill: .color(paleLine), stroke: nil, lineWidth: 0),
         ]
-    }
-
-    // MARK: - SVG
-
-    /// The picture as an SVG document (Linux draws it with the system's SVG loader).
-    public static func svg(dark: Bool) -> String {
-        var definitions: [String] = []
-        var body: [String] = []
-        for layer in layers(dark: dark) {
-            let shapes = layer.shapes.map { element($0, definitions: &definitions) }
-            if layer.rotation == 0 {
-                body += shapes
-            } else {
-                let turn = "rotate(\(number(layer.rotation)) \(number(layer.pivot.x)) \(number(layer.pivot.y)))"
-                body.append("<g transform=\"\(turn)\">" + shapes.joined() + "</g>")
-            }
-        }
-        return #"<svg xmlns="http://www.w3.org/2000/svg" width="\#(number(width))" height="\#(number(height))" "#
-            + #"viewBox="0 0 \#(number(width)) \#(number(height))">"#
-            + (definitions.isEmpty ? "" : "<defs>" + definitions.joined() + "</defs>")
-            + body.joined() + "</svg>\n"
-    }
-
-    private static func element(_ shape: Shape, definitions: inout [String]) -> String {
-        switch shape {
-        case .roundedRect(let x, let y, let width, let height, let radius, let fill, let stroke, let lineWidth):
-            var attributes = [
-                "x": x, "y": y, "width": width, "height": height, "rx": radius,
-            ].sorted { $0.key < $1.key }.map { "\($0.key)=\"\(number($0.value))\"" }
-            attributes.append(paint(fill, definitions: &definitions))
-            if let stroke { attributes.append(strokeAttributes(stroke, width: lineWidth)) }
-            return "<rect " + attributes.joined(separator: " ") + "/>"
-        case .lines(let steps, let color, let width, let roundCaps):
-            var path: [String] = []
-            var current = Point(x: 0, y: 0)
-            for step in steps {
-                switch step {
-                case .move(let point):
-                    path.append("M\(number(point.x)) \(number(point.y))")
-                    current = point
-                case .line(let point):
-                    path.append("L\(number(point.x)) \(number(point.y))")
-                    current = point
-                case .arc(let center, let radius, let start, let end, let clockwise):
-                    let first = onCircle(center, radius, start)
-                    if first != current { path.append("L\(number(first.x)) \(number(first.y))") }
-                    // SwiftUI's counterclockwise (y down) is the angles' increasing direction: SVG's sweep 1.
-                    let travelled = (clockwise ? start - end : end - start).truncatingRemainder(dividingBy: 360)
-                    let large = (travelled < 0 ? travelled + 360 : travelled) > 180 ? 1 : 0
-                    current = onCircle(center, radius, end)
-                    path.append(
-                        "A\(number(radius)) \(number(radius)) 0 \(large) \(clockwise ? 0 : 1) "
-                            + "\(number(current.x)) \(number(current.y))")
-                }
-            }
-            return "<path d=\"\(path.joined(separator: " "))\" fill=\"none\" "
-                + strokeAttributes(color, width: width) + (roundCaps ? " stroke-linecap=\"round\"" : "") + "/>"
-        }
-    }
-
-    private static func paint(_ fill: Fill, definitions: inout [String]) -> String {
-        switch fill {
-        case .color(let color):
-            return "fill=\"\(rgb(color))\"" + (color.opacity < 1 ? " fill-opacity=\"\(number(color.opacity))\"" : "")
-        case .verticalGradient(let top, let bottom, let startY, let endY):
-            let id = "g\(definitions.count)"
-            definitions.append(
-                "<linearGradient id=\"\(id)\" gradientUnits=\"userSpaceOnUse\" x1=\"0\" y1=\"\(number(startY))\" "
-                    + "x2=\"0\" y2=\"\(number(endY))\"><stop offset=\"0\" stop-color=\"\(rgb(top))\"/>"
-                    + "<stop offset=\"1\" stop-color=\"\(rgb(bottom))\"/></linearGradient>")
-            return "fill=\"url(#\(id))\""
-        }
-    }
-
-    private static func strokeAttributes(_ color: Color, width: Double) -> String {
-        "stroke=\"\(rgb(color))\" stroke-width=\"\(number(width))\""
-    }
-
-    private static func onCircle(_ center: Point, _ radius: Double, _ degrees: Double) -> Point {
-        let angle = degrees * .pi / 180
-        return Point(x: center.x + radius * cos(angle), y: center.y + radius * sin(angle))
-    }
-
-    private static func rgb(_ color: Color) -> String {
-        let parts = [color.red, color.green, color.blue].map { String(Int(($0 * 255).rounded())) }
-        return "rgb(" + parts.joined(separator: ",") + ")"
-    }
-
-    /// Short and locale-independent (whole numbers without a decimal point, at most 3 decimals).
-    static func number(_ value: Double) -> String {
-        let rounded = (value * 1000).rounded() / 1000
-        if rounded == rounded.rounded() { return String(Int(rounded)) }
-        return String(rounded)
     }
 }

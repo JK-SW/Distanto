@@ -45,6 +45,11 @@ final class PINWindow {
     /// - Parameter arguments: the arguments after `--askpass`.
     static func run(arguments: [String]) -> Never {
         let client = getppid()  // before anything else: the client may end while GTK starts
+        // The user's own configuration (GTK, dconf: text size, contrast), not the client's folder.
+        if let original = getenv(FreeRDPCommand.userConfigHomeVariable).map({ String(cString: $0) }) {
+            if original.isEmpty { unsetenv("XDG_CONFIG_HOME") } else { setenv("XDG_CONFIG_HOME", original, 1) }
+            unsetenv(FreeRDPCommand.userConfigHomeVariable)
+        }
         // The client takes the first line as the PIN: nothing GTK or the card's module write may get there.
         let output = ReservedOutput.reserve()
         var arguments = arguments
@@ -213,7 +218,7 @@ final class PINWindow {
             Self.quit(1)
         }
         LinuxPINMessages.post(.submitted, session: session)
-        // The client may have ended meanwhile: the PIN then goes nowhere (SIGPIPE is ignored, main.swift).
+        // The client may have ended meanwhile: the PIN then goes nowhere (SIGPIPE ignored, main.swift).
         try? output.write(contentsOf: Data((pin + "\n").utf8))
         Self.quit(0)
     }

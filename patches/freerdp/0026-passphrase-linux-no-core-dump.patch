@@ -1,0 +1,40 @@
+--- a/libfreerdp/utils/passphrase.c
++++ b/libfreerdp/utils/passphrase.c
+@@ -148,6 +148,21 @@
+ #include <time.h>
+ #include <sys/select.h>
+ #endif
++#if defined(__linux__)
++#include <sys/prctl.h>
++#endif
++
++/* The process is about to hold a password or smart card PIN: on Linux it is excluded from core
++ * dumps and crash reports (Ubuntu's apport), and other processes of the user can no longer attach
++ * to it (ptrace). Not earlier: the desktop portal refuses requests of such a process, and SDL reads
++ * settings (e.g. the cursor's) from it when it starts. The askpass program runs as a new program
++ * and is not affected. */
++static void passphrase_protect_process(void)
++{
++#if defined(__linux__)
++	(void)prctl(PR_SET_DUMPABLE, 0, 0, 0, 0);
++#endif
++}
+ 
+ #define TAG FREERDP_TAG("utils.passphrase")
+ 
+@@ -200,6 +215,7 @@
+ const char* freerdp_passphrase_read_tty(rdpContext* context, const char* prompt, char* buf,
+                                         size_t bufsiz, int from_stdin)
+ {
++	passphrase_protect_process();
+ 	BOOL terminal_needs_reset = FALSE;
+ 	char term_name[L_ctermid] = WINPR_C_ARRAY_INIT;
+ 
+@@ -308,6 +324,7 @@
+ {
+ 	char command[4096] = WINPR_C_ARRAY_INIT;
+ 
++	passphrase_protect_process();
+ 	(void)sprintf_s(command, sizeof(command), "%s 'FreeRDP authentication\n%s'", askpass_env,
+ 	                prompt);
+ 	// NOLINTNEXTLINE(clang-analyzer-optin.taint.GenericTaint,bugprone-command-processor)

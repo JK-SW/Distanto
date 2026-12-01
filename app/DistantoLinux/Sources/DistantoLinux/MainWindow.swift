@@ -79,15 +79,11 @@ final class MainWindow {
         // From the app (a failed connection's details) and from the remote desktop's title bar.
         model.openLogWindow = { [weak self] in self?.showLog() }
         model.onShowLog = { [weak self] in self?.showLog() }
-        // The picture has a light and a dark style: drawn again when the style changes.
+        // The picture has a light and a dark style: painted again when the style changes.
         if let manager = adw_style_manager_get_default() {
             on(
                 UnsafeMutablePointer<GObject>(manager), "notify::dark",
-                with: { [weak self] _ in
-                    // Once, outside the tracking (`update` would start another chain of it).
-                    self?.drawnContent = nil
-                    self?.draw()
-                })
+                with: { [weak self] _ in redrawIllustrations(under: self?.window) })
         }
         update()
         followEditor()
