@@ -83,7 +83,7 @@ sudo apt install build-essential clang cmake ninja-build pkg-config patchelf cur
   libx11-dev libxext-dev libxrandr-dev libxcursor-dev libxi-dev libxss-dev libxtst-dev \
   libxkbcommon-dev libwayland-dev wayland-protocols libdecor-0-dev libegl-dev libgl-dev \
   libdrm-dev libgbm-dev libpulse-dev libdbus-1-dev libudev-dev libcurl4-openssl-dev libadwaita-1-dev \
-  desktop-file-utils appstream
+  desktop-file-utils appstream shared-mime-info
 scripts/build-deps.sh        # as on macOS, without Sparkle
 scripts/assemble-helper.sh   # build/helper: bin/sdl-freerdp, lib/ (paths relative to $ORIGIN)
 ```

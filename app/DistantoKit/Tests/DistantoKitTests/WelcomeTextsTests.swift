@@ -57,7 +57,8 @@ extension AppCatalogTests {
         let alerts: [AppAlert] = [
             .profilesNotReadable, .profilesUnreadable(backup: "~/b"),
             .profilesPartlyUnreadable(skipped: 2, backup: "~/b"),
-            .profilesFromNewerVersion, .profilesNotSaved, .rdpUnreadable, .noMiddleware, .clientMissing,
+            .profilesFromNewerVersion, .profilesNotSaved, .rdpUnreadable, .rdpDuringConnection, .rdpWhileEditing,
+            .noMiddleware, .clientMissing,
             .clientSettingsNotSaved, .modulePathUnusable, .gatewayMissing, .nlaUnavailable,
         ]
         var texts = alerts.flatMap { [$0.title, $0.message] }

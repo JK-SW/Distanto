@@ -15,7 +15,8 @@ struct DesktopFilesTests {
         #expect(entry.contains("\nComment=Remote desktop with smart card sign-in\n"))
         #expect(entry.contains("\nComment[cs]=Vzdálená plocha s přihlášením čipovou kartou\n"))
         #expect(entry.contains("\nComment[sk]="))
-        #expect(entry.contains("\nIcon=io.example.App\n") && entry.contains("\nExec=distanto\n"))
+        #expect(entry.contains("\nIcon=io.example.App\n") && entry.contains("\nExec=distanto %U\n"))
+        #expect(entry.contains("\nMimeType=application/x-rdp;\n"))
         #expect(entry.hasSuffix("\n") && !entry.contains("\n\n"))
     }
 
@@ -30,6 +31,17 @@ struct DesktopFilesTests {
         #expect(metainfo.contains("the computer's certificate"))
         #expect(metainfo.contains("<release version=\"1.2.3\" date=\"2026-12-01\"/>"))
         #expect(try !Self.files(release: nil).metainfo.contains("<releases>"))
+    }
+
+    @Test func remoteDesktopFilesHaveATypeInEveryLanguage() throws {
+        let files = try Self.files()
+        #expect(files.mimeTypesName == "io.example.App.xml")
+        let types = files.mimeTypes
+        #expect(types.contains(#"<mime-type type="application/x-rdp">"#) && types.contains(#"<glob pattern="*.rdp"/>"#))
+        #expect(types.contains("<comment>Remote Desktop connection</comment>"))
+        #expect(types.contains(#"<comment xml:lang="cs">Připojení ke vzdálené ploše</comment>"#))
+        #expect(types.contains(#"<comment xml:lang="sk">"#))
+        #expect(files.metainfo.contains("<mediatype>application/x-rdp</mediatype>"))
     }
 
     @Test func valuesAreEscaped() {

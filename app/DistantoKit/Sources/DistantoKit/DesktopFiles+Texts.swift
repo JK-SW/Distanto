@@ -16,9 +16,17 @@ extension DesktopFiles {
         """,
     ]
 
+    /// The type of `.rdp` files in the file manager (`application/x-rdp`; macOS: Windows App's name).
+    public static let rdpFileType: LocalizedText = "Remote Desktop connection"
+
     /// The summary in a language of the catalog.
     func summary(_ language: String) -> String {
         catalog.string(Self.summary, language: language)
+    }
+
+    /// The `.rdp` files' type in a language of the catalog.
+    func rdpFileType(_ language: String) -> String {
+        catalog.string(Self.rdpFileType, language: language)
     }
 
     /// The description's paragraphs in a language of the catalog.

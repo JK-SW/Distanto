@@ -1598,6 +1598,23 @@
         }
       }
     },
+    "Disconnect, then open the file again.": {
+      "extractionState": "manual",
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Odpojte se a pak soubor otevřete znovu."
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Odpojte sa a potom súbor otvorte znova."
+          }
+        }
+      }
+    },
     "Disconnected after a period of inactivity": {
       "extractionState": "manual",
       "localizations": {
@@ -2104,6 +2121,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Vyprší dnes"
+          }
+        }
+      }
+    },
+    "Finish editing the connection (Save or Cancel), then open the file again.": {
+      "extractionState": "manual",
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dokončete úpravu připojení (Uložit nebo Zrušit) a pak soubor otevřete znovu."
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dokončite úpravu pripojenia (Uložiť alebo Zrušiť) a potom súbor otvorte znova."
           }
         }
       }
@@ -3275,6 +3309,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Súbory vzdialenej plochy (.rdp)"
+          }
+        }
+      }
+    },
+    "Remote Desktop connection": {
+      "extractionState": "manual",
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Připojení ke vzdálené ploše"
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pripojenie k vzdialenej ploche"
           }
         }
       }
@@ -4822,6 +4873,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "Súbor nie je možné importovať"
+          }
+        }
+      }
+    },
+    "The file cannot be opened during a connection": {
+      "extractionState": "manual",
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Soubor nelze otevřít během připojení"
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Súbor nie je možné otvoriť počas pripojenia"
+          }
+        }
+      }
+    },
+    "The file cannot be opened now": {
+      "extractionState": "manual",
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Soubor teď nelze otevřít"
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Súbor teraz nie je možné otvoriť"
           }
         }
       }

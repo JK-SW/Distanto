@@ -8,9 +8,9 @@
 #   usr/share/distanto/Localizable.xcstrings    the texts: the catalog the macOS app compiles
 #   usr/share/distanto/version                  VERSION (the diagnostics, `distanto --version`)
 #   usr/share/doc/distanto/                     the licence and the third-party notices
-#   usr/share/applications, metainfo, icons     the menu entry, the software centre's description and
-#                                               the icon (DesktopFiles in DistantoKit, translated
-#                                               from the catalog)
+#   usr/share/applications, metainfo, icons,    the menu entry, the software centre's description,
+#     mime/packages                             the icon and the type of .rdp files (DesktopFiles in
+#                                               DistantoKit, translated from the catalog)
 # The app finds the rest relative to itself (LinuxPaths, Texts.catalogLocations), so the tree works
 # wherever it is unpacked when started directly; the menu entry starts `distanto` from PATH, as
 # installed in /usr/bin by the packages. Then checks it: Swift is linked in, the libraries are there, the app
@@ -20,7 +20,7 @@ source "$(dirname "$0")/common.sh"
 [[ $PLATFORM == linux ]] || die "Linux only"
 [[ -x "$HELPER/$CLIENT" ]] || die "run scripts/assemble-helper.sh first"
 command -v swift >/dev/null || die "swift not found (README.en.md, Linux)"
-for tool in desktop-file-validate appstreamcli; do
+for tool in desktop-file-validate appstreamcli update-mime-database; do
   command -v "$tool" >/dev/null || die "$tool not found (README.en.md, Linux)"
 done
 
@@ -71,10 +71,25 @@ done
 share="$STAGE/usr/share"
 entry=("$share"/applications/*.desktop)
 id="$(basename "${entry[0]}" .desktop)"
-[[ ${#entry[@]} -eq 1 && -f "$share/metainfo/$id.metainfo.xml" && -f "$share/icons/hicolor/scalable/apps/$id.svg" ]] \
-  || die "the menu entry, description and icon do not match"
+[[ ${#entry[@]} -eq 1 && -f "$share/metainfo/$id.metainfo.xml" && -f "$share/icons/hicolor/scalable/apps/$id.svg" \
+  && -f "$share/mime/packages/$id.xml" ]] || die "the menu entry, description, icon and file type do not match"
 desktop-file-validate "${entry[0]}"
 # Without the network: the URLs are not fetched (CI, a build without access).
 appstreamcli validate --no-net --explain "$share/metainfo/$id.metainfo.xml"
+# The file type as the system reads it: into a separate database (the packages' triggers update
+# the system's), which then knows the type the menu entry opens.
+data="$(mktemp -d)"
+trap 'rm -rf "$data"' EXIT
+mime="$data/mime"
+mkdir -p "$mime/packages"
+cp "$share/mime/packages/$id.xml" "$mime/packages/"
+# In the search path it is given: otherwise it notes that applications would not find it.
+XDG_DATA_HOME="$data" XDG_DATA_DIRS="$data" update-mime-database "$mime"
+types="$(sed -n 's/^MimeType=//p' "${entry[0]}")"
+[[ -n "$types" ]] || die "the menu entry opens no file type"
+IFS=';' read -ra types <<<"$types"
+for type in "${types[@]}"; do
+  [[ -f "$mime/$type.xml" ]] || die "the menu entry opens $type, which $id.xml does not define"
+done
 
 log "Installed layout ready in $STAGE ($(du -sh "$STAGE" | cut -f1))"

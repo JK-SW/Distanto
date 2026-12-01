@@ -60,6 +60,21 @@ targets:
         SUPublicEDKey: ${DISTANTO_SPARKLE_PUBLIC_KEY}
         SUScheduledCheckInterval: 86400
         SUAllowsAutomaticUpdates: false
+        # Remote Desktop files open in Distanto from Finder (Open With; double-click where no other
+        # app owns them). The type as Windows App declares it; Windows App stays their default app.
+        # Its name is translated in Resources/InfoPlist.xcstrings.
+        CFBundleDocumentTypes:
+          - CFBundleTypeName: Remote Desktop connection
+            CFBundleTypeRole: Viewer
+            LSHandlerRank: Alternate
+            LSItemContentTypes: [com.microsoft.uti.rdpfile]
+        UTImportedTypeDeclarations:
+          - UTTypeIdentifier: com.microsoft.uti.rdpfile
+            UTTypeDescription: Remote Desktop connection
+            UTTypeConformsTo: [public.data]
+            UTTypeTagSpecification:
+              public.filename-extension: [rdp]
+              public.mime-type: [application/x-rdp]
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: io.github.jk-sw.distanto

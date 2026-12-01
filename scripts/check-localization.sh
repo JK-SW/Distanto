@@ -143,6 +143,20 @@ while IFS= read -r -d '' f; do linux_sources+=("$f"); done \
   < <(find "$ROOT/app/DistantoLinux/Sources" -name '*.swift' -print0)
 python3 -I "$ROOT/scripts/check-linux-texts.py" "${linux_sources[@]}"
 
+# The Info.plist's texts (the type of .rdp files in Finder) are shared texts too: translated as in the
+# app's catalog, where the Linux app reads them.
+python3 -I - "$ROOT/app/Distanto/Resources/InfoPlist.xcstrings" "$CATALOG" "${LANGS[@]}" <<'PY'
+import json, sys
+def strings(path): return json.load(open(path, encoding="utf-8"))["strings"]
+def value(entry, lang): return entry.get("localizations", {}).get(lang, {}).get("stringUnit", {}).get("value")
+plist, app = strings(sys.argv[1]), strings(sys.argv[2]); failed = False
+for key, entry in plist.items():
+    for lang in sys.argv[3:]:
+        if not value(entry, lang) or value(entry, lang) != value(app.get(key, {}), lang):
+            print(f"FAIL: InfoPlist {lang} {key!r} is not translated as in Localizable.xcstrings"); failed = True
+sys.exit(1 if failed else 0)
+PY
+
 # The transitional update for the former name (app/RenameBridge) has its own few strings.
 python3 -I - "$ROOT/app/RenameBridge/Localizable.xcstrings" "${LANGS[@]}" <<'PY'
 import json, sys

@@ -93,7 +93,8 @@ contents="$(dpkg-deb --contents "$deb")"
 # The desktop's files are named by the app's ID (DesktopFiles.linuxApplicationID, one menu entry).
 id="$(basename "${metainfo[0]}" .metainfo.xml)"
 for file in ./usr/bin/distanto ./usr/lib/distanto/bin/sdl-freerdp "./usr/share/applications/$id.desktop" \
-  "./usr/share/metainfo/$id.metainfo.xml" "./usr/share/icons/hicolor/scalable/apps/$id.svg"; do
+  "./usr/share/metainfo/$id.metainfo.xml" "./usr/share/icons/hicolor/scalable/apps/$id.svg" \
+  "./usr/share/mime/packages/$id.xml"; do
   awk -v file="$file" '$1 ~ /^-/ && $NF == file { found = 1 } END { exit !found }' <<<"$contents" \
     || die "$file is missing from the package"
 done

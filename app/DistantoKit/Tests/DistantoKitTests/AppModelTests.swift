@@ -98,6 +98,36 @@ struct AppModelTests {
         #expect(model.editing?.computer == "pc01.example.com")
     }
 
+    @Test(.usesPreferences) func aFileOpenedFromOutsideTellsWhyItWaits() throws {
+        defer { cleanUp() }
+        let model = model()
+        let file = directory.appending(path: "office.rdp")
+        try "full address:s:pc01.example.com\r\n".write(to: file, atomically: true, encoding: .utf8)
+        model.isPreparingConnection = true
+        model.open(rdpFile: file)
+        #expect(model.editing == nil && model.alert == .rdpDuringConnection)
+        model.isPreparingConnection = false
+        model.alert = nil
+        model.isImportingRDP = true  // Import's file dialog was open
+        model.open(rdpFile: file)
+        #expect(model.editing?.computer == "pc01.example.com" && model.alert == nil && !model.isImportingRDP)
+        // A second file would replace what the editor holds.
+        model.openRDPFile(notLocalNamed: "other.rdp")
+        #expect(model.editing?.computer == "pc01.example.com" && model.alert == .rdpWhileEditing)
+        // Import's file dialog (Linux) closes after that: the editor is kept too.
+        model.alert = nil
+        model.importRDP(from: directory.appending(path: "other.rdp"))
+        #expect(model.editing?.computer == "pc01.example.com" && model.alert == .rdpWhileEditing)
+        // An alert that waits is not replaced.
+        model.alert = .profilesNotSaved
+        model.open(rdpFile: file)
+        #expect(model.alert == .profilesNotSaved)
+        model.editing = nil
+        model.alert = nil
+        model.openRDPFile(notLocalNamed: "other.rdp")
+        #expect(model.alert == .rdpUnreadable)
+    }
+
     @Test(.usesPreferences) func doesNotConnectWithoutAGateway() throws {
         defer { cleanUp() }
         let model = model()

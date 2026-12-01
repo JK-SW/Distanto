@@ -1,0 +1,24 @@
+{
+  "sourceLanguage": "en",
+  "strings": {
+    "Remote Desktop connection": {
+      "comment": "The type of .rdp files in Finder (CFBundleTypeName, UTTypeDescription); translated as in Localizable.xcstrings (check-localization.sh).",
+      "extractionState": "manual",
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Připojení ke vzdálené ploše"
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pripojenie k vzdialenej ploche"
+          }
+        }
+      }
+    }
+  },
+  "version": "1.0"
+}

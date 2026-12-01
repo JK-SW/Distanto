@@ -25,17 +25,41 @@ if arguments.first == LinuxPaths.askPassArgument {
 enum App {
     static var model: AppModel?
     static var window: MainWindow?
+
+    /// The window, created the first time; brought forward.
+    static func present(in application: UnsafeMutablePointer<AdwApplication>?) -> AppModel {
+        let model = model ?? AppModel(platform: .linux)
+        self.model = model
+        let window = window ?? MainWindow(model: model)
+        self.window = window
+        window.present(in: application)
+        return model
+    }
 }
 
 let activate: @convention(c) (UnsafeMutablePointer<AdwApplication>?, gpointer?) -> Void = { application, _ in
-    MainActor.assumeIsolated {
-        let model = App.model ?? AppModel(platform: .linux)
-        App.model = model
-        let window = App.window ?? MainWindow(model: model)
-        App.window = window
-        window.present(in: application)
-    }
+    MainActor.assumeIsolated { _ = App.present(in: application) }
 }
+// Files opened with the app (the menu entry's %U: double-click, Open With), also when it already
+// runs: the first one, as Import does (the editor holds one connection).
+let openFiles:
+    @convention(c) (
+        UnsafeMutablePointer<AdwApplication>?, UnsafeMutablePointer<OpaquePointer?>?, gint, UnsafePointer<gchar>?,
+        gpointer?
+    ) -> Void = { application, files, count, _, _ in
+        MainActor.assumeIsolated {
+            let model = App.present(in: application)
+            guard let files, count > 0, let file = files[0] else { return }
+            if let path = g_file_get_path(file) {
+                defer { g_free(path) }
+                model.open(rdpFile: URL(filePath: String(cString: path)))
+            } else {
+                let name = g_file_get_basename(file)
+                defer { g_free(name) }
+                model.openRDPFile(notLocalNamed: name.map { String(cString: $0) } ?? "")
+            }
+        }
+    }
 
 MainLoop.attachMainQueue()
 // Foundation on Linux does not save preferences by itself (`LinuxPaths.savePreferences`).
@@ -46,9 +70,11 @@ g_timeout_add_seconds(
         return 1  // G_SOURCE_CONTINUE
     }, nil)
 // One instance: starting the app again brings its window forward.
-let application = adw_application_new(LinuxPaths.applicationID, G_APPLICATION_DEFAULT_FLAGS)
+let application = adw_application_new(LinuxPaths.applicationID, G_APPLICATION_HANDLES_OPEN)
 g_signal_connect_data(
     application, "activate", unsafeBitCast(activate, to: GCallback.self), nil, nil, GConnectFlags(rawValue: 0))
+g_signal_connect_data(
+    application, "open", unsafeBitCast(openFiles, to: GCallback.self), nil, nil, GConnectFlags(rawValue: 0))
 // Ended by the session (logging out), `kill` or Ctrl+C: as when quit, so the preferences are saved.
 for signal in [SIGTERM, SIGINT, SIGHUP] {
     g_unix_signal_add(
