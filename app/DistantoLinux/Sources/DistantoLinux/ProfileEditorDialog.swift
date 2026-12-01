@@ -125,12 +125,11 @@ final class ProfileEditorDialog {
 
     private func importedGroup() -> Widget? {
         let group = self.group(ProfileEditor.Section.importedConnection)
+        let text = label(ProfileEditor.importWarning.translated(), "warning", wraps: true)
+        // The whole width of the group (a wrapping label asks only for a few words' width).
+        gtk_widget_set_hexpand(text, 1)
         let warning = box(
-            GTK_ORIENTATION_HORIZONTAL, spacing: 12,
-            [
-                icon("security-medium-symbolic", size: 24, "warning"),
-                label(ProfileEditor.importWarning.translated(), "warning", wraps: true),
-            ])
+            GTK_ORIENTATION_HORIZONTAL, spacing: 12, [icon("security-medium-symbolic", size: 24, "warning"), text])
         adw_preferences_group_add(cast(group), margins(warning, vertical: 6, horizontal: 6))
         return group
     }

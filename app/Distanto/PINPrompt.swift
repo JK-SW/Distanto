@@ -146,7 +146,8 @@ enum PINPrompt {
             quit(1)
         }
         post(.submitted)
-        output.write(Data((pin + "\n").utf8))
+        // The client may have ended meanwhile: the PIN goes nowhere (SIGPIPE ends this process quietly).
+        try? output.write(contentsOf: Data((pin + "\n").utf8))
         quit(0)
     }
 }

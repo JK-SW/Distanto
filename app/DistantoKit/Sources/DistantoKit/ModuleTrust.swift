@@ -274,6 +274,32 @@ public enum ModuleProblem: Equatable, Sendable {
     }
 }
 
+extension ModuleProblem {
+    /// Why a module needs the user's approval, in words a user understands.
+    public enum ApprovalReason: Equatable, Sendable, CaseIterable {
+        /// macOS: not signed by a verified developer (Developer ID).
+        case unverifiedPublisher
+        /// Linux: a known card software whose files can be changed without the administrator's
+        /// password (not only root's, `CodeSignature.check`), e.g. installed by a package that left
+        /// them to the user who built it.
+        case notProtected
+        /// Linux: no card software Distanto knows (`PKCS11ModuleLocator.knownMiddleware`).
+        case unknownSoftware
+    }
+
+    /// For `needsApproval`: on Linux a known module needs it only when its files are not protected.
+    public var approvalReason: ApprovalReason? {
+        guard case .needsApproval(let path, _) = self else { return nil }
+        #if os(Linux)
+            return PKCS11ModuleLocator.knownMiddleware.contains { $0.modulePath == path }
+                ? .notProtected : .unknownSoftware
+        #else
+            _ = path
+            return .unverifiedPublisher
+        #endif
+    }
+}
+
 extension ModuleApprovals {
     /// Key of the approvals in the app's user defaults.
     public static let defaultsKey = "ApprovedPKCS11Modules"

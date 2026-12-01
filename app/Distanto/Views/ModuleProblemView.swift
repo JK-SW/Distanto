@@ -6,6 +6,7 @@ struct ModuleProblemView: View {
     @Environment(AppModel.self) private var model
     let problem: ModuleProblem
     @State private var confirming = false
+    private var reason: ModuleProblem.ApprovalReason { problem.approvalReason ?? .unverifiedPublisher }
 
     var body: some View {
         NoticeView(
@@ -25,7 +26,7 @@ struct ModuleProblemView: View {
                     .disabled(model.isBusy)
                     .padding(.top, 4)
                     .accessibilityIdentifier("module.approve")
-                    .alert(Text(shared: ModuleProblem.Approval.question), isPresented: $confirming) {
+                    .alert(Text(shared: ModuleProblem.Approval.question(reason)), isPresented: $confirming) {
                         Button(role: .destructive) {
                             model.approveModule(path: path, sha256: sha256)
                         } label: {
@@ -36,7 +37,7 @@ struct ModuleProblemView: View {
                             Text(shared: ModuleProblem.Approval.cancel)
                         }
                     } message: {
-                        Text(shared: ModuleProblem.Approval.message(path: path))
+                        Text(shared: ModuleProblem.Approval.message(path: path, reason: reason))
                     }
             }
         }

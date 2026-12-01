@@ -94,6 +94,9 @@ final class PINWindow {
         adw_dialog_set_child(dialog, content())
         on(dialog, "closed") { [weak self] in self?.finish(nil) }  // Escape or the window closed
         adw_dialog_present(dialog, nil)
+        // No core dump from here on (it would hold the PIN). Not earlier: the desktop portal refuses a
+        // process without them, and libadwaita has read the light or dark style from it by now.
+        _ = distanto_disable_core_dumps()
         gtk_widget_grab_focus(entry)
         #if DEBUG
             Screenshot.scheduleIfAsked(
@@ -210,7 +213,8 @@ final class PINWindow {
             Self.quit(1)
         }
         LinuxPINMessages.post(.submitted, session: session)
-        output.write(Data((pin + "\n").utf8))
+        // The client may have ended meanwhile: the PIN then goes nowhere (SIGPIPE is ignored, main.swift).
+        try? output.write(contentsOf: Data((pin + "\n").utf8))
         Self.quit(0)
     }
 }
