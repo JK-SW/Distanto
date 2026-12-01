@@ -25,14 +25,17 @@ final class MainWindow {
     /// What a running connection (or one being prepared) locks: the selected connection must not change.
     private var lockedWhileBusy: [Widget?] = []
     private var editButtons: [Widget?] = []
-    /// The buttons of the shown notice (`moduleNotice`), locked like the others.
+    /// The buttons of the shown notices (a module problem, a failure's action, a connection without
+    /// a gateway), locked like the others.
     var noticeButtons: [Widget?] = []
+    /// Connect, Cancel or Disconnect of the shown connection (it gets the focus back after drawing).
+    private var mainButton: Widget?
     private var editorDialog: ProfileEditorDialog?
     private lazy var logWindow = ConnectionLogWindow(model: model)
 
     private enum Content: Equatable {
         case welcome(Welcome.CardStep, ModuleProblem?)
-        case detail(ConnectionProfile, ConnectionSummary, SessionButton, enabled: Bool, ModuleProblem?)
+        case detail(Detail)
     }
 
     init(model: AppModel) {
@@ -67,7 +70,7 @@ final class MainWindow {
         // A narrow window: the list and the selected connection become two pages.
         let narrow = adw_breakpoint_new(adw_breakpoint_condition_parse("max-width: 560sp"))
         var collapsed = GValue()
-        g_value_init(&collapsed, GType(5 << G_TYPE_FUNDAMENTAL_SHIFT))  // G_TYPE_BOOLEAN
+        g_value_init(&collapsed, GTypes.boolean)
         g_value_set_boolean(&collapsed, 1)
         adw_breakpoint_add_setter(narrow, cast(split), "collapsed", &collapsed)
         adw_application_window_add_breakpoint(cast(window), narrow)
@@ -110,7 +113,11 @@ final class MainWindow {
         if shown != drawnContent {
             drawnContent = shown
             noticeButtons = []
+            // Drawing anew replaces the button: one a user stands on (Cancel during the steps) keeps the focus.
+            let hadFocus = mainButton.map { gtk_widget_has_focus($0) != 0 } ?? false
+            mainButton = nil
             adw_toolbar_view_set_content(content, shown.flatMap { draw($0) })
+            if hadFocus, let mainButton { gtk_widget_grab_focus(mainButton) }
         }
         for button in lockedWhileBusy + editButtons + noticeButtons {
             gtk_widget_set_sensitive(button, model.isBusy ? 0 : 1)
@@ -149,19 +156,26 @@ final class MainWindow {
         guard !model.profiles.isEmpty else {
             return .welcome(Welcome.CardStep(readiness, locale: Texts.locale), problem)
         }
-        guard let profile = model.selectedProfile else { return nil }
-        let summary = ConnectionSummary(profile: profile, readiness: readiness, gateway: model.shownGatewayStatus)
-        let button = SessionButton(phase: model.session.phase, running: model.session.isRunning)
+        guard let profile = model.selectedProfile, let shown = model.connectionDetail else { return nil }
+        let session = model.session
+        let button = SessionButton(phase: session.phase, running: session.isRunning)
         // Like the macOS app: Connect when ready, Cancel and Disconnect until the client is stopping.
-        let enabled = button == .connect ? model.isReadyToConnect : !model.session.isStopping
-        return .detail(profile, summary, button, enabled: enabled, problem)
+        let enabled = button == .connect ? model.isReadyToConnect : !session.isStopping
+        var failureContext: FailureContext?
+        if case .failed = shown.session { failureContext = model.failureContext }
+        let summary =
+            shown.showsOverview
+            ? ConnectionSummary(profile: profile, readiness: readiness, gateway: model.shownGatewayStatus) : nil
+        return .detail(
+            Detail(
+                profile: profile, content: shown, summary: summary, button: button, enabled: enabled,
+                failureContext: failureContext))
     }
 
     private func draw(_ content: Content) -> Widget? {
         switch content {
         case .welcome(let card, let problem): welcome(card, problem: problem)
-        case .detail(let profile, let summary, let button, let enabled, let problem):
-            detail(profile, summary: summary, button: button, enabled: enabled, problem: problem)
+        case .detail(let shown): detail(shown)
         }
     }
 
@@ -253,29 +267,7 @@ final class MainWindow {
 
     // MARK: - The selected connection
 
-    private func detail(
-        _ profile: ConnectionProfile, summary: ConnectionSummary, button: SessionButton, enabled: Bool,
-        problem: ModuleProblem?
-    ) -> Widget? {
-        let names = box(
-            GTK_ORIENTATION_VERTICAL, spacing: 4,
-            [label(profile.name, "title-1"), label(profile.computer.description, "title-3", "dim-label")])
-        gtk_widget_set_valign(names, GTK_ALIGN_CENTER)
-        let header = box(
-            GTK_ORIENTATION_HORIZONTAL, spacing: 20, [icon("computer-symbolic", size: 76, "accent"), names])
-        gtk_widget_set_halign(header, GTK_ALIGN_CENTER)
-
-        let overview = styled(gtk_list_box_new(), "boxed-list")
-        gtk_list_box_set_selection_mode(cast(overview), GTK_SELECTION_NONE)
-        for row in summary.rows { gtk_list_box_append(cast(overview), overviewRow(row)) }
-
-        return centered(
-            [header, overview] + [problem.map(moduleNotice)].compactMap(\.self) + [
-                connectButton(button, enabled: enabled)
-            ])
-    }
-
-    private func overviewRow(_ row: ConnectionSummary.Row) -> Widget? {
+    func overviewRow(_ row: ConnectionSummary.Row) -> Widget? {
         let name = label(row.kind.label.translated(), "dim-label")
         gtk_widget_set_size_request(name, 110, -1)
         let value = label(
@@ -297,12 +289,13 @@ final class MainWindow {
         return line
     }
 
-    private func connectButton(_ kind: SessionButton, enabled: Bool) -> Widget? {
+    func connectButton(_ kind: SessionButton, enabled: Bool) -> Widget? {
         let button = styled(gtk_button_new_with_label(kind.title.translated()), "pill")
         if kind == .connect { gtk_widget_add_css_class(button, "suggested-action") }
         gtk_widget_set_size_request(button, 280, 44)
         gtk_widget_set_halign(button, GTK_ALIGN_CENTER)
         gtk_widget_set_sensitive(button, enabled ? 1 : 0)
+        mainButton = button
         on(button, "clicked") { [weak self] in
             guard let self else { return }
             if kind == .connect { model.connect() } else { model.session.stop() }

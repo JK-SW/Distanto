@@ -111,3 +111,47 @@ extension AppCatalogTests {
         }
     }
 }
+
+/// What the selected connection's page shows (both apps draw it).
+struct ConnectionDetailContentTests {
+    static func content(
+        _ phase: SessionPhase?, running: Bool = false, stopping: Bool = false, isLastAttempt: Bool = true,
+        gateway: GatewayReachability? = .reachable, readiness: CardReadiness = .noCard, donation: Bool = true,
+        hasGateway: Bool = true
+    ) throws -> ConnectionDetailContent {
+        let profile = ConnectionProfile(
+            name: "Office", computer: try HostAddress(parsing: "pc01.example.com"),
+            gateway: hasGateway ? try HostAddress(parsing: "rdg.example.com") : nil)
+        return ConnectionDetailContent(
+            profile: profile, phase: phase, running: running, stopping: stopping, isLastAttempt: isLastAttempt,
+            gateway: gateway, readiness: readiness, donationOffer: donation)
+    }
+
+    /// Idle: the overview and the notices that are due.
+    @Test func idle() throws {
+        let idle = try Self.content(nil, gateway: .unreachable)
+        #expect(idle.showsOverview && idle.session == nil && !idle.missingGateway)
+        #expect(idle.gatewayUnreachable && idle.card == .noCard && idle.donationOffer)
+        #expect(try Self.content(nil, gateway: .reachable, readiness: .reading).card == nil)
+        #expect(try Self.content(nil, hasGateway: false).missingGateway)
+    }
+
+    /// While connecting the steps take the overview's place; while a session runs, the gateway,
+    /// the card and the offer wait.
+    @Test func whileConnecting() throws {
+        let connecting = try Self.content(.waitingForPIN, running: true, gateway: .unreachable)
+        #expect(!connecting.showsOverview && connecting.session == .steps(current: .cardPIN))
+        #expect(!connecting.gatewayUnreachable && connecting.card == nil && !connecting.donationOffer)
+        let connected = try Self.content(.connected, running: true)
+        #expect(connected.showsOverview && connected.session == .connected)
+        #expect(try Self.content(.connected, running: true, stopping: true).session == .stopping(hadDesktop: true))
+    }
+
+    /// A failure belongs to the connection that failed: another one selected afterwards shows none.
+    @Test func aFailureOnlyForItsConnection() throws {
+        let failed = SessionPhase.ended(.failed(.wrongPIN))
+        #expect(try Self.content(failed).session == .failed(.wrongPIN))
+        let other = try Self.content(failed, isLastAttempt: false)
+        #expect(other.session == nil && other.showsOverview && other.card == .noCard)
+    }
+}

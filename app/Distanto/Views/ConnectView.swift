@@ -86,12 +86,11 @@ private struct ConnectionDetail: View {
     @Environment(AppModel.self) private var model
 
     var body: some View {
-        if let profile = model.selectedProfile {
-            let readiness = model.cardReadiness
+        if let profile = model.selectedProfile, let shown = model.connectionDetail {
             FillingScrollView {
                 VStack(spacing: 0) {
                     Spacer(minLength: 0)
-                    content(profile, readiness: readiness)
+                    content(profile, shown: shown)
                     Spacer(minLength: 0)
                 }
                 .padding(.horizontal, ConnectionDetailWidth.margin)
@@ -101,27 +100,31 @@ private struct ConnectionDetail: View {
         }
     }
 
-    private func content(_ profile: ConnectionProfile, readiness: CardReadiness) -> some View {
-        let running = model.session.isRunning
-        // While connecting, the steps take the place of the overview.
-        let connecting = model.session.phase?.connectionStep != nil
-        return VStack(spacing: 14) {
+    /// What `ConnectionDetailContent` (DistantoKit) says the page shows.
+    private func content(_ profile: ConnectionProfile, shown: ConnectionDetailContent) -> some View {
+        VStack(spacing: 14) {
             header(profile)
-            if !connecting {
-                ConnectionOverview(profile: profile, readiness: readiness)
+            if shown.showsOverview {
+                ConnectionOverview(profile: profile, readiness: model.cardReadiness)
             }
             VStack(spacing: 10) {
-                if profile.gateway == nil {
+                if shown.missingGateway {
                     MissingGatewayView(profile: profile)
                 }
-                SessionStatusView(phase: model.session.phase, stopping: model.session.isStopping)
-                if !running {
-                    GatewayStatusView()
-                    CardNoticeView(readiness: readiness)
+                if let status = shown.session {
+                    SessionStatusView(status: status)
+                }
+                if shown.gatewayUnreachable {
+                    let notice = ConnectionNotice.gatewayUnreachable
+                    NoticeView(
+                        tone: notice.tone, systemImage: "wifi.exclamationmark", title: Text(shared: notice.title))
+                }
+                if let card = shown.card {
+                    CardNoticeView(readiness: card)
                 }
             }
             .animation(.default, value: model.signInCertificate)
-            if model.showsDonationOffer && !running {
+            if shown.donationOffer {
                 DonationOfferView()
                     .transition(.opacity)
             }
@@ -208,53 +211,35 @@ private struct MissingGatewayView: View {
     }
 }
 
-/// A problem with the gateway found while idle (the chip shows when it is fine).
-private struct GatewayStatusView: View {
-    @Environment(AppModel.self) private var model
-
-    var body: some View {
-        // Not next to a failure that already says the gateway is unreachable; after an interrupted
-        // connection it shows whether the network is back.
-        if model.shownGatewayStatus == .unreachable {
-            let notice = ConnectionNotice.gatewayUnreachable
-            NoticeView(tone: notice.tone, systemImage: "wifi.exclamationmark", title: Text(shared: notice.title))
-        }
-    }
-}
-
 /// Human readable connection progress and errors with advice.
 struct SessionStatusView: View {
-    let phase: SessionPhase?
-    /// Cancel or Disconnect was chosen and the client is quitting.
-    var stopping = false
+    let status: SessionStatus
 
     var body: some View {
-        if let status = SessionStatus(phase: phase, stopping: stopping) {
-            switch status {
-            case .stopping(let hadDesktop):
-                NoticeView(
-                    tone: status.tone, systemImage: nil,
-                    title: Text(shared: SessionStatus.stoppingTitle(hadDesktop: hadDesktop)), inProgress: true)
-            case .reconnecting:
-                NoticeView(
-                    tone: status.tone, systemImage: nil, title: Text(shared: SessionStatus.reconnectingTitle),
-                    inProgress: true)
-            case .steps(let current):
-                ConnectionStepsView(current: current)
-            case .connected:
-                Label {
-                    Text(shared: SessionStatus.connectedTitle)
-                } icon: {
-                    Image(systemName: "checkmark.circle.fill")
-                        .foregroundStyle(.green)
-                }
-                .font(.title3.weight(.semibold))
-                .padding(.horizontal, 18)
-                .padding(.vertical, 10)
-                .background(status.tone.background, in: Capsule())
-            case .failed(let failure):
-                FailureView(failure: failure)
+        switch status {
+        case .stopping(let hadDesktop):
+            NoticeView(
+                tone: status.tone, systemImage: nil,
+                title: Text(shared: SessionStatus.stoppingTitle(hadDesktop: hadDesktop)), inProgress: true)
+        case .reconnecting:
+            NoticeView(
+                tone: status.tone, systemImage: nil, title: Text(shared: SessionStatus.reconnectingTitle),
+                inProgress: true)
+        case .steps(let current):
+            ConnectionStepsView(current: current)
+        case .connected:
+            Label {
+                Text(shared: SessionStatus.connectedTitle)
+            } icon: {
+                Image(systemName: "checkmark.circle.fill")
+                    .foregroundStyle(.green)
             }
+            .font(.title3.weight(.semibold))
+            .padding(.horizontal, 18)
+            .padding(.vertical, 10)
+            .background(status.tone.background, in: Capsule())
+        case .failed(let failure):
+            FailureView(failure: failure)
         }
     }
 }

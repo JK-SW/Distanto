@@ -14,7 +14,9 @@ extension MainWindow {
         if let detail = card.detail {
             cardLines.append(label(detail.translated(), card.detailIsWarning ? "warning" : "dim-label", wraps: true))
         }
-        if let advice = card.advice, !card.offersMiddlewareDownload {
+        if card.offersMiddlewareDownload {
+            cardLines.append(middlewareDownloadLink())
+        } else if let advice = card.advice {
             cardLines.append(label(advice.translated(), "dim-label", wraps: true))
         }
         let steps = styled(gtk_list_box_new(), "boxed-list")

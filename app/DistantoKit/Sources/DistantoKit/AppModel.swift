@@ -247,10 +247,11 @@ public final class AppModel {
         return !isBusy && selectedProfile?.gateway != nil
     }
 
-    /// The gateway check to show: none during a session (it would be stale) or after an attempt
-    /// that failed because the gateway did not answer (the failure says so).
+    /// The gateway check to show: none during a session (it would be stale) or after this
+    /// connection's attempt failed because the gateway did not answer (the failure says so).
     public var shownGatewayStatus: GatewayReachability? {
-        GatewayReachability.shown(gatewayStatus, sessionRunning: session.isRunning, phase: session.phase)
+        GatewayReachability.shown(
+            gatewayStatus, sessionRunning: session.isRunning, phase: lastAttemptIsSelected ? session.phase : nil)
     }
 
     /// The card is being read or checked (a spinner next to its state).

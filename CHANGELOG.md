@@ -15,6 +15,8 @@ verze se číslují podle [Semantic Versioning](https://semver.org/lang/cs/). Ak
 - Po vložení karty nebo probuzení Macu se karta kontroluje jen jednou; dřív se někdy kontrolovala dvakrát
   za sebou a připojení na to čekalo o několik sekund déle.
 - Text, který vypíše ovladač karty, už nenaruší zadání PINu ani kontrolu karty.
+- Chyba posledního pokusu o připojení se ukazuje jen u připojení, které se zkoušelo; po výběru jiného připojení
+  už není vidět jeho cizí chyba s nepasující radou.
 
 ## [0.7.5] - 2026-11-28
 
