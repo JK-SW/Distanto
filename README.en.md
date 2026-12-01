@@ -95,14 +95,16 @@ from [swift.org](https://www.swift.org/install/linux/) (e.g. through swiftly):
 swift test --package-path app/DistantoKit   # tests that need macOS frameworks are left out of the build
 ```
 
-The Linux app (`app/DistantoLinux`, GTK 4 and libadwaita through their C API) is at its beginning:
-it shows the connections and their state from the shared logic; connecting follows.
+The Linux app (`app/DistantoLinux`, GTK 4 and libadwaita through their C API) draws the shared
+logic: the connections and their editor, the card (pcsc-lite and the card's PKCS#11 module), the PIN
+dialog, connecting through the gateway and the connection log. It is not released yet.
 
 ```sh
 swift build --package-path app/DistantoLinux
 DISTANTO_HELPER=build/helper app/DistantoLinux/.build/debug/distanto
 scripts/linux-screenshot.sh shot.png [data directory] [language]   # headless GNOME Shell, debug build
 scripts/stage-linux.sh       # build/linux-root: release build in the installed layout (/usr), checked
+scripts/package-deb.sh       # build/dist/distanto_VERSION_ARCH.deb from it, with its dependencies
 ```
 
 The version is kept only in `VERSION`; changing it on `main` publishes a GitHub Release with the

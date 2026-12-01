@@ -149,3 +149,10 @@ jobs:
 
       - name: Installed layout (release build)
         run: scripts/stage-linux.sh
+
+      - name: Debian package (installs with its dependencies, then runs)
+        run: |
+          scripts/package-deb.sh
+          sudo apt-get install -y --no-install-recommends ./build/dist/distanto_*.deb
+          distanto --version
+          test -f /usr/share/applications/io.github.jk_sw.Distanto.desktop
