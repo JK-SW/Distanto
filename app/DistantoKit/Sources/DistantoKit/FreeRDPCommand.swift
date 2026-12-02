@@ -167,6 +167,15 @@ public struct FreeRDPCommand: Equatable, Sendable {
     /// folder there, the PIN dialog puts this one back for GTK and dconf.
     public static let userConfigHomeVariable = "DISTANTO_USER_CONFIG_HOME"
 
+    /// The client's sound output: Core Audio on macOS; on Linux PulseAudio, the only one the
+    /// client is built with (`scripts/build-deps.sh`), which PipeWire also provides. A system the
+    /// client does not have fails the connection after the sign-in (ERRCONNECT_POST_CONNECT_FAILED).
+    #if os(macOS)
+        public static let soundSystem = "mac"
+    #else
+        public static let soundSystem = "pulse"
+    #endif
+
     /// The environment to start the client with: the allowed variables of `inherited` (and the
     /// locale, `LC_*`) and this command's own variables.
     public func processEnvironment(inheriting inherited: [String: String]) -> [String: String] {
@@ -248,7 +257,7 @@ public struct FreeRDPCommand: Equatable, Sendable {
 
         args.append(profile.redirection.clipboard ? "+clipboard" : "-clipboard")
         if profile.redirection.audio {
-            args.append("/sound:sys:mac")
+            args.append("/sound:sys:\(Self.soundSystem)")
         }
         // Distanto shows progress and errors itself; no FreeRDP connection dialog.
         args.append("-sdl-connection-dialog")

@@ -21,4 +21,21 @@ struct IllustrationTests {
         let differing = zip(light.flatMap(\.shapes), dark.flatMap(\.shapes)).filter { $0 != $1 }
         #expect(differing.count == 2, "the monitor's stand and the card's face")
     }
+
+    @Test func theMonitorTakesTheAccentAndTheCardKeepsItsColours() {
+        let red = Illustration.Color(red: 0.9, green: 0.2, blue: 0.2)
+        let blue = Illustration.layers(dark: false)
+        let accented = Illustration.layers(dark: false, accent: red)
+        #expect(blue[1] == accented[1], "the card is white with a gold chip whatever the accent")
+        guard
+            case .roundedRect(_, _, _, _, _, .verticalGradient(let top, let bottom, _, _), _, _) =
+                accented[0].shapes.first
+        else {
+            Issue.record("the monitor is a gradient")
+            return
+        }
+        // Lighter and darker shades of red.
+        #expect(top.red > bottom.red && top.red > top.green && bottom.red > bottom.blue)
+        #expect(blue[0] != accented[0])
+    }
 }

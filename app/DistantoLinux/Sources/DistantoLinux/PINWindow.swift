@@ -91,6 +91,7 @@ final class PINWindow {
             LinuxPINMessages.onClose(session: session) { [weak self] in self?.finish(nil) }
         }
 
+        AppStyle.install()  // its icon
         let dialog = adw_dialog_new()
         self.dialog = dialog
         adw_dialog_set_title(dialog, "Distanto")
@@ -112,7 +113,7 @@ final class PINWindow {
     }
 
     private func content() -> Widget? {
-        let icon = DistantoLinux.icon("auth-smartcard-symbolic", size: 48, "accent")
+        let icon = DistantoLinux.icon("distanto-pin-symbolic", size: 48, "accent")
         self.icon = icon
         var lines = [label(PINDialog.title.translated(), "title-3", xalign: 0.5, wraps: true)]
         if let host {
@@ -198,7 +199,7 @@ final class PINWindow {
         gtk_widget_add_css_class(self.notice, notice.tone.styleClass)
         if notice.isEmphasized { gtk_widget_add_css_class(self.notice, "heading") }
         gtk_widget_set_sensitive(entry, policy.locked ? 0 : 1)
-        gtk_image_set_from_icon_name(cast(icon), policy.locked ? "dialog-error-symbolic" : "auth-smartcard-symbolic")
+        gtk_image_set_from_icon_name(cast(icon), policy.locked ? "dialog-error-symbolic" : "distanto-pin-symbolic")
         gtk_widget_remove_css_class(icon, policy.locked ? "accent" : "error")
         gtk_widget_add_css_class(icon, policy.locked ? "error" : "accent")
         updateSignIn()

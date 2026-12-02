@@ -12,7 +12,7 @@ public enum ClientShortcut: CaseIterable, Identifiable, Sendable {
     /// The key pressed with the modifiers, as printed on it.
     public var key: String {
         switch self {
-        case .toggleFullScreen: "↩"
+        case .toggleFullScreen: Self.enter
         case .disconnect: "D"
         case .minimize: "M"
         case .grabInput: "G"
@@ -26,7 +26,10 @@ public enum ClientShortcut: CaseIterable, Identifiable, Sendable {
 
     #if os(macOS)
         static let modifiers = "⌃⌥⇧ "
+        static let enter = "↩"
     #else
         static let modifiers = "Ctrl+Alt+Shift+"
+        /// As printed on PC keyboards.
+        static let enter = "Enter"
     #endif
 }

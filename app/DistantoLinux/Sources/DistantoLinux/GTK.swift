@@ -125,6 +125,25 @@ extension StatusTone {
         case .neutral: "dim-label"
         }
     }
+
+    /// The mark in a status badge, as the macOS app's symbols (`nil`: no badge).
+    var badgeIcon: String? {
+        switch self {
+        case .success: "object-select-symbolic"
+        case .warning: "distanto-exclamation-symbolic"
+        case .error: "window-close-symbolic"
+        case .info, .neutral: nil
+        }
+    }
+}
+
+/// The tone's mark in a filled circle (the card's state); `nil` for a tone without one.
+@MainActor
+func statusBadge(_ tone: StatusTone) -> Widget? {
+    guard let name = tone.badgeIcon else { return nil }
+    let badge = icon(name, size: 10, "status-badge", tone.styleClass)
+    gtk_widget_set_valign(badge, GTK_ALIGN_CENTER)
+    return badge
 }
 
 /// A spinning mark: something is in progress.
@@ -145,6 +164,17 @@ func setAccessibleDescription(_ widget: Widget?, _ text: String) {
     g_value_init(&value, GTypes.string)
     g_value_set_string(&value, text)
     gtk_accessible_update_property_value(cast(widget), 1, &property, &value)
+    g_value_unset(&value)
+}
+
+/// A widget screen readers skip (a picture of what the text next to it says).
+@MainActor
+func hideFromScreenReaders(_ widget: Widget?) {
+    var state = GTK_ACCESSIBLE_STATE_HIDDEN
+    var value = GValue()
+    g_value_init(&value, GTypes.boolean)
+    g_value_set_boolean(&value, 1)
+    gtk_accessible_update_state_value(cast(widget), 1, &state, &value)
     g_value_unset(&value)
 }
 

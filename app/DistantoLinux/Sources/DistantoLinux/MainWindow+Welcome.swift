@@ -7,9 +7,10 @@ import Foundation
 extension MainWindow {
     // MARK: - Welcome (no connection yet)
 
-    func welcome(_ card: Welcome.CardStep, problem: ModuleProblem?) -> Widget? {
+    /// - Parameter tone: the card's (`CardReadiness.tone`): its step shows a mark instead of the number.
+    func welcome(_ card: Welcome.CardStep, tone: StatusTone, problem: ModuleProblem?) -> Widget? {
         let title = label(Welcome.title.translated(), "title-1", xalign: 0.5)
-        let subtitle = label(Welcome.subtitle.translated(), "title-3", "dim-label", xalign: 0.5, wraps: true)
+        let subtitle = label(Welcome.subtitle.translated(), "welcome-subtitle", "dim-label", xalign: 0.5, wraps: true)
         var cardLines = [label(card.title.translated(), "heading", wraps: true)]
         if let detail = card.detail {
             cardLines.append(label(detail.translated(), card.detailIsWarning ? "warning" : "dim-label", wraps: true))
@@ -21,19 +22,22 @@ extension MainWindow {
         }
         let steps = styled(gtk_list_box_new(), "boxed-list")
         gtk_list_box_set_selection_mode(cast(steps), GTK_SELECTION_NONE)
-        gtk_list_box_append(cast(steps), step(1, cardLines))
+        gtk_list_box_append(cast(steps), step(stepMark(1, tone: tone), cardLines))
         gtk_list_box_append(
             cast(steps),
             step(
-                2,
+                stepMark(2, tone: .neutral),
                 [
                     label(Welcome.setUpStep.translated(), "heading", wraps: true),
                     label(Welcome.setUpStepDetail.translated(), "dim-label", wraps: true),
                 ]))
         let setUp = styled(gtk_button_new_with_label(Welcome.setUp.translated()), "suggested-action", "pill")
+        gtk_widget_set_size_request(setUp, 280, 44)
         gtk_widget_set_halign(setUp, GTK_ALIGN_CENTER)
         on(setUp, "clicked") { [weak self] in self?.model.beginNewProfile() }
-        let importFile = styled(gtk_button_new_with_label(ConnectionCommand.importRDPFile.title.translated()), "flat")
+        // A link, as in the macOS app.
+        let importFile = styled(
+            gtk_button_new_with_label(ConnectionCommand.importRDPFile.title.translated()), "link", "flat")
         gtk_widget_set_halign(importFile, GTK_ALIGN_CENTER)
         on(importFile, "clicked") { [weak self] in self?.chooseRDPFile() }
         return centered(
@@ -45,10 +49,27 @@ extension MainWindow {
                 + [box(GTK_ORIENTATION_VERTICAL, spacing: 6, [setUp, importFile])])
     }
 
-    private func step(_ number: Int, _ lines: [Widget?]) -> Widget? {
-        let mark = label("\(number)", "accent", "heading", xalign: 0.5)
-        gtk_widget_set_size_request(mark, 24, -1)
+    /// As the macOS app's: the number in a tinted circle; the card's state as a symbol in a circle of
+    /// its colour, or a spinner while the card is read.
+    private func stepMark(_ number: Int, tone: StatusTone) -> Widget? {
+        if let name = tone.badgeIcon { return icon(name, size: 12, "step-mark", tone.styleClass) }
+        if tone == .info {
+            let spinning = spinner()
+            gtk_widget_set_halign(spinning, GTK_ALIGN_CENTER)
+            gtk_widget_set_valign(spinning, GTK_ALIGN_CENTER)
+            let mark = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 0)
+            gtk_widget_set_size_request(mark, 24, 24)
+            gtk_box_append(cast(mark), spinning)
+            gtk_widget_set_hexpand(spinning, 1)
+            return mark
+        }
+        return label("\(number)", "step-mark", "accent", xalign: 0.5)
+    }
+
+    private func step(_ mark: Widget?, _ lines: [Widget?]) -> Widget? {
         gtk_widget_set_valign(mark, GTK_ALIGN_START)
+        // As in the macOS app: the step's text says its state, the mark is only a picture of it.
+        hideFromScreenReaders(mark)
         let row = gtk_list_box_row_new()
         gtk_list_box_row_set_activatable(cast(row), 0)
         let text = box(GTK_ORIENTATION_VERTICAL, spacing: 2, lines)

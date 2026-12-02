@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16">
+  <!-- A monitor with a stand, as the macOS app's "desktopcomputer": a connection. -->
+  <path d="M2.5 1.5h11A1.5 1.5 0 0 1 15 3v7a1.5 1.5 0 0 1-1.5 1.5h-11A1.5 1.5 0 0 1 1 10V3a1.5 1.5 0 0 1 1.5-1.5zM2.5 3v7h11V3z" fill-rule="evenodd"/>
+  <path d="M2.5 3h11v7h-11z" opacity="0.35"/>
+  <path d="M7 11.5h2v2H7zM5.25 13.25h5.5a.75.75 0 0 1 0 1.5h-5.5a.75.75 0 0 1 0-1.5z"/>
+</svg>

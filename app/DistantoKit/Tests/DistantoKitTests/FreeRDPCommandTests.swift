@@ -41,7 +41,7 @@ struct FreeRDPCommandTests {
                 "/cert:tofu",
                 "/dynamic-resolution",
                 "+clipboard",
-                "/sound:sys:mac",
+                "/sound:sys:\(FreeRDPCommand.soundSystem)",
                 "-sdl-connection-dialog",
                 "+sdl-allow-screensaver",
                 "/log-level:INFO",
@@ -437,5 +437,16 @@ extension FreeRDPCommandTests {
             #expect(custom[FreeRDPCommand.userConfigHomeVariable] == nil)
         #endif
         #expect(!environment.keys.contains { $0.hasPrefix("LD_") })
+    }
+}
+
+extension FreeRDPCommandTests {
+    /// The sound output the client has on each system (on Linux only PulseAudio is built in).
+    @Test func soundGoesToTheSystemsOutput() {
+        #if os(macOS)
+            #expect(FreeRDPCommand.soundSystem == "mac")
+        #else
+            #expect(FreeRDPCommand.soundSystem == "pulse")
+        #endif
     }
 }

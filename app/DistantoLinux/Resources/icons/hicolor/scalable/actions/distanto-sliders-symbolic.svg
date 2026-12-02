@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16">
+  <!-- Three sliders, as the macOS app's "slider.horizontal.3": edit a connection. -->
+  <path d="M1 2.25h14v1.5H1zM1 7.25h14v1.5H1zM1 12.25h14v1.5H1z"/>
+  <path d="M10.5 0.75a2.25 2.25 0 1 0 0 4.5a2.25 2.25 0 1 0 0-4.5zM5 5.75a2.25 2.25 0 1 0 0 4.5a2.25 2.25 0 1 0 0-4.5zM11.5 10.75a2.25 2.25 0 1 0 0 4.5a2.25 2.25 0 1 0 0-4.5z"/>
+</svg>

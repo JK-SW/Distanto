@@ -7,6 +7,7 @@
 #   usr/lib/distanto/                           the RDP client (scripts/assemble-helper.sh)
 #   usr/share/distanto/Localizable.xcstrings    the texts: the catalog the macOS app compiles
 #   usr/share/distanto/version                  VERSION (the diagnostics, `distanto --version`)
+#   usr/share/distanto/icons/hicolor            the app's own symbolic icons (AppStyle)
 #   usr/share/doc/distanto/                     the licence and the third-party notices
 #   usr/share/applications, metainfo, icons,    the menu entry, the software centre's description,
 #     mime/packages                             the icon and the type of .rdp files (DesktopFiles in
@@ -52,6 +53,7 @@ cp -a "$HELPER" "$STAGE/usr/lib/distanto"
 rm "$STAGE/usr/lib/distanto/ThirdPartyNotices.txt"
 cp "$ROOT/app/Distanto/Resources/Localizable.xcstrings" "$STAGE/usr/share/distanto/"
 printf '%s\n' "$version" >"$STAGE/usr/share/distanto/version"
+cp -R "$ROOT/app/DistantoLinux/Resources/icons" "$STAGE/usr/share/distanto/icons"
 cp "$ROOT/LICENSE" "$ROOT/NOTICE" "$STAGE/usr/share/doc/distanto/"
 "$ROOT/scripts/third-party-notices.sh" --linux-app >"$STAGE/usr/share/doc/distanto/ThirdPartyNotices.txt"
 "$bin/distanto-desktop-files" "$ROOT/app/Distanto/Resources/Localizable.xcstrings" \
@@ -64,7 +66,8 @@ missing="$(ldd "$STAGE/usr/bin/distanto" \
 # The version file next to the app (the catalog's location there: DistantoLinuxTests).
 shown="$("$STAGE/usr/bin/distanto" --version)"
 [[ "$shown" == "Distanto $version" ]] || die "the app shows \"$shown\", not \"Distanto $version\""
-for file in usr/lib/distanto/bin/sdl-freerdp usr/share/distanto/Localizable.xcstrings; do
+for file in usr/lib/distanto/bin/sdl-freerdp usr/share/distanto/Localizable.xcstrings \
+  usr/share/distanto/icons/hicolor/scalable/actions/distanto-card-symbolic.svg; do
   [[ -f "$STAGE/$file" ]] || die "$file is missing"
 done
 # Named by the app's ID (DesktopFiles.linuxApplicationID): one of each.
