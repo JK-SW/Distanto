@@ -1,0 +1,86 @@
+--- a/libfreerdp/crypto/certificate_store.c
++++ b/libfreerdp/crypto/certificate_store.c
+@@ -137,6 +137,10 @@
+ 	if (!path)
+ 		goto fail;
+ 
++	/* Not stored yet (the first connection): nothing to read, not an error (Distanto). */
++	if (!winpr_PathFileExists(path))
++		goto fail;
++
+ 	data = freerdp_certificate_data_new_from_file(host, port, path);
+ 
+ fail:
+--- a/libfreerdp/crypto/tls.c
++++ b/libfreerdp/crypto/tls.c
+@@ -33,6 +33,7 @@
+ #include <winpr/sspi.h>
+ #include <winpr/ssl.h>
+ #include <winpr/json.h>
++#include <winpr/path.h>
+ 
+ #include <winpr/stream.h>
+ #include <freerdp/utils/ringbuffer.h>
+@@ -1915,8 +1916,35 @@
+ 						type = "ignore (no check)";
+ 
+ 					char* efp = freerdp_certificate_get_fingerprint(cert);
+-					tls_print_new_certificate_warn(tls->certificate_store, hostname, port, type,
+-					                               efp);
++					/* Trust on first use (Distanto): a computer seen for the first time is the
++					 * normal case, not a changed host key; the gateway's certificate is only
++					 * not trusted by the system. */
++					if (freerdp_settings_get_bool(settings, FreeRDP_AutoAcceptCertificate) &&
++					    tls->isGatewayTransport)
++						WLog_ERR(TAG,
++						         "the certificate of the gateway %s:%" PRIu16
++						         " is not trusted by the system, denying (fingerprint %s)",
++						         hostname, port, efp);
++					else if (freerdp_settings_get_bool(settings, FreeRDP_AutoAcceptCertificate))
++					{
++						char* stored = freerdp_certificate_store_get_cert_path(
++						    tls->certificate_store, hostname, port);
++						if (stored && winpr_PathFileExists(stored))
++							WLog_WARN(TAG,
++							          "the stored certificate of %s:%" PRIu16
++							          " cannot be read, replacing it (trust on first use, "
++							          "fingerprint %s)",
++							          hostname, port, efp);
++						else
++							WLog_INFO(TAG,
++							          "first connection to %s:%" PRIu16
++							          ": trusting its certificate on first use (fingerprint %s)",
++							          hostname, port, efp);
++						free(stored);
++					}
++					else
++						tls_print_new_certificate_warn(tls->certificate_store, hostname, port, type,
++						                               efp);
+ 					free(efp);
+ 				}
+ 
+@@ -1929,12 +1957,12 @@
+ 				 * trusted (Distanto), as with /cert:deny. */
+ 				if (settings->AutoAcceptCertificate && tls->isGatewayTransport)
+ 				{
+-					WLog_INFO(TAG, "No certificate stored, automatically denying.");
++					/* logged above */
+ 					accept_certificate = 0;
+ 				}
+ 				else if (settings->AutoAcceptCertificate)
+ 				{
+-					WLog_INFO(TAG, "No certificate stored, automatically accepting.");
++					/* logged above */
+ 					accept_certificate = 1;
+ 				}
+ 				else if (settings->AutoDenyCertificate)
+@@ -2127,6 +2155,9 @@
+ 					                          tls->certificate_store, certificate_data)
+ 					                          ? 1
+ 					                          : -1;
++					if (verification_status < 0)
++						WLog_ERR(TAG, "cannot store the certificate of %s:%" PRIu16, hostname,
++						         port);
+ 					break;
+ 
+ 				case 2:
