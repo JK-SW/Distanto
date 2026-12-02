@@ -263,6 +263,11 @@ public struct FreeRDPCommand: Equatable, Sendable {
         }
         // Distanto shows progress and errors itself; no FreeRDP connection dialog.
         args.append("-sdl-connection-dialog")
+        #if os(Linux)
+            // The desktop's window as Distanto's (Wayland app_id, X11 WM_CLASS): one icon in the panel
+            // and the switcher for both windows, as on macOS; else a generic one of its own.
+            args.append("/wm-class:\(DesktopFiles.linuxApplicationID)")
+        #endif
         // The display may turn off as set in macOS (Distanto keeps the Mac awake, if set).
         args.append("+sdl-allow-screensaver")
         if keepConnection {

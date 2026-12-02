@@ -66,6 +66,11 @@ missing="$(ldd "$STAGE/usr/bin/distanto" \
 # The version file next to the app (the catalog's location there: DistantoLinuxTests).
 shown="$("$STAGE/usr/bin/distanto" --version)"
 [[ "$shown" == "Distanto $version" ]] || die "the app shows \"$shown\", not \"Distanto $version\""
+# Patch 0029: the client uses UTF-8 (else X11 shows the window titles as Latin-1) and logs it after
+# reading the log level from its command line, also in a language with other case rules.
+LANG=tr_TR.UTF-8 "$STAGE/usr/lib/distanto/bin/sdl-freerdp" /log-level:INFO /buildconfig 2>&1 \
+  | grep -q "character set of the window titles: UTF-8" \
+  || die "the client does not use UTF-8 for the window titles (patch 0029)"
 for file in usr/lib/distanto/bin/sdl-freerdp usr/share/distanto/Localizable.xcstrings \
   usr/share/distanto/icons/hicolor/scalable/actions/distanto-card-symbolic.svg; do
   [[ -f "$STAGE/$file" ]] || die "$file is missing"

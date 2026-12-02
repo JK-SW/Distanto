@@ -1,0 +1,42 @@
+--- a/client/SDL/SDL3/sdl_freerdp.cpp
++++ b/client/SDL/SDL3/sdl_freerdp.cpp
+@@ -30,8 +30,12 @@
+ #endif
+ 
+ #include <cerrno>
++#include <clocale>
+ #include <cstdio>
+ #include <cstring>
++#if !defined(_WIN32) && !defined(__APPLE__)
++#include <langinfo.h>
++#endif
+ 
+ #if defined(__cpp_lib_source_location) && (__cpp_lib_source_location >= 201907L)
+ #include <source_location>
+@@ -643,6 +647,14 @@
+ #if defined(_WIN32)
+ 	sdl::win32::release_transient_console();
+ #endif
++#if !defined(_WIN32) && !defined(__APPLE__)
++	/* A UTF-8 character set (Distanto): on X11 SDL converts the window title with it, and in the
++	 * C locale the UTF-8 title is shown as Latin-1. C.UTF-8, not the user's language: its case
++	 * rules would change the comparisons without case (e.g. the host name in a certificate in a
++	 * Turkish locale). The environment's only without C.UTF-8. Only LC_CTYPE: numbers keep C. */
++	if (!setlocale(LC_CTYPE, "C.UTF-8"))
++		(void)setlocale(LC_CTYPE, "");
++#endif
+ 
+ 	int rc = -1;
+ 	RDP_CLIENT_ENTRY_POINTS clientEntryPoints = {};
+@@ -679,6 +691,11 @@
+ 	    settings, WINPR_ASSERTING_INT_CAST(int, args.size()), args.data(), FALSE, sdl->args(),
+ 	    sdl->argsCount(), &SdlContext::argumentHandler, sdl);
+ 	sdl_rdp->sdl->setMetadata();
++#if !defined(_WIN32) && !defined(__APPLE__)
++	/* After the command line: it sets the log level (Distanto). */
++	WLog_INFO(CLIENT_TAG("SDL"), "character set of the window titles: %s (locale %s)",
++	          nl_langinfo(CODESET), setlocale(LC_CTYPE, nullptr));
++#endif
+ 	if (status)
+ 	{
+ 		rc = freerdp_client_settings_command_line_status_print_ex(settings, status, argc, argv,
