@@ -29,6 +29,8 @@ public enum ConnectionLogEvent: Equatable, Sendable {
     case gatewaySessionExpired
     /// Playing the sound of the remote computer failed (e.g. the audio device went away).
     case soundFailed
+    /// No sound output could be opened (on Linux e.g. no sound server runs): the session has no sound.
+    case connectedWithoutSound
     case reconnecting(attempt: Int, total: Int)
     case reconnected
     /// An attempt to restore the connection failed for a reason the user can act on (e.g. no card).
@@ -51,7 +53,7 @@ public enum ConnectionLogEvent: Equatable, Sendable {
     public var severity: Severity {
         switch self {
         case .security(.rdp), .changedCertificateTrusted, .connectionInterrupted, .gatewaySessionExpired, .soundFailed,
-            .reconnectFailed, .cardRemoved:
+            .connectedWithoutSound, .reconnectFailed, .cardRemoved:
             .warning
         case .ended(.closedByUser):
             .info
@@ -111,6 +113,7 @@ public struct ConnectionLog: Equatable, Sendable {
     /// The time of its line ("16:38:29"): only an outage right after it is the gateway's doing.
     private var gatewayEndsSession: String?
     private var soundFailed = false
+    private var withoutSound = false
 
     public init(reconnects: Bool = true) {
         self.reconnects = reconnects
@@ -335,8 +338,15 @@ public struct ConnectionLog: Equatable, Sendable {
         return (now - then + 86_400) % 86_400 <= 5 ? .gatewaySessionExpired : .connectionInterrupted
     }
 
-    /// A problem while the desktop is shown that does not end the session.
+    /// A problem that does not end the session: no sound output, or sound failing while the desktop
+    /// is shown.
     private mutating func sessionProblem(in line: String) -> ConnectionLogEvent? {
+        // A warning: the client tries the next output, at last none ("fake"). A named output that
+        // fails is an error and ends the connection; that line stays listed.
+        if !withoutSound, Self.isSoundFallback(line), line.contains(Self.soundOutputMissing) {
+            withoutSound = true  // the static and the dynamic sound channel may both say it
+            return .connectedWithoutSound
+        }
         guard desktopShown, !soundFailed, Self.soundFailure.contains(where: line.contains) else { return nil }
         soundFailed = true  // the client closes the device; once is enough
         return .soundFailed
@@ -374,6 +384,7 @@ public struct ConnectionLog: Equatable, Sendable {
             || SessionLogParser.gatewayTemporarilyUnavailable(line) || explained.contains(where: line.contains)
             // Said by the interruption (`gatewaySessionExpired`) or the sound event.
             || gatewaySessionEnd.contains(where: line.contains) || soundFailure.contains(where: line.contains)
+            || isSoundFallback(line)
             || (line.contains("[list_provider_keys]") && line.contains("no certificates found"))
     }
 
@@ -388,6 +399,17 @@ public struct ConnectionLog: Equatable, Sendable {
 
     /// The macOS sound output failed; the client closes it (sound is back in the next session).
     static let soundFailure = ["audio output failed, dropping sound", "Failed to start audio player"]
+
+    /// A sound output could not be opened (`FreeRDPCommand.soundArgument`).
+    static let soundOutputMissing = "Unable to load sound playback subsystem"
+
+    /// A warning of the client trying the sound outputs one after another (the output's own failure,
+    /// then that it was not loaded), said by `connectedWithoutSound`. It depends on the level: the
+    /// same text is an error when a named output fails (check it when updating FreeRDP).
+    static func isSoundFallback(_ line: String) -> Bool {
+        line.contains("[WARN][com.freerdp.channels.rdpsnd.client]")
+            && (line.contains(soundOutputMissing) || line.contains("entry returns error"))
+    }
 
     /// A line of the Kerberos sign-in to the computer (NLA).
     static func isKerberos(_ line: String) -> Bool {

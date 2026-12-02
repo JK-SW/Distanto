@@ -152,6 +152,42 @@ extension ConnectionLogTests {
         #expect(log.entries.map(\.event) == [.desktopShown, .soundFailed])
     }
 
+    /// No sound output: the client tries the next one, at last none; said once (both sound channels
+    /// may try), as a warning, and its lines are not listed. As the client logs it without a sound
+    /// server: PulseAudio's entry fails (12) on the static and the dynamic channel, each loads "fake".
+    @Test func connectedWithoutSound() {
+        var log = ConnectionLog()
+        var lines = [Log.gdiInit]
+        let notLoaded = "Unable to load sound playback subsystem pulse because of error 12"
+        for channel in ["[static]", "[dynamic]"] {
+            lines += [
+                Log.line(
+                    "WARN", "com.freerdp.channels.rdpsnd.client",
+                    "[rdpsnd_load_device_plugin]: \(channel) pulse entry returns error 12"),
+                Log.line(
+                    "WARN", "com.freerdp.channels.rdpsnd.client", "[rdpsnd_process_connect]: \(channel) \(notLoaded)"),
+                Log.line(
+                    "INFO", "com.freerdp.channels.rdpsnd.client",
+                    "[rdpsnd_load_device_plugin]: \(channel) Loaded fake backend for rdpsnd"),
+            ]
+        }
+        for line in lines { _ = log.consume(line) }
+        #expect(log.entries.map(\.event) == [.desktopShown, .connectedWithoutSound])
+        #expect(log.entries[1].event.severity == .warning)
+    }
+
+    /// A named sound output that fails ends the connection: not a session without sound, and its
+    /// error stays listed (the only hint that the sound failed the connection).
+    @Test func failedSoundOutputIsNotWithoutSound() {
+        var log = ConnectionLog()
+        let failed = Log.line(
+            "ERROR", "com.freerdp.channels.rdpsnd.client",
+            "[rdpsnd_process_connect]: [static] Unable to load sound playback subsystem mac because of error 1359")
+        _ = log.consume(failed)
+        #expect(!log.entries.contains { $0.event == .connectedWithoutSound })
+        #expect(!ConnectionLog.explainedElsewhere(failed))
+    }
+
     /// When Kerberos said why it failed, its lines stay in the detailed log.
     @Test func kerberosReasonWithoutItsLines() {
         let problem = Log.line(

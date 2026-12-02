@@ -15,6 +15,7 @@ verze se číslují podle [Semantic Versioning](https://semver.org/lang/cs/). Ak
   tlačítka vedle něj (Nastavení systému → Vzhled → Zvýrazňovací barva; dřív vždy modrý).
 
 ### Opraveno
+- Linux: bez běžícího zvukového serveru se Distanto připojí bez zvuku (dřív připojení po přihlášení selhalo).
 - Když připojení selže až při zapínání kanálů (schránka, zvuk, displej), klient vzdálené plochy už při ukončení nespadne
   a Distanto ukáže skutečnou chybu připojení.
 - Záznam prvního připojení k počítači už nehlásí, že se jeho certifikát změnil a že vás může někdo odposlouchávat:

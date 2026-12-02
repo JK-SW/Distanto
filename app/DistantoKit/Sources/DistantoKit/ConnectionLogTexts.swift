@@ -43,6 +43,8 @@ extension ConnectionLog {
         "E_PROXY_SESSIONTIMEOUT",
         "E_PROXY_REAUTH_",
         "audio output failed, dropping sound until the device is closed: %s",
+        "%s Unable to load sound playback subsystem %s because of error %",
+        "%s %s entry returns error %",
         "Failed to start audio player",
         "Connection aborted by user",
         "Unhandled SSL error",
