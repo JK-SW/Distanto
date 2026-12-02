@@ -15,6 +15,10 @@ verze se číslují podle [Semantic Versioning](https://semver.org/lang/cs/). Ak
   tlačítka vedle něj (Nastavení systému → Vzhled → Zvýrazňovací barva; dřív vždy modrý).
 
 ### Opraveno
+- Záznam prvního připojení k počítači už nehlásí, že se jeho certifikát změnil a že vás může někdo odposlouchávat:
+  certifikát se při prvním připojení teprve ukládá, záznam to teď řekne jedním řádkem s jeho otiskem. Skutečně změněný
+  certifikát Distanto dál odmítne a zeptá se. Brána, jejíž certifikát systém nepovažuje za důvěryhodný, se v záznamu už
+  také nehlásí jako změněná, ale jako nedůvěryhodná.
 - Po smazání připojení, které bylo vybrané jen proto, že bylo první v seznamu, se pro nově vybrané
   připojení znovu načte modul karty a ověří brána (dřív zůstal stav brány z předchozího připojení).
 - Datum platnosti certifikátu (v přehledu připojení i na uvítací obrazovce) a procenta měřítka v záznamu připojení se píší podle
