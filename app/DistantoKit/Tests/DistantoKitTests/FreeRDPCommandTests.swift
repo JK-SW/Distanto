@@ -30,7 +30,8 @@ struct FreeRDPCommandTests {
         let command = try command(profile())
         #expect(command.executable == client)
         #expect(
-            command.arguments == [
+            // The window's class on Linux: `desktopWindowBelongsToDistanto`.
+            command.arguments.filter { !$0.hasPrefix("/wm-class:") } == [
                 "/v:pc01.corp.example",
                 "/title:Office – Distanto",
                 "/gateway:g:rdg.example.com,type:http,usage-method:direct,auth:smartcard",
@@ -448,6 +449,18 @@ extension FreeRDPCommandTests {
             #expect(FreeRDPCommand.soundArgument == "/sound:sys:mac")
         #else
             #expect(FreeRDPCommand.soundArgument == "/sound")
+        #endif
+    }
+}
+
+extension FreeRDPCommandTests {
+    /// On Linux the remote desktop's window belongs to Distanto (one icon in the panel).
+    @Test func desktopWindowBelongsToDistanto() throws {
+        let arguments = try command(profile()).arguments
+        #if os(Linux)
+            #expect(arguments.contains("/wm-class:io.github.jk_sw.Distanto"))
+        #else
+            #expect(!arguments.contains { $0.hasPrefix("/wm-class") })
         #endif
     }
 }
