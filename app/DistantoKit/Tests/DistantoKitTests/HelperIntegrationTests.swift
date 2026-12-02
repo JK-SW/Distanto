@@ -42,6 +42,7 @@ struct HelperIntegrationTests {
             "full screen on the chosen display",  // 0022: full screen on the display chosen in the profile
             "FREERDP_TITLEBAR_SCALE",  // 0023: the controls in the title bar
             "trusting its certificate on first use (fingerprint",  // 0027: no "host key changed" at first
+            "never connected, nothing to disconnect",  // 0028: no crash when the channels fail
         ])
     func clientContainsPatch(_ text: String) throws {
         #expect(try Self.clientContains(text), "the client lacks the patch with '\(text)'")

@@ -166,7 +166,7 @@ analyze_patched_sources() {
   local s="$1" file cmd
   for file in libfreerdp/core/gateway/rdg_sc.c libfreerdp/core/gateway/rdg.c libfreerdp/core/smartcardlogon.c \
     winpr/libwinpr/sspi/Kerberos/kerberos.c libfreerdp/crypto/tls.c libfreerdp/crypto/certificate_store.c libfreerdp/core/nla.c libfreerdp/core/info.c \
-    libfreerdp/core/freerdp.c client/common/client.c client/SDL/SDL3/sdl_monitor.cpp client/SDL/SDL3/sdl_context.cpp \
+    libfreerdp/core/freerdp.c client/common/client.c client/SDL/SDL3/sdl_monitor.cpp client/SDL/SDL3/sdl_context.cpp client/SDL/SDL3/sdl_channels.cpp \
     client/SDL/SDL3/sdl_freerdp.cpp client/SDL/SDL3/sdl_utils.cpp client/SDL/SDL3/sdl_input.cpp \
     client/SDL/SDL3/sdl_window.cpp client/SDL/SDL3/sdl_disp.cpp client/SDL/SDL3/sdl_titlebar.cpp \
     client/SDL/SDL3/sdl_titlebar_macos.mm winpr/libwinpr/ncrypt/ncrypt_pkcs11.c libfreerdp/utils/passphrase.c; do
