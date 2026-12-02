@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16">
+  <!-- A smart card lying flat, as the macOS app's "creditcard.fill". -->
+  <path d="M3 2.5h10A2 2 0 0 1 15 4.5v1H1v-1a2 2 0 0 1 2-2z"/>
+  <path d="M1 7.5h14v4a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2zM3 10v1.5h4V10z" fill-rule="evenodd"/>
+</svg>

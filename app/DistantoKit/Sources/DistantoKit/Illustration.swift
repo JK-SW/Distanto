@@ -1,8 +1,9 @@
 import Foundation
 
 /// The app's picture (the welcome screen, a connection's overview): a monitor with a lock and a
-/// smart card tilted in front of it, in the app's own colours (not the system's accent). Both apps
-/// draw it from this description – macOS in a SwiftUI Canvas, Linux with cairo – so it looks the same.
+/// smart card tilted in front of it. The monitor takes the system's accent colour (like the buttons
+/// next to it), the card stays white with a gold chip. Both apps draw it from this description –
+/// macOS in a SwiftUI Canvas, Linux with cairo – so it looks the same.
 public enum Illustration {
     /// The coordinates' extent; the picture keeps this aspect ratio.
     public static let width = 132.0
@@ -13,6 +14,20 @@ public enum Illustration {
         public let green: Double
         public let blue: Double
         public var opacity = 1.0
+
+        public init(red: Double, green: Double, blue: Double, opacity: Double = 1) {
+            self.red = red
+            self.green = green
+            self.blue = blue
+            self.opacity = opacity
+        }
+
+        /// Towards `other` by `amount` (0 = this colour, 1 = `other`).
+        func mixed(with other: Color, by amount: Double) -> Color {
+            Color(
+                red: red + (other.red - red) * amount, green: green + (other.green - green) * amount,
+                blue: blue + (other.blue - blue) * amount, opacity: opacity)
+        }
     }
 
     public struct Point: Equatable, Sendable {
@@ -49,24 +64,31 @@ public enum Illustration {
     }
 
     static let white = Color(red: 1, green: 1, blue: 1)
-    static let lightBlue = Color(red: 0.24, green: 0.53, blue: 0.97)
-    static let darkBlue = Color(red: 0.09, green: 0.28, blue: 0.71)
+    static let black = Color(red: 0, green: 0, blue: 0)
+    /// Without a system accent: the blue of the app's icon.
+    public static let defaultAccent = Color(red: 0.16, green: 0.48, blue: 0.97)
     static let gold = Color(red: 0.91, green: 0.71, blue: 0.29)
     static let goldLine = Color(red: 0.73, green: 0.53, blue: 0.16)
     static let paleLine = Color(red: 0.84, green: 0.86, blue: 0.9)
 
-    public static func layers(dark: Bool) -> [Layer] {
-        [Layer(rotation: 0, pivot: Point(x: 0, y: 0), shapes: monitor(dark: dark))]
+    /// - Parameter accent: the system's accent colour (opaque); the monitor's gradient and stand
+    ///   are its lighter and darker shades.
+    public static func layers(dark: Bool, accent: Color = defaultAccent) -> [Layer] {
+        [Layer(rotation: 0, pivot: Point(x: 0, y: 0), shapes: monitor(dark: dark, accent: accent))]
             // The smart card, slightly tilted in front of the monitor.
             + [Layer(rotation: -8, pivot: Point(x: 104, y: 70), shapes: card(dark: dark))]
     }
 
-    private static func monitor(dark: Bool) -> [Shape] {
-        let stand = dark ? Color(red: 0.31, green: 0.5, blue: 0.88) : darkBlue
+    private static func monitor(dark: Bool, accent: Color) -> [Shape] {
+        let accent = Color(red: accent.red, green: accent.green, blue: accent.blue)
+        let top = accent.mixed(with: white, by: 0.1)
+        let bottom = accent.mixed(with: black, by: 0.3)
+        // On a dark background the stand is lighter, else it would disappear.
+        let stand = dark ? accent.mixed(with: white, by: 0.15) : bottom
         return [
             .roundedRect(
                 x: 6, y: 6, width: 100, height: 68, radius: 10,
-                fill: .verticalGradient(top: lightBlue, bottom: darkBlue, startY: 6, endY: 74), stroke: nil,
+                fill: .verticalGradient(top: top, bottom: bottom, startY: 6, endY: 74), stroke: nil,
                 lineWidth: 0),
             .roundedRect(
                 x: 14, y: 14, width: 84, height: 52, radius: 5,

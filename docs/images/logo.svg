@@ -1,17 +1,18 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 132 104" width="264" height="208" role="img" aria-label="Distanto">
-  <!-- The app's picture (AppIllustration in app/Distanto/Views/StatusViews.swift), for the README. -->
+  <!-- The app's picture (AppIllustration in app/Distanto/Views/StatusViews.swift), for the README, in the default
+       accent colour (Illustration.defaultAccent; the app follows the system's). -->
   <style>
-    .stand { stroke: #1747B5; }
+    .stand { stroke: #1D56AD; }
     .card { fill: #FFFFFF; stroke: #D6DBE6; }
     @media (prefers-color-scheme: dark) {
-      .stand { stroke: #4F80E0; }
+      .stand { stroke: #498EF8; }
       .card { fill: #F5F5F5; stroke: #5C5C5C; }
     }
   </style>
   <defs>
     <linearGradient id="screen" x1="56" y1="6" x2="56" y2="74" gradientUnits="userSpaceOnUse">
-      <stop offset="0" stop-color="#3D87F7"/>
-      <stop offset="1" stop-color="#1747B5"/>
+      <stop offset="0" stop-color="#3E88F8"/>
+      <stop offset="1" stop-color="#1D56AD"/>
     </linearGradient>
   </defs>
   <rect x="6" y="6" width="100" height="68" rx="10" fill="url(#screen)"/>

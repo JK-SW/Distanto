@@ -10,6 +10,10 @@ verze se číslují podle [Semantic Versioning](https://semver.org/lang/cs/). Ak
   je pro soubory .rdp nastavené jako výchozí aplikace): otevře se nastavení připojení vyplněné ze souboru, stejně jako
   po importu. Během připojení nebo při otevřeném nastavení připojení Distanto řekne, proč soubor teď neotevře.
 
+### Změněno
+- Obrázek monitoru s kartou (na uvítací obrazovce a v přehledu připojení) má zvýrazňovací barvu systému, stejně jako
+  tlačítka vedle něj (Nastavení systému → Vzhled → Zvýrazňovací barva; dřív vždy modrý).
+
 ### Opraveno
 - Po smazání připojení, které bylo vybrané jen proto, že bylo první v seznamu, se pro nově vybrané
   připojení znovu načte modul karty a ověří brána (dřív zůstal stav brány z předchozího připojení).

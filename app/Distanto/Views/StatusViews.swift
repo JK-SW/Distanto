@@ -147,14 +147,19 @@ struct ConnectionStepsView: View {
 }
 
 /// The app's picture: a remote desktop secured with a smart card (drawn, so it stays sharp and
-/// follows the dark mode; the colors match the app icon).
+/// follows the dark mode and the system's accent colour).
 /// docs/images/logo.svg is a copy for the README: keep it in step when the drawing changes.
 struct AppIllustration: View {
     var width: CGFloat = 112
     @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.self) private var environment
 
     var body: some View {
-        let layers = Illustration.layers(dark: colorScheme == .dark)
+        // The system's accent colour (the app sets none of its own), as the buttons next to it.
+        let accent = Color.accentColor.resolve(in: environment)
+        let layers = Illustration.layers(
+            dark: colorScheme == .dark,
+            accent: Illustration.Color(red: Double(accent.red), green: Double(accent.green), blue: Double(accent.blue)))
         Canvas { context, size in
             context.scaleBy(x: size.width / Illustration.width, y: size.height / Illustration.height)
             for layer in layers {

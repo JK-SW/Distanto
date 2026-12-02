@@ -34,6 +34,29 @@ struct LinuxPathsTests {
         #expect(LinuxPaths.version(executable: executable) == "1.2.3")
     }
 
+    /// `share/distanto/icons` next to the installed app (`scripts/stage-linux.sh`), the sources in a debug build.
+    @MainActor @Test func theIconsAreLookedForWhereTheyAreInstalled() {
+        let locations = AppStyle.iconLocations.map { $0.path(percentEncoded: false) }
+        #expect(locations.first?.hasSuffix("/share/distanto/icons") == true)
+        #expect(locations.contains { $0.hasSuffix("/DistantoLinux/Resources/icons") })
+    }
+
+    /// Every icon of the app's own (`distanto-…`) the code names is in `Resources/icons`, and every
+    /// one there is symbolic (GTK colours it like the theme's) and used.
+    @Test func theAppsOwnIconsExist() throws {
+        let package = URL(filePath: #filePath).deletingLastPathComponent().appending(path: "../..").standardized
+        let sources = package.appending(path: "Sources/DistantoLinux")
+        var named = Set<String>()
+        for file in try FileManager.default.contentsOfDirectory(atPath: sources.path) where file.hasSuffix(".swift") {
+            let text = try String(contentsOf: sources.appending(path: file), encoding: .utf8)
+            for match in text.matches(of: /"(distanto-[a-z-]+-symbolic)"/) { named.insert(String(match.1)) }
+        }
+        let files = try FileManager.default.contentsOfDirectory(
+            atPath: package.appending(path: "Resources/icons/hicolor/scalable/actions").path)
+        #expect(!named.isEmpty)
+        #expect(Set(files) == Set(named.map { "\($0).svg" }))
+    }
+
     @MainActor @Test func theCatalogIsLookedForWhereItIsInstalled() {
         let locations = Texts.catalogLocations.map(\.standardizedFileURL.lastPathComponent)
         #expect(locations.allSatisfy { $0 == "Localizable.xcstrings" })
@@ -51,7 +74,7 @@ struct LinuxLookTests {
     /// none is inserted, a warning otherwise.
     @Test func cardNoticesHaveTheirIcons() {
         #expect(CardReadiness.expired.noticeIcon == "x-office-calendar-symbolic")
-        #expect(CardReadiness.noCard.noticeIcon == "auth-smartcard-symbolic")
+        #expect(CardReadiness.noCard.noticeIcon == "distanto-card-symbolic")
         #expect(CardReadiness.noMiddleware.noticeIcon == "dialog-warning-symbolic")
         #expect(CardReadiness.needsReinsert.noticeIcon == "dialog-warning-symbolic")
     }

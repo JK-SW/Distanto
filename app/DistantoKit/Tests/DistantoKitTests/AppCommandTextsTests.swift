@@ -5,10 +5,11 @@ import Testing
 
 struct AppCommandTextsTests {
     @Test func shortcutsUseTheClientModifiers() {
-        #expect(ClientShortcut.allCases.map(\.key) == ["↩", "D", "M", "G", "R"])
         #if os(macOS)
+            #expect(ClientShortcut.allCases.map(\.key) == ["↩", "D", "M", "G", "R"])
             #expect(ClientShortcut.disconnect.combination == "⌃⌥⇧ D")
         #else
+            #expect(ClientShortcut.allCases.map(\.key) == ["Enter", "D", "M", "G", "R"])
             #expect(ClientShortcut.disconnect.combination == "Ctrl+Alt+Shift+D")
         #endif
         // The modifiers the texts name (left Control, Option/Alt, Shift) are the ones the client gets.

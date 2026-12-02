@@ -3,8 +3,8 @@ import DistantoKit
 import Foundation
 
 /// The app's picture (`Illustration`, the same as the macOS app's), `width` wide, drawn with cairo
-/// in the light or dark style: sharp at any scale. `redrawIllustrations` draws it again when the
-/// style changes.
+/// in the light or dark style and the desktop's accent colour (its style class `illustration`,
+/// `AppStyle`): sharp at any scale. `redrawIllustrations` draws it again when the style changes.
 @MainActor
 func illustration(width: Int32) -> Widget? {
     let area = gtk_drawing_area_new()
@@ -13,6 +13,7 @@ func illustration(width: Int32) -> Widget? {
     gtk_drawing_area_set_content_height(cast(area), height)
     gtk_widget_set_halign(area, GTK_ALIGN_CENTER)
     gtk_widget_set_valign(area, GTK_ALIGN_CENTER)
+    gtk_widget_add_css_class(area, "illustration")
     gtk_drawing_area_set_draw_func(cast(area), drawIllustration, nil, nil)
     return area
 }
@@ -31,12 +32,21 @@ func redrawIllustrations(under widget: Widget?) {
     }
 }
 
-private let drawIllustration: GtkDrawingAreaDrawFunc = { _, cairo, width, height, _ in
+private let drawIllustration: GtkDrawingAreaDrawFunc = { area, cairo, width, height, _ in
     guard let cairo else { return }
+    let address = Int(bitPattern: area)
     // GTK draws on the main thread.
-    let dark = MainActor.assumeIsolated { adw_style_manager_get_dark(adw_style_manager_get_default()) != 0 }
+    let (dark, accent) = MainActor.assumeIsolated {
+        // The style's colour of the picture is the accent (`AppStyle`).
+        var color = GdkRGBA()
+        gtk_widget_get_color(UnsafeMutablePointer(bitPattern: address), &color)
+        return (
+            adw_style_manager_get_dark(adw_style_manager_get_default()) != 0,
+            Illustration.Color(red: Double(color.red), green: Double(color.green), blue: Double(color.blue))
+        )
+    }
     cairo_scale(cairo, Double(width) / Illustration.width, Double(height) / Illustration.height)
-    for layer in Illustration.layers(dark: dark) {
+    for layer in Illustration.layers(dark: dark, accent: accent) {
         cairo_save(cairo)
         if layer.rotation != 0 {
             cairo_translate(cairo, layer.pivot.x, layer.pivot.y)

@@ -12,6 +12,9 @@ final class MainWindow {
     private(set) var window: Widget?
     private var list: Widget?
     private var cardTile: Widget?
+    /// The welcome (without the sidebar, as the macOS app's) or the connections.
+    private var pages: OpaquePointer?
+    private var welcomePage: OpaquePointer?
     private var content: OpaquePointer?
     private var split: OpaquePointer?
     /// The connections the list shows (it is rebuilt only when they change).
@@ -19,7 +22,7 @@ final class MainWindow {
     /// What the right side and the card tile show: drawn again only when it changes, so the focus
     /// and the scroll position stay.
     private var drawnContent: Content?
-    private var drawnReadiness: CardReadiness?
+    private var drawnTile: CardTile?
     /// An alert dialog is open: the next alert waits until it closes.
     private var alertOpen = false
     /// What a running connection (or one being prepared) locks: the selected connection must not change.
@@ -34,8 +37,16 @@ final class MainWindow {
     private lazy var logWindow = ConnectionLogWindow(model: model)
 
     private enum Content: Equatable {
-        case welcome(Welcome.CardStep, ModuleProblem?)
+        case welcome(Welcome.CardStep, StatusTone, ModuleProblem?)
         case detail(Detail)
+    }
+
+    /// What the card tile shows.
+    private struct CardTile: Equatable {
+        let readiness: CardReadiness
+        let active: Bool
+        /// The card software checks the card (else it is read).
+        let checking: Bool
     }
 
     init(model: AppModel) {
@@ -47,6 +58,7 @@ final class MainWindow {
             gtk_window_present(cast(window))
             return
         }
+        AppStyle.install()
         let window = adw_application_window_new(cast(application))
         self.window = window
         gtk_window_set_title(cast(window), "Distanto")
@@ -55,17 +67,21 @@ final class MainWindow {
 
         let split = adw_navigation_split_view_new()
         self.split = cast(split)
-        adw_navigation_split_view_set_min_sidebar_width(cast(split), 260)
+        // A fixed width, as the macOS app's sidebar starts (libadwaita's sidebar cannot be dragged).
+        adw_navigation_split_view_set_min_sidebar_width(cast(split), 300)
+        adw_navigation_split_view_set_max_sidebar_width(cast(split), 300)
         adw_navigation_split_view_set_sidebar(cast(split), sidebar())
         let toolbar = adw_toolbar_view_new()
         content = cast(toolbar)
-        let header = titleless(adw_header_bar_new())
-        let log = gtk_button_new_from_icon_name("text-x-generic-symbolic")
-        gtk_widget_set_tooltip_text(log, LogWindow.title.translated())
-        on(log, "clicked") { [weak self] in self?.showLog() }
-        adw_header_bar_pack_end(cast(header), log)
-        adw_toolbar_view_add_top_bar(cast(toolbar), header)
+        adw_toolbar_view_add_top_bar(cast(toolbar), header())
         adw_navigation_split_view_set_content(cast(split), adw_navigation_page_new(toolbar, "Distanto"))
+        let welcome = adw_toolbar_view_new()
+        welcomePage = cast(welcome)
+        adw_toolbar_view_add_top_bar(cast(welcome), header())
+        let pages = gtk_stack_new()
+        self.pages = cast(pages)
+        gtk_stack_add_named(cast(pages), welcome, Page.welcome)
+        gtk_stack_add_named(cast(pages), split, Page.connections)
 
         // A narrow window: the list and the selected connection become two pages.
         let narrow = adw_breakpoint_new(adw_breakpoint_condition_parse("max-width: 560sp"))
@@ -75,16 +91,11 @@ final class MainWindow {
         adw_breakpoint_add_setter(narrow, cast(split), "collapsed", &collapsed)
         adw_application_window_add_breakpoint(cast(window), narrow)
 
-        adw_application_window_set_content(cast(window), split)
+        adw_application_window_set_content(cast(window), pages)
         // From the app (a failed connection's details) and from the remote desktop's title bar.
         model.openLogWindow = { [weak self] in self?.showLog() }
         model.onShowLog = { [weak self] in self?.showLog() }
-        // The picture has a light and a dark style: painted again when the style changes.
-        if let manager = adw_style_manager_get_default() {
-            on(
-                UnsafeMutablePointer<GObject>(manager), "notify::dark",
-                with: { [weak self] _ in redrawIllustrations(under: self?.window) })
-        }
+        redrawPicturesOnStyleChanges()
         update()
         followEditor()
         gtk_window_present(cast(window))
@@ -92,11 +103,18 @@ final class MainWindow {
             Screenshot.scheduleIfAsked(of: window, model: model)
             // The log window's screenshot (instead of the main window's): it opens at once.
             if ProcessInfo.processInfo.environment["DISTANTO_LOG_SCREENSHOT"] != nil { showLog() }
+            if ProcessInfo.processInfo.environment["DISTANTO_SCREENSHOT_SHORTCUTS"] != nil { showShortcuts() }
         #endif
     }
 
     func showLog() {
         logWindow.present(over: window)
+    }
+
+    /// The pages of the window (`pages`).
+    private enum Page {
+        static let welcome = "welcome"
+        static let connections = "connections"
     }
 
     // MARK: - Drawing what the model says
@@ -114,7 +132,8 @@ final class MainWindow {
         if listed != model.profiles { fillList() }
         selectListedRow()
         let readiness = model.cardReadiness
-        if readiness != drawnReadiness { drawCardTile(readiness) }
+        let tile = CardTile(readiness: readiness, active: model.isCardActive, checking: model.cards.isChecking)
+        if tile != drawnTile { drawCardTile(tile) }
         let shown = content(readiness)
         if shown != drawnContent {
             drawnContent = shown
@@ -122,7 +141,16 @@ final class MainWindow {
             // Drawing anew replaces the button: one a user stands on (Cancel during the steps) keeps the focus.
             let hadFocus = mainButton.map { gtk_widget_has_focus($0) != 0 } ?? false
             mainButton = nil
-            adw_toolbar_view_set_content(content, shown.flatMap { draw($0) })
+            let drawn = shown.flatMap { draw($0) }
+            if case .welcome = shown {
+                adw_toolbar_view_set_content(welcomePage, drawn)
+                adw_toolbar_view_set_content(content, nil)
+                gtk_stack_set_visible_child_name(pages, Page.welcome)
+            } else {
+                adw_toolbar_view_set_content(content, drawn)
+                adw_toolbar_view_set_content(welcomePage, nil)
+                gtk_stack_set_visible_child_name(pages, Page.connections)
+            }
             if hadFocus, let mainButton { gtk_widget_grab_focus(mainButton) }
         }
         for button in lockedWhileBusy + editButtons + noticeButtons {
@@ -160,7 +188,7 @@ final class MainWindow {
         var problem: ModuleProblem?
         if case .moduleProblem(let found) = readiness { problem = found }
         guard !model.profiles.isEmpty else {
-            return .welcome(Welcome.CardStep(readiness, locale: Texts.locale), problem)
+            return .welcome(Welcome.CardStep(readiness, locale: Texts.locale), readiness.tone, problem)
         }
         guard let profile = model.selectedProfile, let shown = model.connectionDetail else { return nil }
         let session = model.session
@@ -180,7 +208,7 @@ final class MainWindow {
 
     private func draw(_ content: Content) -> Widget? {
         switch content {
-        case .welcome(let card, let problem): welcome(card, problem: problem)
+        case .welcome(let card, let tone, let problem): welcome(card, tone: tone, problem: problem)
         case .detail(let shown): detail(shown)
         }
     }
@@ -230,8 +258,8 @@ final class MainWindow {
             adw_preferences_row_set_title(cast(row), profile.name)
             adw_preferences_row_set_use_markup(cast(row), 0)
             adw_action_row_set_subtitle(cast(row), profile.computer.description)
-            adw_action_row_add_prefix(cast(row), icon("computer-symbolic", "accent"))
-            let edit = styled(gtk_button_new_from_icon_name("document-edit-symbolic"), "flat")
+            adw_action_row_add_prefix(cast(row), icon("distanto-computer-symbolic", size: 20, "accent"))
+            let edit = styled(gtk_button_new_from_icon_name("distanto-sliders-symbolic"), "flat")
             gtk_widget_set_valign(edit, GTK_ALIGN_CENTER)
             gtk_widget_set_tooltip_text(edit, ConnectionCommand.editConnection.title.translated())
             on(edit, "clicked") { [weak self] in self?.model.beginEditing(profile) }
@@ -259,15 +287,31 @@ final class MainWindow {
         adw_navigation_split_view_set_show_content(split, 1)
     }
 
-    /// The card like in the macOS sidebar: its holder or state, with a mark.
-    private func drawCardTile(_ readiness: CardReadiness) {
-        drawnReadiness = readiness
+    /// The card like in the macOS sidebar: its holder (or "Smart Card") and state, with a badge or a
+    /// spinner while the card is read or checked.
+    private func drawCardTile(_ tile: CardTile) {
+        drawnTile = tile
+        let readiness = tile.readiness
         gtk_list_box_remove_all(cast(cardTile))
         let row = adw_action_row_new()
         adw_preferences_row_set_use_markup(cast(row), 0)
-        adw_preferences_row_set_title(cast(row), CardReadiness.tileTitle.translated())
+        if case .ready(let certificate, _, _) = readiness {
+            adw_preferences_row_set_title(cast(row), certificate.holderName)
+        } else {
+            adw_preferences_row_set_title(cast(row), CardReadiness.tileTitle.translated())
+        }
         adw_action_row_set_subtitle(cast(row), readiness.summary.translated())
-        adw_action_row_add_prefix(cast(row), icon("auth-smartcard-symbolic", readiness.tone.styleClass))
+        adw_action_row_add_prefix(cast(row), icon("distanto-card-symbolic", size: 20, readiness.tone.styleClass))
+        if tile.active {
+            // As the macOS app's: what the spinner is waiting for.
+            let spinning = spinner()
+            gtk_widget_set_tooltip_text(
+                spinning,
+                (tile.checking ? CardReadiness.checking : CardReadiness.reading.summary).translated())
+            adw_action_row_add_suffix(cast(row), spinning)
+        } else if let badge = statusBadge(readiness.tone) {
+            adw_action_row_add_suffix(cast(row), badge)
+        }
         gtk_list_box_append(cast(cardTile), row)
     }
 
@@ -324,33 +368,5 @@ final class MainWindow {
             showAlert()
         }
         adw_dialog_present(cast(dialog), window)
-    }
-
-    // MARK: - Layout
-
-    func centered(_ children: [Widget?]) -> Widget? {
-        let column = box(GTK_ORIENTATION_VERTICAL, spacing: 28, children)
-        gtk_widget_set_valign(column, GTK_ALIGN_CENTER)
-        let clamp = adw_clamp_new()
-        adw_clamp_set_maximum_size(cast(clamp), 480)
-        adw_clamp_set_child(cast(clamp), margins(column, vertical: 24, horizontal: 24))
-        let scroll = gtk_scrolled_window_new()
-        gtk_scrolled_window_set_policy(cast(scroll), GTK_POLICY_NEVER, GTK_POLICY_AUTOMATIC)
-        gtk_scrolled_window_set_child(cast(scroll), clamp)
-        return scroll
-    }
-
-    private func titleless(_ header: Widget?) -> Widget? {
-        adw_header_bar_set_show_title(cast(header), 0)
-        return header
-    }
-
-    private func buttonContent(_ title: String, icon: String) -> Widget? {
-        let button = gtk_button_new()
-        let content = adw_button_content_new()
-        adw_button_content_set_icon_name(cast(content), icon)
-        adw_button_content_set_label(cast(content), title)
-        gtk_button_set_child(cast(button), content)
-        return button
     }
 }

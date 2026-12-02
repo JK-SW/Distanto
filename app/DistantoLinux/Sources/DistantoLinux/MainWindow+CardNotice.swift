@@ -53,7 +53,7 @@ extension CardReadiness {
     var noticeIcon: String {
         switch self {
         case .ready, .expired: "x-office-calendar-symbolic"
-        case .noCard: "auth-smartcard-symbolic"
+        case .noCard: "distanto-card-symbolic"
         default: "dialog-warning-symbolic"
         }
     }
