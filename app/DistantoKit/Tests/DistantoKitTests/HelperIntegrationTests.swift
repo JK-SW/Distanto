@@ -48,6 +48,13 @@ struct HelperIntegrationTests {
         #expect(try Self.clientContains(text), "the client lacks the patch with '\(text)'")
     }
 
+    /// Without a working sound output the client connects without sound (`FreeRDPCommand.soundArgument`
+    /// names none on Linux): the "fake" output must be built in.
+    @Test(.enabled(if: helper != nil))
+    func clientCanConnectWithoutSound() throws {
+        #expect(try Self.clientContains("fake_freerdp_rdpsnd_client_subsystem_entry"))
+    }
+
     private static func clientContains(_ text: String) throws -> Bool {
         let directory = try #require(helper)
         let binaries =

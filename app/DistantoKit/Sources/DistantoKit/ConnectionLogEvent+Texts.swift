@@ -36,6 +36,8 @@ private struct LogMessage {
         case .gatewaySessionExpired:
             "The gateway ended the connection when its time limit ran out. Reconnecting…"
         case .soundFailed: "Playing sound failed."
+        case .connectedWithoutSound:
+            "Sound is off for this connection: no sound output could be opened (is a sound server running?)"
         case .reconnecting(let attempt, let total): "Reconnecting (attempt \(attempt) of \(total))…"
         case .reconnected: "The connection was restored."
         case .reconnectFailed(let failure):

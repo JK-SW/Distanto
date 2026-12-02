@@ -4044,6 +4044,23 @@
         }
       }
     },
+    "Sound is off for this connection: no sound output could be opened (is a sound server running?)": {
+      "extractionState": "manual",
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zvuk je pro toto připojení vypnutý: nepodařilo se otevřít zvukový výstup (běží zvukový server?)"
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zvuk je pre toto pripojenie vypnutý: nepodarilo sa otvoriť zvukový výstup (beží zvukový server?)"
+          }
+        }
+      }
+    },
     "Source Code": {
       "extractionState": "manual",
       "localizations": {

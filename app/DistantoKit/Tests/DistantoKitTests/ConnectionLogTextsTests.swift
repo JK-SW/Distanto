@@ -22,7 +22,8 @@ extension AppCatalogTests {
         [
             .connecting, .signingInToGateway, .gatewayAccepted, .security(.nla), .security(.tls), .security(.rdp),
             .desktopShown, .signedIn, .changedCertificateTrusted, .renewedCertificateVerified, .connectionInterrupted,
-            .gatewaySessionExpired, .soundFailed, .reconnecting(attempt: 2, total: 10), .reconnected,
+            .gatewaySessionExpired, .soundFailed, .connectedWithoutSound, .reconnecting(attempt: 2, total: 10),
+            .reconnected,
             .reconnectFailed(.connectionLost), .cardRemoved, .cardInserted, .scaleChanged(150), .scaleChanged(nil),
             .ended(.closedByUser), .ended(.failed(.other("ERRCONNECT_EXAMPLE"))), .ended(.failed(.wrongPIN)),
         ]
