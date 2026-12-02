@@ -6,7 +6,8 @@
     /// Debug builds only, for screenshots without a visible desktop (a headless session; see
     /// `scripts/linux-screenshot.sh`): `DISTANTO_SCREENSHOT=<file.png>` saves the window once it
     /// is drawn and quits; with `DISTANTO_SCREENSHOT_EDITOR=1` the selected connection's editor
-    /// (or a new one) is open, with `DISTANTO_SCREENSHOT_SHORTCUTS=1` the keyboard shortcuts;
+    /// (or a new one) is open, with `DISTANTO_SCREENSHOT_SHORTCUTS=1` the keyboard shortcuts,
+    /// `DISTANTO_SCREENSHOT_SETTINGS=1` the settings, `DISTANTO_SCREENSHOT_ABOUT=1` About;
     /// `DISTANTO_SCREENSHOT_DELAY=<seconds>` waits longer (e.g. until the
     /// card is read). The PIN dialog (its own process, started with the app's environment) has its
     /// own variable: `DISTANTO_PIN_SCREENSHOT`, and so has the log window (`DISTANTO_LOG_SCREENSHOT`,

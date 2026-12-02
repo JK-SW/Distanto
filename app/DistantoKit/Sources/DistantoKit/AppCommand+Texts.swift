@@ -19,6 +19,11 @@ public enum AppCommand: CaseIterable, Sendable {
     }
 }
 
+/// The menu of the window's header bar on Linux (settings, about).
+public enum MainMenu {
+    public static let title: LocalizedText = "Main Menu"
+}
+
 /// Asked when the app quits while a connection is running.
 public enum QuitQuestion {
     public static let title: LocalizedText = "Quit Distanto and disconnect?"

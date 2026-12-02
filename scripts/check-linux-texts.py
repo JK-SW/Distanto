@@ -32,6 +32,11 @@ TEXT_ARGUMENTS = {
     "adw_window_title_set_title": [1], "adw_window_title_set_subtitle": [1], "adw_toast_new": [0],
     "adw_toast_set_title": [1], "adw_toast_set_button_label": [1], "adw_banner_new": [0],
     "adw_banner_set_title": [1], "adw_banner_set_button_label": [1],
+    "adw_about_dialog_set_application_name": [1], "adw_about_dialog_set_comments": [1],
+    "adw_about_dialog_set_license": [1], "adw_about_dialog_add_link": [1],
+    "adw_about_dialog_set_developer_name": [1], "adw_about_dialog_set_copyright": [1],
+    "adw_about_dialog_set_release_notes": [1], "adw_about_dialog_add_credit_section": [1],
+    "adw_about_dialog_add_acknowledgement_section": [1], "adw_about_dialog_add_legal_section": [1, 4],
 }
 # The app's own functions and types that show a text they are given (add each new one); called
 # directly or on anything (`self.label(…)`, `choice.replaceOptions(…)`).

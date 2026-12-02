@@ -24,13 +24,15 @@ final class MainWindow {
     private var drawnContent: Content?
     private var drawnTile: CardTile?
     /// An alert dialog is open: the next alert waits until it closes.
-    private var alertOpen = false
+    var alertOpen = false
     /// What a running connection (or one being prepared) locks: the selected connection must not change.
     private var lockedWhileBusy: [Widget?] = []
     private var editButtons: [Widget?] = []
     /// The buttons of the shown notices (a module problem, a failure's action, a connection without
     /// a gateway), locked like the others.
     var noticeButtons: [Widget?] = []
+    /// The main menu on the sidebar and on the welcome (the visible one opens with F10).
+    var menuButtons: (sidebar: Widget?, welcome: Widget?)
     /// Connect, Cancel or Disconnect of the shown connection (it gets the focus back after drawing).
     private var mainButton: Widget?
     private var editorDialog: ProfileEditorDialog?
@@ -59,6 +61,7 @@ final class MainWindow {
             return
         }
         AppStyle.install()
+        addAppActions(to: application)
         let window = adw_application_window_new(cast(application))
         self.window = window
         gtk_window_set_title(cast(window), "Distanto")
@@ -73,11 +76,11 @@ final class MainWindow {
         adw_navigation_split_view_set_sidebar(cast(split), sidebar())
         let toolbar = adw_toolbar_view_new()
         content = cast(toolbar)
-        adw_toolbar_view_add_top_bar(cast(toolbar), header())
+        adw_toolbar_view_add_top_bar(cast(toolbar), header(menu: false))
         adw_navigation_split_view_set_content(cast(split), adw_navigation_page_new(toolbar, "Distanto"))
         let welcome = adw_toolbar_view_new()
         welcomePage = cast(welcome)
-        adw_toolbar_view_add_top_bar(cast(welcome), header())
+        adw_toolbar_view_add_top_bar(cast(welcome), header(menu: true))
         let pages = gtk_stack_new()
         self.pages = cast(pages)
         gtk_stack_add_named(cast(pages), welcome, Page.welcome)
@@ -103,7 +106,7 @@ final class MainWindow {
             Screenshot.scheduleIfAsked(of: window, model: model)
             // The log window's screenshot (instead of the main window's): it opens at once.
             if ProcessInfo.processInfo.environment["DISTANTO_LOG_SCREENSHOT"] != nil { showLog() }
-            if ProcessInfo.processInfo.environment["DISTANTO_SCREENSHOT_SHORTCUTS"] != nil { showShortcuts() }
+            openDialogsForScreenshot()
         #endif
     }
 
@@ -146,10 +149,12 @@ final class MainWindow {
                 adw_toolbar_view_set_content(welcomePage, drawn)
                 adw_toolbar_view_set_content(content, nil)
                 gtk_stack_set_visible_child_name(pages, Page.welcome)
+                makePrimary(menuButtons.welcome)
             } else {
                 adw_toolbar_view_set_content(content, drawn)
                 adw_toolbar_view_set_content(welcomePage, nil)
                 gtk_stack_set_visible_child_name(pages, Page.connections)
+                makePrimary(menuButtons.sidebar)
             }
             if hadFocus, let mainButton { gtk_widget_grab_focus(mainButton) }
         }
@@ -243,7 +248,11 @@ final class MainWindow {
         let bottom = margins(box(GTK_ORIENTATION_VERTICAL, spacing: 6, [tile, actions]), vertical: 8, horizontal: 8)
 
         let toolbar = adw_toolbar_view_new()
-        adw_toolbar_view_add_top_bar(cast(toolbar), titleless(adw_header_bar_new()))
+        // The main menu on the sidebar, as GNOME's apps with a sidebar (also in a narrow window).
+        let header = titleless(adw_header_bar_new())
+        menuButtons.sidebar = mainMenu()
+        adw_header_bar_pack_end(cast(header), menuButtons.sidebar)
+        adw_toolbar_view_add_top_bar(cast(toolbar), header)
         adw_toolbar_view_set_content(cast(toolbar), box(GTK_ORIENTATION_VERTICAL, spacing: 0, [heading, scroll]))
         adw_toolbar_view_add_bottom_bar(cast(toolbar), bottom)
         return adw_navigation_page_new(toolbar, ConnectionList.title.translated())
@@ -351,22 +360,5 @@ final class MainWindow {
             if kind == .connect { model.connect() } else { model.session.stop() }
         }
         return button
-    }
-
-    // MARK: - Alerts
-
-    /// One alert at a time; closing it clears only that alert, then shows the next one, if any.
-    private func showAlert() {
-        guard !alertOpen, let alert = model.alert else { return }
-        alertOpen = true
-        let dialog = adw_alert_dialog_new(alert.title.translated(), alert.message.translated())
-        adw_alert_dialog_add_response(cast(dialog), "ok", AppAlert.dismiss.translated())
-        on(dialog, "closed") { [weak self] in
-            guard let self else { return }
-            alertOpen = false
-            if model.alert == alert { model.alert = nil }
-            showAlert()
-        }
-        adw_dialog_present(cast(dialog), window)
     }
 }
