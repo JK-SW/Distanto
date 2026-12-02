@@ -15,6 +15,8 @@ verze se číslují podle [Semantic Versioning](https://semver.org/lang/cs/). Ak
   tlačítka vedle něj (Nastavení systému → Vzhled → Zvýrazňovací barva; dřív vždy modrý).
 
 ### Opraveno
+- Když připojení selže až při zapínání kanálů (schránka, zvuk, displej), klient vzdálené plochy už při ukončení nespadne
+  a Distanto ukáže skutečnou chybu připojení.
 - Záznam prvního připojení k počítači už nehlásí, že se jeho certifikát změnil a že vás může někdo odposlouchávat:
   certifikát se při prvním připojení teprve ukládá, záznam to teď řekne jedním řádkem s jeho otiskem. Skutečně změněný
   certifikát Distanto dál odmítne a zeptá se. Brána, jejíž certifikát systém nepovažuje za důvěryhodný, se v záznamu už

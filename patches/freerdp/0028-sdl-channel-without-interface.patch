@@ -1,0 +1,91 @@
+--- a/client/SDL/SDL3/sdl_channels.cpp
++++ b/client/SDL/SDL3/sdl_channels.cpp
+@@ -39,10 +39,15 @@
+ 	WINPR_ASSERT(sdl);
+ 	WINPR_ASSERT(e);
+ 
++	/* A channel the server did not open has no interface (Distanto). */
+ 	if (strcmp(e->name, RAIL_SVC_CHANNEL_NAME) == 0)
+ 	{
+ 		auto rail = reinterpret_cast<RailClientContext*>(e->pInterface);
+-		WINPR_ASSERT(rail);
++		if (!rail)
++		{
++			WLog_Print(sdl->getWLog(), WLOG_DEBUG, "channel %s has no interface, skipped", e->name);
++			return;
++		}
+ 
+ 		if (!sdl->getRailChannelContext().init(rail))
+ 			WLog_Print(sdl->getWLog(), WLOG_WARN, "Failed to initialize RAIL channel");
+@@ -50,7 +55,11 @@
+ 	else if (strcmp(e->name, CLIPRDR_SVC_CHANNEL_NAME) == 0)
+ 	{
+ 		auto clip = reinterpret_cast<CliprdrClientContext*>(e->pInterface);
+-		WINPR_ASSERT(clip);
++		if (!clip)
++		{
++			WLog_Print(sdl->getWLog(), WLOG_DEBUG, "channel %s has no interface, skipped", e->name);
++			return;
++		}
+ 
+ 		if (!sdl->getClipboardChannelContext().init(clip))
+ 			WLog_Print(sdl->getWLog(), WLOG_WARN, "Failed to initialize clipboard channel");
+@@ -58,7 +67,11 @@
+ 	else if (strcmp(e->name, DISP_DVC_CHANNEL_NAME) == 0)
+ 	{
+ 		auto disp = reinterpret_cast<DispClientContext*>(e->pInterface);
+-		WINPR_ASSERT(disp);
++		if (!disp)
++		{
++			WLog_Print(sdl->getWLog(), WLOG_DEBUG, "channel %s has no interface, skipped", e->name);
++			return;
++		}
+ 
+ 		if (!sdl->getDisplayChannelContext().init(disp))
+ 			WLog_Print(sdl->getWLog(), WLOG_WARN, "Failed to initialize display channel");
+@@ -85,17 +98,29 @@
+ 	WINPR_ASSERT(e);
+ 
+ 	// TODO: Set resizeable depending on disp channel and /dynamic-resolution
++	/* A channel that never connected has no interface: a connection failing while its channels
++	 * connect (e.g. the sound output cannot be opened) disconnects them all (Distanto). */
+ 	if (strcmp(e->name, RAIL_SVC_CHANNEL_NAME) == 0)
+ 	{
+ 		auto rail = reinterpret_cast<RailClientContext*>(e->pInterface);
+-		WINPR_ASSERT(rail);
++		if (!rail)
++		{
++			WLog_Print(sdl->getWLog(), WLOG_INFO,
++			           "channel %s never connected, nothing to disconnect", e->name);
++			return;
++		}
+ 		sdl->getRailChannelContext().uninit(rail);
+ 		rail->custom = nullptr;
+ 	}
+ 	else if (strcmp(e->name, CLIPRDR_SVC_CHANNEL_NAME) == 0)
+ 	{
+ 		auto clip = reinterpret_cast<CliprdrClientContext*>(e->pInterface);
+-		WINPR_ASSERT(clip);
++		if (!clip)
++		{
++			WLog_Print(sdl->getWLog(), WLOG_INFO,
++			           "channel %s never connected, nothing to disconnect", e->name);
++			return;
++		}
+ 
+ 		if (!sdl->getClipboardChannelContext().uninit(clip))
+ 			WLog_Print(sdl->getWLog(), WLOG_WARN, "Failed to uninitialize clipboard channel");
+@@ -104,7 +129,12 @@
+ 	else if (strcmp(e->name, DISP_DVC_CHANNEL_NAME) == 0)
+ 	{
+ 		auto disp = reinterpret_cast<DispClientContext*>(e->pInterface);
+-		WINPR_ASSERT(disp);
++		if (!disp)
++		{
++			WLog_Print(sdl->getWLog(), WLOG_INFO,
++			           "channel %s never connected, nothing to disconnect", e->name);
++			return;
++		}
+ 
+ 		if (!sdl->getDisplayChannelContext().uninit(disp))
+ 			WLog_Print(sdl->getWLog(), WLOG_WARN, "Failed to uninitialize display channel");
