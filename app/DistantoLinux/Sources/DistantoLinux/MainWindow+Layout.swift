@@ -1,5 +1,6 @@
 internal import CAdw
 import DistantoKit
+import Foundation
 
 // The main window's header and layout helpers.
 
@@ -23,15 +24,78 @@ extension MainWindow {
         KeyboardShortcutsDialog.present(over: window)
     }
 
-    /// The log and the keyboard shortcuts on the right, as the macOS app's toolbar.
-    func header() -> Widget? {
+    #if DEBUG
+        /// The dialog a screenshot asks for (`scripts/linux-screenshot.sh`).
+        func openDialogsForScreenshot() {
+            let environment = ProcessInfo.processInfo.environment
+            if environment["DISTANTO_SCREENSHOT_SHORTCUTS"] != nil { showShortcuts() }
+            if environment["DISTANTO_SCREENSHOT_SETTINGS"] != nil { SettingsDialog.present(over: window) }
+            if environment["DISTANTO_SCREENSHOT_ABOUT"] != nil { AboutDialog.present(over: window) }
+        }
+    #endif
+
+    /// The main menu's actions (`app.settings`, Ctrl+, as in GNOME's apps; `app.about`), over the
+    /// main window only (libadwaita shows no dialog without one).
+    func addAppActions(to application: UnsafeMutablePointer<AdwApplication>?) {
+        addAction("settings", to: application) { [weak self] in
+            if let window = self?.window { SettingsDialog.present(over: window) }
+        }
+        addAction("about", to: application) { [weak self] in
+            if let window = self?.window { AboutDialog.present(over: window) }
+        }
+        "<Control>comma".withCString { accel in
+            var accels: [UnsafePointer<CChar>?] = [accel, nil]
+            gtk_application_set_accels_for_action(cast(application), "app.settings", &accels)
+        }
+    }
+
+    private func addAction(
+        _ name: String, to application: UnsafeMutablePointer<AdwApplication>?, _ run: @escaping @MainActor () -> Void
+    ) {
+        let action = g_simple_action_new(name, nil)
+        on(UnsafeMutablePointer<GObject>(action), "activate", with: { _ in run() })
+        g_action_map_add_action(OpaquePointer(application), action)
+        g_object_unref(UnsafeMutableRawPointer(action))
+    }
+
+    /// The main menu (≡): the settings and About, as GNOME's apps have them.
+    func mainMenu() -> Widget? {
+        let menu = g_menu_new()
+        g_menu_append(menu, AppSettings.open.translated(), "app.settings")
+        g_menu_append(menu, AppCommand.about.title.translated(), "app.about")
+        let button = gtk_menu_button_new()
+        gtk_menu_button_set_icon_name(cast(button), "open-menu-symbolic")
+        gtk_menu_button_set_menu_model(
+            cast(button), UnsafeMutableRawPointer(menu)?.assumingMemoryBound(to: GMenuModel.self))
+        gtk_widget_set_tooltip_text(button, MainMenu.title.translated())
+        setAccessibleLabel(button, MainMenu.title.translated())
+        g_object_unref(UnsafeMutableRawPointer(menu))
+        return button
+    }
+
+    /// F10 opens the visible main menu only (one primary menu in the window).
+    func makePrimary(_ shown: Widget?) {
+        for button in [menuButtons.sidebar, menuButtons.welcome] {
+            gtk_menu_button_set_primary(cast(button), button == shown ? 1 : 0)
+        }
+    }
+
+    /// The log and the keyboard shortcuts on the right, as the macOS app's toolbar; with `menu`
+    /// (the welcome, without the sidebar) then the main menu.
+    func header(menu: Bool) -> Widget? {
         let header = titleless(adw_header_bar_new())
         let log = gtk_button_new_from_icon_name("text-x-generic-symbolic")
         gtk_widget_set_tooltip_text(log, LogWindow.title.translated())
+        setAccessibleLabel(log, LogWindow.title.translated())
         on(log, "clicked") { [weak self] in self?.showLog() }
         let shortcuts = gtk_button_new_from_icon_name("input-keyboard-symbolic")
         gtk_widget_set_tooltip_text(shortcuts, AppCommand.keyboardShortcuts.title.translated())
+        setAccessibleLabel(shortcuts, AppCommand.keyboardShortcuts.title.translated())
         on(shortcuts, "clicked") { [weak self] in self?.showShortcuts() }
+        if menu {
+            menuButtons.welcome = mainMenu()
+            adw_header_bar_pack_end(cast(header), menuButtons.welcome)
+        }
         adw_header_bar_pack_end(cast(header), shortcuts)
         adw_header_bar_pack_end(cast(header), log)
         return header

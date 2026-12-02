@@ -6,6 +6,8 @@ verze se číslují podle [Semantic Versioning](https://semver.org/lang/cs/). Ak
 ## [Unreleased]
 
 ### Přidáno
+- Linux: hlavní nabídka v záhlaví okna s položkami Nastavení… (Ctrl+,) a O aplikaci Distanto. V Nastavení jsou stejné
+  volby připojení jako na Macu (udržovat připojení, nenechat počítač usnout, ptát se před odpojením).
 - Soubor `.rdp` jde otevřít přímo z Finderu (Otevřít v aplikaci → Distanto, nebo dvojklikem, pokud Distanto
   je pro soubory .rdp nastavené jako výchozí aplikace): otevře se nastavení připojení vyplněné ze souboru, stejně jako
   po importu. Během připojení nebo při otevřeném nastavení připojení Distanto řekne, proč soubor teď neotevře.

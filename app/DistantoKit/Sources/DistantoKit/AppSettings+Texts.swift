@@ -58,5 +58,9 @@ public enum AppSettings {
     /// The options in the section about connecting (the updates are in their own).
     public static let connectionOptions: [Option] = [.keepConnection, .preventSleep, .confirmDisconnect]
     public static let connectionSection: LocalizedText = "Connection"
+    /// The window's title (Linux; macOS names its settings window itself).
+    public static let title: LocalizedText = "Settings"
+    /// The item of the main menu that opens them (Linux).
+    public static let open: LocalizedText = "Settings…"
     public static let connectionFooter: LocalizedText = "Changes apply to the next connection."
 }

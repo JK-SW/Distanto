@@ -155,6 +155,17 @@ func spinner(size: Int32 = 16) -> Widget? {
     return spinner
 }
 
+/// What screen readers call a widget that shows only an icon (a tooltip is only its description).
+@MainActor
+func setAccessibleLabel(_ widget: Widget?, _ text: String) {
+    var property = GTK_ACCESSIBLE_PROPERTY_LABEL
+    var value = GValue()
+    g_value_init(&value, GTypes.string)
+    g_value_set_string(&value, text)
+    gtk_accessible_update_property_value(cast(widget), 1, &property, &value)
+    g_value_unset(&value)
+}
+
 /// What screen readers say about a widget besides its text (e.g. a step's state, which its mark
 /// shows only as a picture).
 @MainActor

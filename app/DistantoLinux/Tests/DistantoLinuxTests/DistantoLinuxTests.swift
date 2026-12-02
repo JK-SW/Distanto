@@ -57,6 +57,20 @@ struct LinuxPathsTests {
         #expect(Set(files) == Set(named.map { "\($0).svg" }))
     }
 
+    /// About links the components' licenses the package installs (`share/doc/distanto`), when present.
+    @MainActor @Test func aboutLinksTheInstalledNotices() throws {
+        let root = FileManager.default.temporaryDirectory.appending(path: "distanto-about-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: root) }
+        let executable = root.appending(path: "usr/bin/distanto")
+        try FileManager.default.createDirectory(
+            at: executable.deletingLastPathComponent(), withIntermediateDirectories: true)
+        #expect(AboutDialog.noticesFile(executable: executable) == nil)
+        let doc = root.appending(path: "usr/share/doc/distanto", directoryHint: .isDirectory)
+        try FileManager.default.createDirectory(at: doc, withIntermediateDirectories: true)
+        try Data("notices\n".utf8).write(to: doc.appending(path: "ThirdPartyNotices.txt"))
+        #expect(AboutDialog.noticesFile(executable: executable)?.lastPathComponent == "ThirdPartyNotices.txt")
+    }
+
     @MainActor @Test func theCatalogIsLookedForWhereItIsInstalled() {
         let locations = Texts.catalogLocations.map(\.standardizedFileURL.lastPathComponent)
         #expect(locations.allSatisfy { $0 == "Localizable.xcstrings" })
