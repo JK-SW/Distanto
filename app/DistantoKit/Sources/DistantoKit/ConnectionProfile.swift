@@ -146,7 +146,8 @@ public struct DisplaySettings: Codable, Equatable, Sendable {
 
     /// Range of the desktop scale factor in RDP ([MS-RDPBCGR] 2.2.1.3.2).
     public static let scaleRange = 100...500
-    /// Scales offered in the settings: the steps Windows itself offers.
+    /// Scales offered in the settings and in the remote desktop window's title bar or connection bar
+    /// (`TitleBarControls`): the steps Windows itself offers (its display settings, Remote Desktop Connection).
     public static let scalePresets = [100, 125, 150, 175, 200, 225, 250, 300]
 }
 

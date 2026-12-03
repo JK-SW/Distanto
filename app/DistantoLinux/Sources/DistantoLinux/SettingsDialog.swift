@@ -24,9 +24,34 @@ enum SettingsDialog {
         let dialog = adw_preferences_dialog_new()
         adw_dialog_set_title(dialog, AppSettings.title.translated())
         adw_preferences_dialog_add(cast(dialog), cast(page))
+        fitHeight(dialog, page: page)
         isOpen = true
         on(dialog, "closed") { isOpen = false }
         adw_dialog_present(dialog, window)
+    }
+
+    /// The dialog as tall as the page's content, which libadwaita leaves a little short (the page
+    /// scrolled): once laid out (the scroll bar learns the heights), it grows by what is hidden.
+    /// It still scrolls when the window is too low for it.
+    private static func fitHeight(_ dialog: UnsafeMutablePointer<AdwDialog>?, page: Widget?) {
+        guard let scrolled = gtk_widget_get_first_child(page),
+            g_type_check_instance_is_a(cast(scrolled), gtk_scrolled_window_get_type()) != 0,
+            let adjustment = gtk_scrolled_window_get_vadjustment(cast(scrolled))
+        else { return }
+        var asked: Int32 = 0
+        let fit: @MainActor (UnsafeMutableRawPointer?) -> Void = { _ in
+            let visible = gtk_adjustment_get_page_size(adjustment)
+            let hidden = Int32((gtk_adjustment_get_upper(adjustment) - visible).rounded(.up))
+            // The dialog's content: its header bar and the page (the dialog widget itself may
+            // cover the whole window).
+            guard visible > 0, hidden > 0, let content = adw_dialog_get_child(dialog) else { return }
+            let height = gtk_widget_get_height(content) + hidden
+            guard height > asked else { return }  // once more for each new height, no loop
+            asked = height
+            adw_dialog_set_content_height(dialog, height)
+        }
+        on(adjustment, "notify::upper", with: fit)
+        on(adjustment, "notify::page-size", with: fit)
     }
 
     /// A switch with the option's title and explanation, on until turned off.

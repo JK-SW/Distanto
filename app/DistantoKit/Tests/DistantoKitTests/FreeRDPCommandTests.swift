@@ -395,7 +395,39 @@ extension FreeRDPCommandTests {
         #expect(with.environment["FREERDP_TITLEBAR_LARGER"] == "Larger")
         #expect(with.environment["FREERDP_TITLEBAR_DEFAULT_SCALE"] == "When connected")
         #expect(with.environment["FREERDP_TITLEBAR_LOG"] == "Log")
+        // The same scales as the connection settings.
+        #expect(with.environment["FREERDP_TITLEBAR_SCALES"] == "100,125,150,175,200,225,250,300")
+        #expect(with.environment["FREERDP_TITLEBAR_DISCONNECT"] == nil, "no connection bar without its texts")
         #expect(!without.environment.keys.contains { $0.hasPrefix("FREERDP_TITLEBAR") })
+    }
+
+    /// The connection bar (Linux, patch 0030): its labels and the connection's name.
+    @Test func connectionBar() throws {
+        let texts = TitleBarControls(
+            scale: "Scale", smaller: "Smaller", larger: "Larger", connectionScale: "When connected", log: "Log",
+            bar: .init(log: "Log", window: "Exit Full Screen", fullScreen: "Full screen", disconnect: "Disconnect"))
+        let command = try FreeRDPCommand(
+            executable: client, profile: profile(), pkcs11Module: module, config: config, titleBar: texts)
+        #expect(command.environment["FREERDP_TITLEBAR_NAME"] == "Office")
+        #expect(command.environment["FREERDP_TITLEBAR_LOG_SHORT"] == "Log")
+        #expect(command.environment["FREERDP_TITLEBAR_WINDOW"] == "Exit Full Screen")
+        #expect(command.environment["FREERDP_TITLEBAR_FULLSCREEN"] == "Full screen")
+        #expect(command.environment["FREERDP_TITLEBAR_DISCONNECT"] == "Disconnect")
+        #expect(command.environment["FREERDP_TITLEBAR_PERCENT"] == "%u%")
+        // Without a name the computer's address, as in the window title.
+        var unnamed = try profile()
+        unnamed.name = "  "
+        let address = try FreeRDPCommand(
+            executable: client, profile: unnamed, pkcs11Module: module, config: config, titleBar: texts)
+        #expect(address.environment["FREERDP_TITLEBAR_NAME"] == unnamed.computer.description)
+        #expect(address.arguments.contains("/title:\(unnamed.computer.description) – Distanto"))
+        // In the app's language, on Linux only (macOS has them in the title bar).
+        let shown = TitleBarControls { $0.key }
+        #if os(macOS)
+            #expect(shown.bar == nil)
+        #else
+            #expect(shown.bar?.disconnect == "Disconnect")
+        #endif
     }
 }
 

@@ -1,6 +1,10 @@
+public import Foundation
+
 /// The controls in the title bar of the remote desktop window (patched FreeRDP, 0023): the desktop
 /// scale of the remote computer (smaller, larger, a list) and a button that shows Distanto's
-/// connection log. The client shows them only with these texts, in the user's language.
+/// connection log. The client shows them only with these texts, in the user's language. On Linux
+/// the title bar has no room for them: the connection bar at the top of the window (0030) shows
+/// them with the buttons for full screen, minimize and disconnect (`bar`).
 public struct TitleBarControls: Equatable, Sendable {
     /// Help text of the scale control.
     public var scale: String
@@ -10,24 +14,65 @@ public struct TitleBarControls: Equatable, Sendable {
     public var connectionScale: String
     /// Help text of the log button.
     public var log: String
+    /// The labels of the connection bar (Linux); `nil`: no bar.
+    public var bar: Bar?
 
-    public init(scale: String, smaller: String, larger: String, connectionScale: String, log: String) {
+    /// The connection bar's labels (patch 0030).
+    public struct Bar: Equatable, Sendable {
+        public var log: String
+        /// Leaves full screen.
+        public var window: String
+        public var fullScreen: String
+        public var disconnect: String
+        /// A percentage, `%u` the number ("150 %", "150%").
+        public var percent: String
+
+        public init(log: String, window: String, fullScreen: String, disconnect: String, percent: String = "%u%") {
+            self.log = log
+            self.window = window
+            self.fullScreen = fullScreen
+            self.disconnect = disconnect
+            self.percent = percent
+        }
+
+        /// The percentage as the connection settings write it (`ProfileEditor.percent`), `%u` the number.
+        public static func percentFormat(locale: Locale) -> String {
+            let sample = ProfileEditor.percent(100, locale: locale)
+            return sample.contains("100") ? sample.replacingOccurrences(of: "100", with: "%u") : "%u%"
+        }
+    }
+
+    public init(
+        scale: String, smaller: String, larger: String, connectionScale: String, log: String, bar: Bar? = nil
+    ) {
         self.scale = scale
         self.smaller = smaller
         self.larger = larger
         self.connectionScale = connectionScale
         self.log = log
+        self.bar = bar
     }
 
-    /// Environment variables the client reads.
-    var environment: [String: String] {
-        [
+    /// Environment variables the client reads; `name`: the connection's (in the bar).
+    func environment(name: String) -> [String: String] {
+        var variables = [
             "FREERDP_TITLEBAR_SCALE": scale,
             "FREERDP_TITLEBAR_SMALLER": smaller,
             "FREERDP_TITLEBAR_LARGER": larger,
             "FREERDP_TITLEBAR_DEFAULT_SCALE": connectionScale,
             "FREERDP_TITLEBAR_LOG": log,
+            // The same scales as the connection settings offer (one list for both).
+            "FREERDP_TITLEBAR_SCALES": DisplaySettings.scalePresets.map(String.init).joined(separator: ","),
         ]
+        if let bar {
+            variables["FREERDP_TITLEBAR_NAME"] = name
+            variables["FREERDP_TITLEBAR_LOG_SHORT"] = bar.log
+            variables["FREERDP_TITLEBAR_WINDOW"] = bar.window
+            variables["FREERDP_TITLEBAR_FULLSCREEN"] = bar.fullScreen
+            variables["FREERDP_TITLEBAR_DISCONNECT"] = bar.disconnect
+            variables["FREERDP_TITLEBAR_PERCENT"] = bar.percent
+        }
+        return variables
     }
 
     /// The client's line when the log button is clicked: Distanto shows its log window.

@@ -2059,6 +2059,23 @@
         }
       }
     },
+    "Exit Full Screen": {
+      "extractionState": "manual",
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Do okna"
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Do okna"
+          }
+        }
+      }
+    },
     "Expires in %lld days": {
       "extractionState": "manual",
       "localizations": {
@@ -2851,6 +2868,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Licencované pod PolyForm Shield License 1.0.0."
+          }
+        }
+      }
+    },
+    "Log": {
+      "extractionState": "manual",
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Záznam"
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Záznam"
           }
         }
       }

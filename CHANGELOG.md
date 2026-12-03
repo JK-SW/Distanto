@@ -6,6 +6,9 @@ verze se číslují podle [Semantic Versioning](https://semver.org/lang/cs/). Ak
 ## [Unreleased]
 
 ### Přidáno
+- Linux: lišta připojení nahoře v okně vzdálené plochy (najetím myší k hornímu okraji, po přechodu na celou obrazovku se na
+  chvíli ukáže sama; špendlíkem zůstane): měřítko plochy (⊖, nabídka procent, ⊕), záznam připojení, celá obrazovka /
+  okno, minimalizovat, odpojit.
 - Linux: hlavní nabídka v záhlaví okna s položkami Nastavení… (Ctrl+,) a O aplikaci Distanto. V Nastavení jsou stejné
   volby připojení jako na Macu (udržovat připojení, nenechat počítač usnout, ptát se před odpojením).
 - Soubor `.rdp` jde otevřít přímo z Finderu (Otevřít v aplikaci → Distanto, nebo dvojklikem, pokud Distanto
@@ -13,10 +16,15 @@ verze se číslují podle [Semantic Versioning](https://semver.org/lang/cs/). Ak
   po importu. Během připojení nebo při otevřeném nastavení připojení Distanto řekne, proč soubor teď neotevře.
 
 ### Změněno
+- Nabídka měřítka v liště okna vzdálené plochy končí na 300 % jako nabídka v nastavení připojení (dřív až 500 %).
 - Obrázek monitoru s kartou (na uvítací obrazovce a v přehledu připojení) má zvýrazňovací barvu systému, stejně jako
   tlačítka vedle něj (Nastavení systému → Vzhled → Zvýrazňovací barva; dřív vždy modrý).
 
 ### Opraveno
+- Linux: okno vzdálené plochy „Automaticky (80 % obrazovky)“ mělo vždy 1024 × 768 bodů; na malé obrazovce se nevešlo,
+  GNOME ho roztáhl a přihlašovací obrazovka zabírala jen část okna. Teď má 80 % obrazovky (s více
+  obrazovkami té nejmenší, aby se vešlo na kteroukoli).
+- Linux: okno Nastavení je dost vysoké, aby se vše vešlo bez posouvání.
 - Linux: bez běžícího zvukového serveru se Distanto připojí bez zvuku (dřív připojení po přihlášení selhalo).
 - Linux: název připojení v záhlaví okna vzdálené plochy se s diakritikou a pomlčkou už nezobrazuje rozsypaně
   (např. „krÃ¡snÃ©“ místo „krásné“) a okno vzdálené plochy patří v panelu pod ikonu Distanta (dřív mělo vlastní).

@@ -97,7 +97,7 @@ final class MainWindow {
         adw_application_window_set_content(cast(window), pages)
         // From the app (a failed connection's details) and from the remote desktop's title bar.
         model.openLogWindow = { [weak self] in self?.showLog() }
-        model.onShowLog = { [weak self] in self?.showLog() }
+        model.onShowLog = { [weak self] in self?.logWindow.present(over: nil) }
         redrawPicturesOnStyleChanges()
         update()
         followEditor()

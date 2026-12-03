@@ -71,6 +71,9 @@ shown="$("$STAGE/usr/bin/distanto" --version)"
 LANG=tr_TR.UTF-8 "$STAGE/usr/lib/distanto/bin/sdl-freerdp" /log-level:INFO /buildconfig 2>&1 \
   | grep -q "character set of the window titles: UTF-8" \
   || die "the client does not use UTF-8 for the window titles (patch 0029)"
+# Patch 0030: the connection bar (on macOS the title bar has its controls; there it is left out).
+grep -q "the user chose Disconnect in the connection bar" "$STAGE/usr/lib/distanto/bin/sdl-freerdp" \
+  || die "the client lacks the connection bar (patch 0030)"
 for file in usr/lib/distanto/bin/sdl-freerdp usr/share/distanto/Localizable.xcstrings \
   usr/share/distanto/icons/hicolor/scalable/actions/distanto-card-symbolic.svg; do
   [[ -f "$STAGE/$file" ]] || die "$file is missing"
