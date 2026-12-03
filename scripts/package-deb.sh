@@ -26,8 +26,9 @@ RUNTIME=(libx11-6 libx11-xcb1 libxext6 libxcursor1 libxi6 libxrandr2 libxss1 lib
 version="$(tr -d '[:space:]' <"$STAGE/usr/share/distanto/version")"
 [[ "$version" == "$(tr -d '[:space:]' <"$ROOT/VERSION")" ]] \
   || die "the staged tree is version $version, not the one in VERSION – run scripts/stage-linux.sh again"
-# Debian sorts `1.0.0-beta.1` (upstream 1.0.0, revision beta.1) after 1.0.0, `1.0.0~beta.1` before it.
-debian_version="${version/-/"~"}"
+# Debian sorts `1.0.0-beta.1` (upstream 1.0.0, revision beta.1) after 1.0.0, `1.0.0~beta.1` before it
+# (every hyphen: one would start the revision).
+debian_version="${version//-/"~"}"
 arch="$(dpkg --print-architecture)"
 work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
@@ -67,7 +68,8 @@ print("\n .\n".join("\n".join(" " + line for line in textwrap.wrap(p, 79)) for p
 PY
 )" || die "cannot read the description from ${metainfo[0]}"
 depends="$linked"
-for package in "${RUNTIME[@]}" pcscd; do  # each once
+# The smart card service; shared-mime-info registers the type of .rdp files (its trigger).
+for package in "${RUNTIME[@]}" pcscd shared-mime-info; do  # each once
   [[ ", $linked," =~ ,\ ${package}[\ ,] ]] || depends+=", $package"
 done
 cat >"$tree/DEBIAN/control" <<EOF
