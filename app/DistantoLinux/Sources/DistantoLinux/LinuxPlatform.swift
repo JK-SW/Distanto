@@ -28,7 +28,7 @@ extension AppPlatform {
                 AskPassCommand(
                     executable: executable, arguments: [LinuxPaths.askPassArgument, PINWindow.moduleArgument, module])
             },
-            screen: { ScreenMetrics.linux() }, displays: { [] },
+            screen: { ScreenMetrics.linux() }, displays: { ConnectedDisplay.linuxCurrent },
             newConnectionName: { ConnectionList.newConnectionName.translated() },
             titleBarControls: { TitleBarControls(locale: Texts.locale) { $0.translated() } },
             disconnectQuestion: { DisconnectQuestion { $0.translated() } },

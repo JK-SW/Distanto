@@ -46,6 +46,22 @@ private let argumentSignal: @convention(c) (gpointer?, gpointer?, gpointer?) -> 
     MainActor.assumeIsolated { run(action, argument: argument) }
 }
 
+/// `items-changed` of a list (position, removed, added).
+private typealias ItemsChanged = @convention(c) (gpointer?, guint, guint, guint, gpointer?) -> Void
+private let itemsChangedSignal: ItemsChanged = { _, _, _, _, data in
+    let action = Int(bitPattern: data)
+    MainActor.assumeIsolated { run(action, argument: 0) }
+}
+
+/// Calls `action` when items of the list are added or removed; the value disconnects it.
+@MainActor
+func onItemsChanged(_ list: OpaquePointer?, _ action: @escaping @MainActor () -> Void) -> gulong {
+    let box = Unmanaged.passRetained(SignalAction { _ in action() }).toOpaque()
+    return g_signal_connect_data(
+        UnsafeMutableRawPointer(list), "items-changed", unsafeBitCast(itemsChangedSignal, to: GCallback.self), box,
+        releaseAction, GConnectFlags(rawValue: 0))
+}
+
 @MainActor
 private func run(_ action: Int, argument: Int) {
     guard let data = UnsafeMutableRawPointer(bitPattern: action) else { return }

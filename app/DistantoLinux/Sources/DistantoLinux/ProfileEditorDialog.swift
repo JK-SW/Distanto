@@ -22,6 +22,10 @@ final class ProfileEditorDialog {
     private var gatewayMessage: Widget?
     private var moduleMessage: Widget?
     private var windowSizeRow: Widget?
+    private var fullScreenDisplays: Choice<DisplayChoice?>?
+    /// The connected displays, followed while the editor is open (`followDisplays`).
+    private var displays: [ConnectedDisplay] = []
+    private var displaysHandler: gulong = 0
     private var signInNote: Widget?
     private var securityRow: Widget?
     private var certificates: Choice<String?>?
@@ -65,7 +69,9 @@ final class ProfileEditorDialog {
         // Escape, the window closing, Cancel or Save: the editor is done with.
         // Emitted after the closing animation: this object may be gone by then (the window let go of
         // it on Save), the dialog is released either way.
+        let displaysHandler = displaysHandler  // stopped also when this object is gone
         on(dialog, "closed") { [weak self] in
+            ConnectedDisplay.stopFollowingDisplays(displaysHandler)
             if let self {
                 closed = true
                 if model.editing === editor { model.editing = nil }
@@ -99,6 +105,7 @@ final class ProfileEditorDialog {
             show(editor.gatewayMessage, in: gatewayMessage, for: gatewayRow)
             show(editor.moduleMessage, in: moduleMessage, for: moduleRow)
             gtk_widget_set_visible(windowSizeRow, editor.showsWindowSize ? 1 : 0)
+            showDisplays()
             if let note = editor.windowsSignInNote { gtk_label_set_text(cast(signInNote), note.translated()) }
             gtk_widget_set_visible(signInNote, editor.windowsSignInNote == nil ? 0 : 1)
         } onChange: { [weak self] in
@@ -161,6 +168,18 @@ final class ProfileEditorDialog {
         }
         windowSizeRow = windowSize
         adw_preferences_group_add(cast(group), windowSize)
+        displays = ConnectedDisplay.linuxCurrent
+        let fullScreenDisplays = Choice(
+            field: .fullScreenDisplay, displayOptions(), selected: editor.fullScreenDisplay
+        ) { [weak self] in self?.editor.fullScreenDisplay = $0 }
+        self.fullScreenDisplays = fullScreenDisplays
+        choices.append(fullScreenDisplays)
+        adw_preferences_group_add(cast(group), fullScreenDisplays.row)
+        displaysHandler = ConnectedDisplay.followDisplays { [weak self] in
+            guard let self, !closed else { return }
+            displays = ConnectedDisplay.linuxCurrent
+            showDisplays()
+        }
         let scales: [(Int?, String)] =
             [(nil, ProfileEditor.automatic.translated())]
             + editor.scales.map { (Optional($0), ProfileEditor.percent($0, locale: Texts.locale)) }
@@ -334,6 +353,22 @@ final class ProfileEditorDialog {
 
     private func noteLabel(_ text: String) -> Widget? {
         margins(label(text, "dim-label", wraps: true), vertical: 8, horizontal: 12)
+    }
+}
+
+extension ProfileEditorDialog {
+    /// The display for full screen: shown as the editor decides, with the connected displays.
+    fileprivate func showDisplays() {
+        fullScreenDisplays?.replaceOptions(with: displayOptions(), selected: editor.fullScreenDisplay)
+        gtk_widget_set_visible(
+            fullScreenDisplays?.row, editor.showsFullScreenDisplay(connectedDisplays: displays.count) ? 1 : 0)
+    }
+
+    fileprivate func displayOptions() -> [(DisplayChoice?, String)] {
+        [(nil, ProfileEditor.mainDisplay.translated())]
+            + ConnectedDisplay.options(chosen: editor.fullScreenDisplay, among: displays).map {
+                (Optional($0.choice), ProfileEditor.display($0).translated())
+            }
     }
 }
 
