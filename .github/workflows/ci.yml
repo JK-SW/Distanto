@@ -81,7 +81,7 @@ jobs:
             libx11-dev libxext-dev libxrandr-dev libxcursor-dev libxi-dev libxss-dev libxtst-dev \
             libxkbcommon-dev libwayland-dev wayland-protocols libdecor-0-dev libegl-dev libgl-dev \
             libdrm-dev libgbm-dev libpulse-dev libdbus-1-dev libudev-dev libcurl4-openssl-dev \
-            libadwaita-1-dev desktop-file-utils appstream shared-mime-info
+            libadwaita-1-dev desktop-file-utils appstream shared-mime-info rpm
 
       - name: Show toolchain
         run: clang --version && cmake --version
@@ -158,3 +158,18 @@ jobs:
           test -f /usr/share/applications/io.github.jk_sw.Distanto.desktop
           # The packages' triggers registered the type of .rdp files.
           grep -q ':application/x-rdp:\*\.rdp$' /usr/share/mime/globs2
+
+      - name: RPM package (installs in Fedora and AlmaLinux 10 with its dependencies, then runs)
+        run: |
+          scripts/package-rpm.sh
+          # Released versions, changed on purpose (a new Fedora: bump it here).
+          for image in fedora:45 almalinux:10; do
+            echo "::group::$image"
+            docker run --rm -v "$PWD/build/dist:/dist:ro" "$image" bash -euc '
+              dnf install -y --setopt=install_weak_deps=False /dist/distanto-*.rpm
+              distanto --version
+              test -f /usr/share/applications/io.github.jk_sw.Distanto.desktop
+              # The file triggers of shared-mime-info registered the type of .rdp files.
+              grep -q ":application/x-rdp:\*\.rdp$" /usr/share/mime/globs2'
+            echo "::endgroup::"
+          done

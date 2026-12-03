@@ -83,7 +83,7 @@ sudo apt install build-essential clang cmake ninja-build pkg-config patchelf cur
   libx11-dev libxext-dev libxrandr-dev libxcursor-dev libxi-dev libxss-dev libxtst-dev \
   libxkbcommon-dev libwayland-dev wayland-protocols libdecor-0-dev libegl-dev libgl-dev \
   libdrm-dev libgbm-dev libpulse-dev libdbus-1-dev libudev-dev libcurl4-openssl-dev libadwaita-1-dev \
-  desktop-file-utils appstream shared-mime-info
+  desktop-file-utils appstream shared-mime-info rpm
 scripts/build-deps.sh        # as on macOS, without Sparkle
 scripts/assemble-helper.sh   # build/helper: bin/sdl-freerdp, lib/ (paths relative to $ORIGIN)
 ```
@@ -105,6 +105,7 @@ DISTANTO_HELPER=build/helper app/DistantoLinux/.build/debug/distanto
 scripts/linux-screenshot.sh shot.png [data directory] [language]   # headless GNOME Shell, debug build
 scripts/stage-linux.sh       # build/linux-root: release build in the installed layout (/usr), checked
 scripts/package-deb.sh       # build/dist/distanto_VERSION_ARCH.deb from it, with its dependencies
+scripts/package-rpm.sh       # build/dist/distanto-VERSION-1.ARCH.rpm from it (Fedora, RHEL 10)
 ```
 
 The version is kept only in `VERSION`; changing it on `main` publishes a GitHub Release with the
