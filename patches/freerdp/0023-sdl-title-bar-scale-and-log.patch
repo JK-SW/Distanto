@@ -117,7 +117,7 @@
 +		_connectedOverride = overridden;
 +
 +	const auto current = scale();
-+	const auto& scales = sdl::titlebar::desktopScales;
++	const auto& scales = sdl::titlebar::desktopScales();
 +	bool override = true;
 +	UINT32 target = 0;
 +	if (request == 0)
@@ -281,7 +281,7 @@
  						break;
 --- /dev/null
 +++ b/client/SDL/SDL3/sdl_titlebar.cpp
-@@ -0,0 +1,50 @@
+@@ -0,0 +1,75 @@
 +/**
 + * FreeRDP: A Remote Desktop Protocol Implementation
 + * SDL Client: controls in the title bar of the session window
@@ -298,6 +298,7 @@
 + * See the License for the specific language governing permissions and
 + * limitations under the License.
 + */
++#include <algorithm>
 +#include <cstdlib>
 +
 +#include "sdl_titlebar.hpp"
@@ -305,6 +306,30 @@
 +
 +namespace sdl::titlebar
 +{
++	const std::vector<UINT32>& desktopScales()
++	{
++		static const std::vector<UINT32> scales = []()
++		{
++			std::vector<UINT32> parsed;
++			for (const char* value = text("FREERDP_TITLEBAR_SCALES"); value && (*value != '\0');)
++			{
++				char* end = nullptr;
++				const unsigned long scale = strtoul(value, &end, 10);
++				if (end == value)
++					break;
++				if ((scale >= 100) && (scale <= 500))
++					parsed.push_back(static_cast<UINT32>(scale));
++				if (*end != ',')
++					break;
++				value = end + 1;
++			}
++			std::sort(parsed.begin(), parsed.end());
++			parsed.erase(std::unique(parsed.begin(), parsed.end()), parsed.end());
++			return parsed;
++		}();
++		return scales;
++	}
++
 +	const char* text(const char* name)
 +	{
 +		const char* value = getenv(name);
@@ -334,7 +359,7 @@
 +} // namespace sdl::titlebar
 --- /dev/null
 +++ b/client/SDL/SDL3/sdl_titlebar.hpp
-@@ -0,0 +1,56 @@
+@@ -0,0 +1,57 @@
 +/**
 + * FreeRDP: A Remote Desktop Protocol Implementation
 + * SDL Client: controls in the title bar of the session window
@@ -353,7 +378,7 @@
 + */
 +#pragma once
 +
-+#include <array>
++#include <vector>
 +
 +#include <winpr/wtypes.h>
 +
@@ -367,13 +392,14 @@
 + *   FREERDP_TITLEBAR_LARGER         larger
 + *   FREERDP_TITLEBAR_DEFAULT_SCALE  the scale of the connection (in the list)
 + *   FREERDP_TITLEBAR_LOG            the log button; the request is a log line (showLogRequest)
++ *   FREERDP_TITLEBAR_SCALES         the scales offered (percent, comma separated)
 + * The actions are SDL user events handled by the main loop on every platform (requestScale,
 + * requestLog); only the controls are native (sdl_titlebar_macos.mm, nothing elsewhere yet). */
 +namespace sdl::titlebar
 +{
-+	/* The scales Windows offers in its display settings (percent). */
-+	inline constexpr std::array<UINT32, 12> desktopScales = { 100, 125, 150, 175, 200, 225,
-+	                                                          250, 300, 350, 400, 450, 500 };
++	/* The scales the app offers (FREERDP_TITLEBAR_SCALES; RDP allows 100-500), ascending; none
++	 * without it (the scale stays as connected). */
++	[[nodiscard]] const std::vector<UINT32>& desktopScales();
 +
 +	/* The INFO line the client logs when the user asks for the connection log. */
 +	inline constexpr const char* showLogRequest = "the user asked to show the connection log";
@@ -393,7 +419,7 @@
 +} // namespace sdl::titlebar
 --- /dev/null
 +++ b/client/SDL/SDL3/sdl_titlebar_macos.mm
-@@ -0,0 +1,271 @@
+@@ -0,0 +1,273 @@
 +/**
 + * FreeRDP: A Remote Desktop Protocol Implementation
 + * SDL Client: controls in the title bar of the session window (macOS)
@@ -418,7 +444,7 @@
 +
 +#include "sdl_titlebar.hpp"
 +
-+static const auto &kScales = sdl::titlebar::desktopScales;
++static const auto &kScales = sdl::titlebar::desktopScales();
 +
 +enum
 +{
@@ -550,9 +576,11 @@
 +	if (!self.scale)
 +		return;
 +	[self.scale setLabel:(currentScale > 0) ? percentText(currentScale) : @"–" forSegment:kScale];
-+	[self.scale setEnabled:scaleAdjustable && (currentScale > kScales.front()) forSegment:kSmaller];
++	[self.scale setEnabled:scaleAdjustable && !kScales.empty() && (currentScale > kScales.front())
++	            forSegment:kSmaller];
 +	[self.scale setEnabled:scaleAdjustable forSegment:kScale];
-+	[self.scale setEnabled:scaleAdjustable && (currentScale < kScales.back()) forSegment:kLarger];
++	[self.scale setEnabled:scaleAdjustable && !kScales.empty() && (currentScale < kScales.back())
++	            forSegment:kLarger];
 +}
 +
 +- (void)scaleClicked:(NSSegmentedControl *)sender

@@ -113,7 +113,8 @@ public struct FreeRDPCommand: Equatable, Sendable {
         if let question = options.disconnectQuestion {
             environment.merge(question.environment) { _, new in new }  // patch 0011
         }
-        environment.merge(titleBar?.environment ?? [:]) { _, new in new }  // patch 0023
+        // Patches 0023, 0030.
+        environment.merge(titleBar?.environment(name: Self.windowName(of: profile)) ?? [:]) { _, new in new }
         // Certificate chosen by Distanto when the card holds several (patched FreeRDP).
         if let certificateSHA1, CardCertificate.isFingerprint(certificateSHA1) {
             environment[Self.certificateVariable] = certificateSHA1.lowercased()
@@ -205,11 +206,10 @@ public struct FreeRDPCommand: Equatable, Sendable {
         profile: ConnectionProfile, pkcs11Module: String, screen: ScreenMetrics?, keepConnection: Bool,
         security: SecurityPlan = .rdpOnly, keepSessionActive: Bool = false
     ) -> [String] {
-        let name = profile.name.trimmingCharacters(in: .whitespacesAndNewlines)
         var args = [
             "/v:\(profile.computer)",
             // The window is named after the connection, not "FreeRDP: <address>".
-            "/title:\(name.isEmpty ? profile.computer.description : name) – Distanto",
+            "/title:\(windowName(of: profile)) – Distanto",
         ]
         if let gateway = profile.gateway {
             // auth:smartcard = smart card authentication to the RD Gateway (patched FreeRDP).
@@ -282,6 +282,13 @@ public struct FreeRDPCommand: Equatable, Sendable {
         args.append("/log-level:INFO")
         args.append("/log-filters:" + logFilters.joined(separator: ","))
         return args
+    }
+
+    /// The connection's name in the window title and the connection bar: the computer's address
+    /// when it has none.
+    static func windowName(of profile: ConnectionProfile) -> String {
+        let name = profile.name.trimmingCharacters(in: .whitespacesAndNewlines)
+        return name.isEmpty ? profile.computer.description : name
     }
 
     /// Extra log detail for support. Only operation names and result codes: the smart card data

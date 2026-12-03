@@ -28,9 +28,9 @@ extension AppPlatform {
                 AskPassCommand(
                     executable: executable, arguments: [LinuxPaths.askPassArgument, PINWindow.moduleArgument, module])
             },
-            screen: { nil }, displays: { [] },
+            screen: { ScreenMetrics.linux() }, displays: { [] },
             newConnectionName: { ConnectionList.newConnectionName.translated() },
-            titleBarControls: { TitleBarControls { $0.translated() } },
+            titleBarControls: { TitleBarControls(locale: Texts.locale) { $0.translated() } },
             disconnectQuestion: { DisconnectQuestion { $0.translated() } },
             probeGateway: { await GatewayReachability.probe($0) }, findRootCA: { await PKINITAnchor.root(of: $0) },
             open: { url in g_app_info_launch_default_for_uri(url.absoluteString, nil, nil) },

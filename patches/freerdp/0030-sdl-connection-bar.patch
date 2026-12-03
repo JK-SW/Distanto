@@ -1,0 +1,1453 @@
+--- a/client/SDL/SDL3/CMakeLists.txt
++++ b/client/SDL/SDL3/CMakeLists.txt
+@@ -63,6 +63,8 @@
+     sdl_x11.cpp
+     sdl_titlebar.hpp
+     sdl_titlebar.cpp
++    sdl_connection_bar.hpp
++    sdl_connection_bar.cpp
+ )
+ 
+ # Native X11 helpers for RAIL (_NET_WM_MOVERESIZE, compositor detection); no-op stubs without libX11.
+--- a/client/SDL/SDL3/sdl_context.hpp
++++ b/client/SDL/SDL3/sdl_context.hpp
+@@ -41,6 +41,7 @@
+ #include "sdl_rail.hpp"
+ 
+ #include "dialogs/sdl_connection_dialog_wrapper.hpp"
++#include "sdl_connection_bar.hpp"
+ 
+ #if defined(__APPLE__)
+ /* Cmd+Q no longer quits through the app menu, where it cannot be told from a quit request of the
+@@ -290,4 +291,6 @@
+ 	std::optional<bool> _allowScreenSaver;
+ 	std::vector<rdpPointer*> _valid_pointers;
+ 	bool _credentialsRead = false;
++	/* Last: it uses the windows (Distanto, Linux). */
++	SdlConnectionBar _bar{ this };
+ };
+--- a/client/SDL/SDL3/sdl_context.cpp
++++ b/client/SDL/SDL3/sdl_context.cpp
+@@ -142,6 +142,8 @@
+ void SdlContext::cleanup()
+ {
+ 	std::unique_lock lock(_critical);
++	/* Distanto: the connection bar's textures and font before their renderers, SDL_ttf and SDL. */
++	_bar.release();
+ 	_windows.clear();
+ 	_dialog.destroy();
+ 	_primary.reset();
+@@ -1335,6 +1337,10 @@
+ 
+ 	if (!getWindowForId(ev.windowID))
+ 		return true; /* Event for an untracked window (e.g. closed dialog) */
++	/* The connection bar's (Distanto): not sent to the session. */
++	if (auto bar = SdlConnectionBar::current();
++	    bar && !_rail.enabled() && bar->motion(ev.windowID, ev.x, ev.y))
++		return true;
+ 	if (!eventToPixelCoordinates(ev.windowID, copy))
+ 		return true;
+ 	removeLocalScaling(copy.motion.x, copy.motion.y);
+@@ -1352,6 +1358,9 @@
+ 	    _rail.translateToServer(ev.windowID, copy.wheel.mouse_x, copy.wheel.mouse_y))
+ 		return SdlTouch::handleEvent(this, copy.wheel);
+ 
++	/* The connection bar's (Distanto): not sent to the session. */
++	if (auto bar = SdlConnectionBar::current(); bar && !_rail.enabled() && bar->wheel(ev.windowID))
++		return true;
+ 	if (!getWindowForId(ev.windowID))
+ 		return true;
+ 	if (!eventToPixelCoordinates(ev.windowID, copy))
+@@ -1534,6 +1543,9 @@
+ {
+ 	SDL_Event copy = {};
+ 	copy.button = ev;
++	/* The connection bar's (Distanto): not sent to the session. */
++	if (auto bar = SdlConnectionBar::current(); bar && !_rail.enabled() && bar->button(ev))
++		return true;
+ 	if (_rail.enabled())
+ 	{
+ 		/* Suppress X11 raw button during WM op. */
+--- a/client/SDL/SDL3/sdl_window.cpp
++++ b/client/SDL/SDL3/sdl_window.cpp
+@@ -26,6 +26,7 @@
+ #endif
+ 
+ #include "sdl_window.hpp"
++#include "sdl_connection_bar.hpp"
+ #include "sdl_utils.hpp"
+ 
+ #include <freerdp/log.h>
+@@ -96,6 +97,9 @@
+ 		SDL_DestroyTexture(_gdiTexture);
+ 	if (_renderTarget)
+ 		SDL_DestroyTexture(_renderTarget);
++	/* Distanto: the connection bar's textures go with the renderer. */
++	if (auto bar = SdlConnectionBar::current())
++		bar->forget(_renderer);
+ 	if (_renderer)
+ 		SDL_DestroyRenderer(_renderer);
+ 	if (_window)
+@@ -769,6 +773,9 @@
+ 		return;
+ 	if (!SDL_RenderTexture(_renderer, _renderTarget, nullptr, nullptr))
+ 		return;
++	/* Distanto: the connection bar over the desktop (not in the render target). */
++	if (auto bar = SdlConnectionBar::current())
++		bar->draw(_window, _renderer);
+ 	if (!SDL_RenderPresent(_renderer))
+ 		return;
+ }
+--- a/client/SDL/SDL3/sdl_utils.hpp
++++ b/client/SDL/SDL3/sdl_utils.hpp
+@@ -51,6 +51,7 @@
+ 	SDL_EVENT_USER_RAIL_MOVE,
+ 	SDL_EVENT_USER_DESKTOP_SCALE,
+ 	SDL_EVENT_USER_SHOW_LOG,
++	SDL_EVENT_USER_CONNECTION_BAR,
+ 	SDL_EVENT_USER_QUIT,
+ 	SDL_EVENT_USER_CERT_DIALOG,
+ 	SDL_EVENT_USER_SHOW_DIALOG,
+--- a/client/SDL/SDL3/sdl_utils.cpp
++++ b/client/SDL/SDL3/sdl_utils.cpp
+@@ -158,6 +158,7 @@
+ 			event->code = va_arg(ap, int); /* sdlDispContext::changeScale */
+ 			break;
+ 		case SDL_EVENT_USER_SHOW_LOG:
++		case SDL_EVENT_USER_CONNECTION_BAR:
+ 		case SDL_EVENT_USER_WINDOW_MINIMIZE:
+ 		case SDL_EVENT_USER_WINDOW_RESTORE:
+ 		case SDL_EVENT_USER_RELEASE_MODIFIERS:
+@@ -423,6 +424,7 @@
+ 			EV_CASE_STR(SDL_EVENT_USER_RAIL_MOVE);
+ 			EV_CASE_STR(SDL_EVENT_USER_DESKTOP_SCALE);
+ 			EV_CASE_STR(SDL_EVENT_USER_SHOW_LOG);
++			EV_CASE_STR(SDL_EVENT_USER_CONNECTION_BAR);
+ 			EV_CASE_STR(SDL_EVENT_USER_QUIT);
+ 
+ 			EV_CASE_STR(SDL_EVENT_LAST);
+--- a/client/SDL/SDL3/sdl_freerdp.cpp
++++ b/client/SDL/SDL3/sdl_freerdp.cpp
+@@ -87,6 +87,7 @@
+ #endif
+ #include "sdl_utils.hpp"
+ #include "sdl_titlebar.hpp"
++#include "sdl_connection_bar.hpp"
+ 
+ #if defined(_WIN32)
+ #define SDL_TAG CLIENT_TAG("SDL")
+@@ -337,6 +338,10 @@
+ 						/* The app which started the client reads its log and shows its own. */
+ 						WLog_Print(sdl->getWLog(), WLOG_INFO, "%s", sdl::titlebar::showLogRequest);
+ 						break;
++					case SDL_EVENT_USER_CONNECTION_BAR:
++						if (auto bar = SdlConnectionBar::current())
++							bar->tick();
++						break;
+ 					case SDL_EVENT_USER_QUIT:
+ 					default:
+ 						break;
+--- a/client/SDL/SDL3/sdl_disp.cpp
++++ b/client/SDL/SDL3/sdl_disp.cpp
+@@ -507,6 +507,9 @@
+ 				return true;
+ 			return _sdl->redraw(true);
+ 		case SDL_EVENT_WINDOW_ENTER_FULLSCREEN:
++			/* Distanto: the connection bar shows for a moment, so the user knows it is there. */
++			if (auto bar = SdlConnectionBar::current())
++				bar->announce(ev.windowID);
+ 			return updateMonitor(ev.windowID);
+ 		case SDL_EVENT_WINDOW_LEAVE_FULLSCREEN:
+ 			return updateMonitor(ev.windowID);
+@@ -526,6 +529,8 @@
+ 			return updateMonitor(ev.windowID);
+ 		case SDL_EVENT_WINDOW_MOUSE_LEAVE:
+ 			WINPR_ASSERT(_sdl);
++			if (auto bar = SdlConnectionBar::current())
++				bar->left(ev.windowID);
+ 			return _sdl->getInputChannelContext().keyboard_grab(ev.windowID, false);
+ 		case SDL_EVENT_WINDOW_MOUSE_ENTER:
+ 			WINPR_ASSERT(_sdl);
+--- a/client/SDL/SDL3/sdl_titlebar.cpp
++++ b/client/SDL/SDL3/sdl_titlebar.cpp
+@@ -17,11 +17,27 @@
+ #include <algorithm>
+ #include <cstdlib>
+ 
++#include <atomic>
++
+ #include "sdl_titlebar.hpp"
+ #include "sdl_utils.hpp"
+ 
+ namespace sdl::titlebar
+ {
++	namespace
++	{
++		std::atomic<UINT32> s_percent = 0;
++		std::atomic<UINT32> s_connection = 0;
++		std::atomic<bool> s_adjustable = false;
++	} // namespace
++
++	void shownScale(UINT32& percent, UINT32& connectionPercent, bool& adjustable)
++	{
++		percent = s_percent;
++		connectionPercent = s_connection;
++		adjustable = s_adjustable;
++	}
++
+ 	const std::vector<UINT32>& desktopScales()
+ 	{
+ 		static const std::vector<UINT32> scales = []()
+@@ -67,9 +83,13 @@
+ 	{
+ 	}
+ 
+-	void showScale([[maybe_unused]] UINT32 percent, [[maybe_unused]] UINT32 connectionPercent,
+-	               [[maybe_unused]] bool adjustable)
++	void showScale(UINT32 percent, UINT32 connectionPercent, bool adjustable)
+ 	{
++		/* The connection bar shows it (it draws again on the main thread). */
++		s_percent = percent;
++		s_connection = connectionPercent;
++		s_adjustable = adjustable;
++		std::ignore = sdl_push_user_event(SDL_EVENT_USER_CONNECTION_BAR);
+ 	}
+ #endif
+ } // namespace sdl::titlebar
+--- a/client/SDL/SDL3/sdl_titlebar.hpp
++++ b/client/SDL/SDL3/sdl_titlebar.hpp
+@@ -54,4 +54,6 @@
+ 	/* Shows the desktop scale and the one of the connection (percent); adjustable: it can be
+ 	 * changed now. Any thread. */
+ 	void showScale(UINT32 percent, UINT32 connectionPercent, bool adjustable);
++	/* The scales showScale was given last (0: none yet), for the connection bar (Distanto). */
++	void shownScale(UINT32& percent, UINT32& connectionPercent, bool& adjustable);
+ } // namespace sdl::titlebar
+--- /dev/null
++++ b/client/SDL/SDL3/sdl_connection_bar.hpp
+@@ -0,0 +1,157 @@
++/**
++ * FreeRDP: A Remote Desktop Protocol Implementation
++ * SDL Client: the connection bar (Linux)
++ *
++ * Licensed under the Apache License, Version 2.0 (the "License");
++ * you may not use this file except in compliance with the License.
++ * You may obtain a copy of the License at
++ *
++ *     http://www.apache.org/licenses/LICENSE-2.0
++ *
++ * Unless required by applicable law or agreed to in writing, software
++ * distributed under the License is distributed on an "AS IS" BASIS,
++ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
++ * See the License for the specific language governing permissions and
++ * limitations under the License.
++ */
++#pragma once
++
++#include <map>
++#include <memory>
++#include <string>
++#include <vector>
++
++#include <SDL3/SDL.h>
++#include <SDL3_ttf/SDL_ttf.h>
++
++class SdlContext;
++
++/* The connection bar at the top of the session window, where the title bar has no controls (on
++ * macOS the title bar has them, sdl_titlebar_macos.mm): the connection's name, a pin, the desktop
++ * scale (smaller, larger), the connection log, full screen or window, minimize and disconnect.
++ * It slides in when the pointer touches the top edge of the window and hides again when it leaves
++ * the bar, unless pinned; after switching to full screen it shows for a moment. The percentage
++ * opens the list of scales, as on macOS. Shapes are drawn anti-aliased into textures (SDL's
++ * geometry has no anti-aliasing). It shows only
++ * with the texts of the app which started the client (sdl_titlebar.hpp, FREERDP_TITLEBAR_*).
++ * Main thread only. */
++class SdlConnectionBar
++{
++  public:
++	explicit SdlConnectionBar(SdlContext* sdl);
++	~SdlConnectionBar();
++	SdlConnectionBar(const SdlConnectionBar&) = delete;
++	SdlConnectionBar(SdlConnectionBar&&) = delete;
++	SdlConnectionBar& operator=(const SdlConnectionBar&) = delete;
++	SdlConnectionBar& operator=(SdlConnectionBar&&) = delete;
++
++	/* The bar of the running client (nullptr without its texts or on macOS). */
++	[[nodiscard]] static SdlConnectionBar* current();
++
++	/* The window switched to full screen: the bar shows for a moment. */
++	void announce(SDL_WindowID window);
++	/* The pointer moved (window points). true: it is over the bar (not sent to the session). */
++	[[nodiscard]] bool motion(SDL_WindowID window, float x, float y);
++	/* A button. true: on the bar (its action, not sent to the session). */
++	[[nodiscard]] bool button(const SDL_MouseButtonEvent& ev);
++	/* The pointer left the window. */
++	void left(SDL_WindowID window);
++	/* The mouse wheel. true: over the bar or its list (not sent to the session). */
++	[[nodiscard]] bool wheel(SDL_WindowID window) const;
++	/* The renderer is about to be destroyed (its textures with it). */
++	void forget(SDL_Renderer* renderer);
++	/* Before the windows, SDL_ttf and SDL go (SdlContext::cleanup): the bar draws no more. */
++	void release();
++	/* The timer of SDL_EVENT_USER_CONNECTION_BAR: hides the bar when its time ran out. */
++	void tick();
++	/* Draws the bar over the desktop, before it is presented (SdlWindow::updateSurface). */
++	void draw(SDL_Window* window, SDL_Renderer* renderer);
++
++  private:
++	enum class Action
++	{
++		Pin,
++		Smaller,
++		Scale,
++		Larger,
++		Log,
++		Screen,
++		Minimize,
++		Disconnect
++	};
++	struct Item
++	{
++		Action action;
++		SDL_FRect rect; /* window points */
++		bool enabled;
++	};
++	/* A row of the list of scales. */
++	struct Choice
++	{
++		int request; /* sdl::titlebar::requestScale: a percentage, 0: the connection's */
++		std::string title;
++		SDL_FRect rect; /* window points */
++		bool chosen;
++	};
++	/* A texture of the bar (text, shape) and its size in pixels. */
++	struct Picture
++	{
++		SDL_Texture* texture = nullptr;
++		int width = 0;
++		int height = 0;
++	};
++
++	[[nodiscard]] bool pressed(const SDL_MouseButtonEvent& ev);
++	void released(const SDL_MouseButtonEvent& ev);
++	void arm(Uint64 ms);
++	void show(SDL_WindowID window, Uint64 hideAfterMs);
++	void hide();
++	void closeMenu();
++	void layout(SDL_Window* window);
++	void layoutMenu(SDL_Window* window, float px);
++	void repaint();
++	void act(Action action);
++	[[nodiscard]] int itemAt(float x, float y) const;
++	[[nodiscard]] int choiceAt(float x, float y) const;
++	[[nodiscard]] Picture label(SDL_Renderer* renderer, const std::string& text, float pixelSize,
++	                            bool bold);
++	[[nodiscard]] Picture icon(SDL_Renderer* renderer, Action action, int size, float px);
++	[[nodiscard]] Picture roundedBox(SDL_Renderer* renderer, int width, int height, float radius);
++	[[nodiscard]] Picture checkmark(SDL_Renderer* renderer, int size, float px);
++	[[nodiscard]] Picture cached(SDL_Renderer* renderer, const std::string& key);
++	Picture keep(SDL_Renderer* renderer, const std::string& key, SDL_Surface* surface);
++	void dropPictures();
++	[[nodiscard]] float textWidth(SDL_Renderer* renderer, const std::string& text, float px,
++	                              bool bold);
++	[[nodiscard]] std::string fitted(const std::string& text, float px, float maxWidth);
++	[[nodiscard]] bool loadFont(float pixelSize);
++
++	SdlContext* _sdl;
++	SDL_WindowID _window = 0;
++	bool _visible = false;
++	bool _released = false;
++	/* Buttons held: pressed on the bar (its release is the bar's too) or in the session (a drag
++	 * there goes on: the bar neither shows nor takes the pointer until released). */
++	Uint32 _barButtons = 0;
++	Uint32 _sessionButtons = 0;
++	bool _pinned = false;
++	bool _pointerOver = false;
++	bool _menuOpen = false;
++	bool _fullscreen = false;
++	/* A narrow window: the name shortened (or none), the buttons without labels. */
++	std::string _name;
++	bool _iconsOnly = false;
++	Uint64 _hideAt = 0; /* SDL ticks (ms), 0: no time limit */
++	SDL_TimerID _timer = 0;
++	int _hovered = -1;
++	int _pressed = -1;
++	int _hoveredChoice = -1;
++	int _pressedChoice = -1;
++	SDL_FRect _bar = {};  /* window points */
++	SDL_FRect _menu = {}; /* window points */
++	std::vector<Item> _items;
++	std::vector<Choice> _choices;
++	std::shared_ptr<TTF_Font> _font;
++	SDL_Renderer* _pictureRenderer = nullptr;
++	std::map<std::string, Picture> _pictures;
++};
+--- /dev/null
++++ b/client/SDL/SDL3/sdl_connection_bar.cpp
+@@ -0,0 +1,1065 @@
++/**
++ * FreeRDP: A Remote Desktop Protocol Implementation
++ * SDL Client: the connection bar (Linux)
++ *
++ * Licensed under the Apache License, Version 2.0 (the "License");
++ * you may not use this file except in compliance with the License.
++ * You may obtain a copy of the License at
++ *
++ *     http://www.apache.org/licenses/LICENSE-2.0
++ *
++ * Unless required by applicable law or agreed to in writing, software
++ * distributed under the License is distributed on an "AS IS" BASIS,
++ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
++ * See the License for the specific language governing permissions and
++ * limitations under the License.
++ */
++#include <algorithm>
++#include <cmath>
++#include <tuple>
++
++#include <winpr/wlog.h>
++
++#include "sdl_connection_bar.hpp"
++#include "sdl_context.hpp"
++#include "sdl_titlebar.hpp"
++#include "sdl_utils.hpp"
++#include "dialogs/res/sdl3_resource_manager.hpp"
++
++namespace
++{
++	SdlConnectionBar* s_bar = nullptr;
++
++	/* Sizes in window points. */
++	constexpr float kHeight = 36.0F;
++	constexpr float kTop = 6.0F;
++	constexpr float kPadding = 6.0F;
++	constexpr float kRadius = 10.0F;
++	constexpr float kItemRadius = 7.0F;
++	constexpr float kIcon = 16.0F;
++	constexpr float kChevron = 10.0F;
++	constexpr float kIconButton = 30.0F;
++	constexpr float kGap = 2.0F;
++	constexpr float kSeparator = 10.0F;
++	constexpr float kTextSize = 13.0F;
++	/* The list of scales. */
++	constexpr float kMenuGap = 4.0F;
++	constexpr float kMenuPadding = 5.0F;
++	constexpr float kMenuRow = 26.0F;
++	constexpr float kMenuMinimumRow = 18.0F;
++	constexpr float kMenuSeparator = 9.0F;
++	constexpr float kMenuCheck = 12.0F;
++	constexpr float kMenuText = 28.0F;
++	/* The pointer within this distance of the window's top edge brings the bar. */
++	constexpr float kEdge = 2.0F;
++	/* Below the bar the pointer still counts as on it (moving back from the desktop). */
++	constexpr float kMargin = 12.0F;
++	constexpr Uint64 kAnnounceMs = 3000;
++	constexpr Uint64 kHideMs = 700;
++
++	constexpr SDL_FColor kBackground = { 0.13F, 0.13F, 0.13F, 0.94F };
++	constexpr SDL_FColor kMenuBackground = { 0.17F, 0.17F, 0.17F, 0.98F };
++	constexpr SDL_FColor kHover = { 1.0F, 1.0F, 1.0F, 0.14F };
++	constexpr SDL_FColor kPressed = { 1.0F, 1.0F, 1.0F, 0.24F };
++	constexpr SDL_FColor kDisconnect = { 0.75F, 0.11F, 0.16F, 1.0F };
++	constexpr SDL_FColor kForeground = { 1.0F, 1.0F, 1.0F, 1.0F };
++	constexpr SDL_FColor kDisabled = { 1.0F, 1.0F, 1.0F, 0.35F };
++	constexpr SDL_FColor kSeparatorColor = { 1.0F, 1.0F, 1.0F, 0.18F };
++
++	const char* text(const char* name)
++	{
++		return sdl::titlebar::text(name);
++	}
++
++	bool inside(const SDL_FRect& r, float x, float y)
++	{
++		return (x >= r.x) && (x < r.x + r.w) && (y >= r.y) && (y < r.y + r.h);
++	}
++
++	/* As the app writes percentages (FREERDP_TITLEBAR_PERCENT, %u the number). */
++	std::string percentText(UINT32 percent)
++	{
++		const auto number = std::to_string(percent);
++		const char* format = text("FREERDP_TITLEBAR_PERCENT");
++		if (!format)
++			return number + "%";
++		std::string result = format;
++		const auto at = result.find("%u");
++		if (at == std::string::npos)
++			return number + "%";
++		return result.replace(at, 2, number);
++	}
++
++	/* The textures kept at most (sizes and texts of resized windows, changed scales). */
++	constexpr size_t kMaxPictures = 64;
++
++	/* Window points to whole pixels: textures drawn there are not resampled (blurred). */
++	SDL_FRect pixels(const SDL_FRect& r, float px)
++	{
++		const float x = std::round(r.x * px);
++		const float y = std::round(r.y * px);
++		return { x, y, std::round((r.x + r.w) * px) - x, std::round((r.y + r.h) * px) - y };
++	}
++
++	/* Anti-aliased shapes for a texture: each pixel's coverage from its distance to the shape's
++	 * edge (pixels; the shapes add up). White, coloured when drawn. */
++	class Canvas
++	{
++	  public:
++		Canvas(int width, int height)
++		    : _width(std::max(width, 1)), _height(std::max(height, 1)),
++		      _coverage(static_cast<size_t>(_width) * static_cast<size_t>(_height), 0.0F)
++		{
++		}
++
++		void line(SDL_FPoint a, SDL_FPoint b, float width)
++		{
++			const float r = width / 2.0F;
++			paint(std::min(a.x, b.x) - r, std::min(a.y, b.y) - r, std::max(a.x, b.x) + r,
++			      std::max(a.y, b.y) + r,
++			      [a, b, r](float x, float y)
++			      {
++				      const float dx = b.x - a.x;
++				      const float dy = b.y - a.y;
++				      const float length = (dx * dx) + (dy * dy);
++				      float t = 0.0F;
++				      if (length > 0.0F)
++					      t = std::clamp((((x - a.x) * dx) + ((y - a.y) * dy)) / length, 0.0F,
++						                 1.0F);
++				      return std::hypot(x - (a.x + (t * dx)), y - (a.y + (t * dy))) - r;
++			      });
++		}
++
++		void polyline(std::initializer_list<SDL_FPoint> points, float width)
++		{
++			const SDL_FPoint* previous = nullptr;
++			for (const auto& point : points)
++			{
++				if (previous)
++					line(*previous, point, width);
++				previous = &point;
++			}
++		}
++
++		void ring(SDL_FPoint c, float radius, float width)
++		{
++			const float outer = radius + width;
++			paint(c.x - outer, c.y - outer, c.x + outer, c.y + outer,
++			      [c, radius, width](float x, float y)
++			      { return std::fabs(std::hypot(x - c.x, y - c.y) - radius) - (width / 2.0F); });
++		}
++
++		void disc(SDL_FPoint c, float radius)
++		{
++			paint(c.x - radius, c.y - radius, c.x + radius, c.y + radius,
++			      [c, radius](float x, float y) { return std::hypot(x - c.x, y - c.y) - radius; });
++		}
++
++		void box(const SDL_FRect& r, float radius)
++		{
++			paint(r.x, r.y, r.x + r.w, r.y + r.h,
++			      [r, radius](float x, float y) { return boxDistance(r, radius, x, y); });
++		}
++
++		void frame(const SDL_FRect& r, float radius, float width)
++		{
++			paint(r.x - width, r.y - width, r.x + r.w + width, r.y + r.h + width,
++			      [r, radius, width](float x, float y)
++			      { return std::fabs(boxDistance(r, radius, x, y)) - (width / 2.0F); });
++		}
++
++		[[nodiscard]] SDL_Surface* surface() const
++		{
++			auto surface = SDL_CreateSurface(_width, _height, SDL_PIXELFORMAT_RGBA32);
++			if (!surface)
++				return nullptr;
++			for (int y = 0; y < _height; y++)
++			{
++				auto row = static_cast<Uint8*>(surface->pixels) +
++				           (static_cast<ptrdiff_t>(y) * surface->pitch);
++				for (int x = 0; x < _width; x++)
++				{
++					const float a = _coverage[(static_cast<size_t>(y) * _width) + x];
++					row[(x * 4) + 0] = 255;
++					row[(x * 4) + 1] = 255;
++					row[(x * 4) + 2] = 255;
++					row[(x * 4) + 3] = static_cast<Uint8>(std::lround(a * 255.0F));
++				}
++			}
++			return surface;
++		}
++
++	  private:
++		/* Signed distance to a rectangle with round corners (negative inside). */
++		static float boxDistance(const SDL_FRect& r, float radius, float x, float y)
++		{
++			radius = std::min(radius, std::min(r.w, r.h) / 2.0F);
++			const float qx = std::fabs(x - (r.x + (r.w / 2.0F))) - ((r.w / 2.0F) - radius);
++			const float qy = std::fabs(y - (r.y + (r.h / 2.0F))) - ((r.h / 2.0F) - radius);
++			return std::hypot(std::max(qx, 0.0F), std::max(qy, 0.0F)) +
++			       std::min(std::max(qx, qy), 0.0F) - radius;
++		}
++
++		/* Pixel centres within the bounds get the coverage of the distance's shape. */
++		template <typename Distance>
++		void paint(float left, float top, float right, float bottom, Distance distance)
++		{
++			const int x0 = std::max(0, static_cast<int>(std::floor(left)) - 1);
++			const int y0 = std::max(0, static_cast<int>(std::floor(top)) - 1);
++			const int x1 = std::min(_width, static_cast<int>(std::ceil(right)) + 1);
++			const int y1 = std::min(_height, static_cast<int>(std::ceil(bottom)) + 1);
++			for (int y = y0; y < y1; y++)
++			{
++				for (int x = x0; x < x1; x++)
++				{
++					const float d =
++					    distance(static_cast<float>(x) + 0.5F, static_cast<float>(y) + 0.5F);
++					auto& coverage = _coverage[(static_cast<size_t>(y) * _width) + x];
++					coverage = std::max(coverage, std::clamp(0.5F - d, 0.0F, 1.0F));
++				}
++			}
++		}
++
++		int _width;
++		int _height;
++		std::vector<float> _coverage;
++	};
++
++	Uint32 timerFired([[maybe_unused]] void* userdata, [[maybe_unused]] SDL_TimerID id,
++	                  [[maybe_unused]] Uint32 interval)
++	{
++		std::ignore = sdl_push_user_event(SDL_EVENT_USER_CONNECTION_BAR);
++		return 0;
++	}
++
++	void setSystemCursor()
++	{
++		std::ignore = SDL_SetCursor(SDL_GetDefaultCursor());
++		std::ignore = SDL_ShowCursor();
++	}
++} // namespace
++
++SdlConnectionBar::SdlConnectionBar(SdlContext* sdl) : _sdl(sdl)
++{
++#if !defined(__APPLE__)
++	/* Only with the texts of the app which started the client. */
++	if (text("FREERDP_TITLEBAR_DISCONNECT"))
++		s_bar = this;
++#endif
++}
++
++SdlConnectionBar::~SdlConnectionBar()
++{
++	release();
++	if (s_bar == this)
++		s_bar = nullptr;
++}
++
++void SdlConnectionBar::release()
++{
++	if (_timer != 0)
++		std::ignore = SDL_RemoveTimer(_timer);
++	_timer = 0;
++	_visible = false;
++	_released = true;
++	dropPictures();
++	_pictureRenderer = nullptr;
++	_font.reset(); /* TTF_CloseFont while SDL_ttf still runs */
++}
++
++void SdlConnectionBar::forget(SDL_Renderer* renderer)
++{
++	if (renderer && (renderer == _pictureRenderer))
++	{
++		dropPictures();
++		_pictureRenderer = nullptr;
++	}
++}
++
++bool SdlConnectionBar::wheel(SDL_WindowID window) const
++{
++	return _visible && (window == _window) && (_pointerOver || _menuOpen);
++}
++
++SdlConnectionBar* SdlConnectionBar::current()
++{
++	return s_bar;
++}
++
++void SdlConnectionBar::announce(SDL_WindowID window)
++{
++	show(window, kAnnounceMs);
++}
++
++int SdlConnectionBar::itemAt(float x, float y) const
++{
++	for (size_t i = 0; i < _items.size(); i++)
++	{
++		if (_items[i].enabled && inside(_items[i].rect, x, y))
++			return static_cast<int>(i);
++	}
++	return -1;
++}
++
++int SdlConnectionBar::choiceAt(float x, float y) const
++{
++	if (!_menuOpen)
++		return -1;
++	for (size_t i = 0; i < _choices.size(); i++)
++	{
++		if (inside(_choices[i].rect, x, y))
++			return static_cast<int>(i);
++	}
++	return -1;
++}
++
++bool SdlConnectionBar::motion(SDL_WindowID window, float x, float y)
++{
++	/* A drag in the session (e.g. a window to the top edge) is not interrupted. */
++	_sessionButtons &= SDL_GetMouseState(nullptr, nullptr);
++	if (_released || (_sessionButtons != 0))
++		return false;
++	if (!_visible)
++	{
++		/* The top edge only where the bar is: elsewhere the remote desktop has it. */
++		if (y > kEdge)
++			return false;
++		auto shown = _sdl->getWindowForId(window);
++		if (!shown || !shown->window())
++			return false;
++		layout(shown->window());
++		if ((x < _bar.x) || (x >= _bar.x + _bar.w))
++			return false;
++		/* The system's pointer over the bar, not the session's. */
++		setSystemCursor();
++		_pointerOver = true;
++		show(window, 0);
++		return true;
++	}
++	if (window != _window)
++		return false;
++
++	/* From the top edge to a little below the bar (moving back from the desktop); with the list
++	 * open everything is the bar's, as with a menu. */
++	const SDL_FRect area = { _bar.x, 0.0F, _bar.w, _bar.y + _bar.h + kMargin };
++	const bool over = _menuOpen || inside(area, x, y);
++	if (over && !_pointerOver)
++	{
++		setSystemCursor();
++		_hideAt = 0;
++	}
++	else if (!over && _pointerOver)
++	{
++		std::ignore = _sdl->restoreCursor();
++		if (!_pinned)
++			show(window, kHideMs);
++	}
++	_pointerOver = over;
++	const int hovered = itemAt(x, y);
++	const int choice = choiceAt(x, y);
++	if ((hovered != _hovered) || (choice != _hoveredChoice))
++	{
++		_hovered = hovered;
++		_hoveredChoice = choice;
++		repaint();
++	}
++	return over;
++}
++
++bool SdlConnectionBar::button(const SDL_MouseButtonEvent& ev)
++{
++	const Uint32 mask = SDL_BUTTON_MASK(ev.button);
++	if (!ev.down)
++	{
++		if ((_barButtons & mask) == 0)
++		{
++			_sessionButtons &= ~mask;
++			return false; /* its press went to the session */
++		}
++		_barButtons &= ~mask;
++		if (ev.button == SDL_BUTTON_LEFT)
++			released(ev);
++		return true;
++	}
++	if (!pressed(ev))
++	{
++		_sessionButtons |= mask;
++		return false;
++	}
++	_barButtons |= mask;
++	return true;
++}
++
++/* A press: true when it is the bar's. */
++bool SdlConnectionBar::pressed(const SDL_MouseButtonEvent& ev)
++{
++	if (_released || !_visible || (ev.windowID != _window) || (_sessionButtons != 0))
++		return false;
++	const int item = itemAt(ev.x, ev.y);
++	if (_menuOpen)
++	{
++		const int choice = choiceAt(ev.x, ev.y);
++		if ((ev.button == SDL_BUTTON_LEFT) && (choice >= 0))
++		{
++			_pressedChoice = choice;
++			return true;
++		}
++		/* A click elsewhere closes the list (the Scale button does when released). */
++		const bool onScale =
++		    (item >= 0) && (_items[static_cast<size_t>(item)].action == Action::Scale);
++		if (!onScale && !inside(_menu, ev.x, ev.y))
++			closeMenu();
++	}
++	else
++	{
++		/* Below the bar the session's (the margin only keeps the bar shown). */
++		const SDL_FRect area = { _bar.x, 0.0F, _bar.w, _bar.y + _bar.h };
++		if (!_pointerOver || !inside(area, ev.x, ev.y))
++			return false;
++	}
++	if (ev.button == SDL_BUTTON_LEFT)
++	{
++		_pressed = item;
++		repaint();
++	}
++	return true;
++}
++
++/* The release of a left press on the bar, wherever the pointer is now. */
++void SdlConnectionBar::released(const SDL_MouseButtonEvent& ev)
++{
++	if (_pressedChoice >= 0)
++	{
++		const int pressed = _pressedChoice;
++		_pressedChoice = -1;
++		if (pressed == choiceAt(ev.x, ev.y))
++		{
++			std::ignore =
++			    sdl::titlebar::requestScale(_choices[static_cast<size_t>(pressed)].request);
++			closeMenu();
++		}
++		return;
++	}
++	const int pressed = _pressed;
++	_pressed = -1;
++	repaint();
++	if ((pressed >= 0) && (pressed == itemAt(ev.x, ev.y)))
++		act(_items[static_cast<size_t>(pressed)].action);
++}
++
++void SdlConnectionBar::left(SDL_WindowID window)
++{
++	if (_released || !_visible || (window != _window))
++		return;
++	if (_menuOpen)
++		return; /* the list stays until a choice or a click elsewhere */
++	if (_pointerOver)
++		std::ignore = _sdl->restoreCursor();
++	_pointerOver = false;
++	_hovered = -1;
++	_pressed = -1;
++	if (!_pinned)
++		show(window, kHideMs);
++	else
++		repaint();
++}
++
++void SdlConnectionBar::tick()
++{
++	if (_released)
++		return;
++	if (_visible && !_pinned && !_pointerOver && !_menuOpen && (_hideAt != 0) &&
++	    (SDL_GetTicks() >= _hideAt))
++		hide();
++	else if (_visible)
++	{
++		/* Also when the scale changed (showScale): the timer is set again, not a second one. */
++		if ((_hideAt != 0) && !_pinned && !_pointerOver && !_menuOpen)
++			arm(_hideAt - std::min(_hideAt, SDL_GetTicks()) + 1);
++		repaint(); /* e.g. the desktop scale changed */
++	}
++}
++
++void SdlConnectionBar::show(SDL_WindowID window, Uint64 hideAfterMs)
++{
++	if (_released)
++		return;
++	if (_visible && (window != _window))
++		hide();
++	_window = window;
++	_visible = true;
++	_hideAt = (hideAfterMs == 0) ? 0 : SDL_GetTicks() + hideAfterMs;
++	arm(hideAfterMs);
++	repaint();
++}
++
++/* The one timer of the bar (0: none); a fired one is gone, removing it does nothing. */
++void SdlConnectionBar::arm(Uint64 ms)
++{
++	if (_timer != 0)
++		std::ignore = SDL_RemoveTimer(_timer);
++	_timer = (ms == 0) ? 0 : SDL_AddTimer(static_cast<Uint32>(ms), timerFired, nullptr);
++}
++
++void SdlConnectionBar::hide()
++{
++	if (_pointerOver)
++		std::ignore = _sdl->restoreCursor();
++	_visible = false;
++	_menuOpen = false;
++	_pointerOver = false;
++	_hovered = -1;
++	_pressed = -1;
++	_hoveredChoice = -1;
++	_pressedChoice = -1;
++	_hideAt = 0;
++	arm(0);
++	repaint();
++}
++
++void SdlConnectionBar::closeMenu()
++{
++	if (!_menuOpen)
++		return;
++	_menuOpen = false;
++	_hoveredChoice = -1;
++	_pressedChoice = -1;
++	repaint();
++}
++
++void SdlConnectionBar::repaint()
++{
++	if (auto window = _sdl->getWindowForId(_window))
++		window->updateSurface();
++}
++
++void SdlConnectionBar::act(Action action)
++{
++	if (action != Action::Scale)
++		closeMenu();
++	switch (action)
++	{
++		case Action::Pin:
++			_pinned = !_pinned;
++			repaint();
++			break;
++		case Action::Smaller:
++			std::ignore = sdl::titlebar::requestScale(-1);
++			break;
++		case Action::Scale:
++			_menuOpen = !_menuOpen;
++			_hoveredChoice = -1;
++			_pressedChoice = -1;
++			repaint();
++			break;
++		case Action::Larger:
++			std::ignore = sdl::titlebar::requestScale(1);
++			break;
++		case Action::Log:
++			std::ignore = sdl::titlebar::requestLog();
++			break;
++		case Action::Screen:
++			std::ignore = _sdl->toggleFullscreen();
++			break;
++		case Action::Minimize:
++			if (!_pinned)
++				hide();
++			std::ignore = _sdl->setMinimized();
++			break;
++		case Action::Disconnect:
++			if (_sdl->confirmDisconnect(_window))
++			{
++				WLog_Print(_sdl->getWLog(), WLOG_INFO,
++				           "disconnecting: the user chose Disconnect in the connection bar");
++				/* As closing the window: the session keeps no key pressed (Ctrl, Win). */
++				std::ignore = _sdl->getInputChannelContext().keyboard_release_sent();
++				std::ignore = _sdl->abortConnect();
++			}
++			break;
++		default:
++			break;
++	}
++}
++
++SdlConnectionBar::Picture SdlConnectionBar::cached(SDL_Renderer* renderer, const std::string& key)
++{
++	if (renderer != _pictureRenderer)
++	{
++		dropPictures();
++		_pictureRenderer = renderer;
++	}
++	auto it = _pictures.find(key);
++	return (it != _pictures.end()) ? it->second : Picture{};
++}
++
++SdlConnectionBar::Picture SdlConnectionBar::keep(SDL_Renderer* renderer, const std::string& key,
++                                                 SDL_Surface* surface)
++{
++	if (!surface)
++		return {};
++	if (_pictures.size() >= kMaxPictures)
++		dropPictures();
++	Picture made;
++	made.texture = SDL_CreateTextureFromSurface(renderer, surface);
++	made.width = surface->w;
++	made.height = surface->h;
++	SDL_DestroySurface(surface);
++	if (!made.texture)
++		return {};
++	std::ignore = SDL_SetTextureBlendMode(made.texture, SDL_BLENDMODE_BLEND);
++	_pictures[key] = made;
++	return made;
++}
++
++void SdlConnectionBar::dropPictures()
++{
++	for (auto& [key, made] : _pictures)
++		SDL_DestroyTexture(made.texture);
++	_pictures.clear();
++}
++
++SdlConnectionBar::Picture SdlConnectionBar::label(SDL_Renderer* renderer, const std::string& text,
++                                                  float pixelSize, bool bold)
++{
++	const auto key =
++	    "text:" + std::to_string(static_cast<int>(pixelSize)) + (bold ? "b:" : "r:") + text;
++	if (auto made = cached(renderer, key); made.texture)
++		return made;
++
++	if (!loadFont(pixelSize))
++		return {};
++	TTF_SetFontStyle(_font.get(), bold ? TTF_STYLE_BOLD : TTF_STYLE_NORMAL);
++	const SDL_Color white = { 255, 255, 255, 255 };
++	return keep(renderer, key,
++	            TTF_RenderText_Blended(_font.get(), text.c_str(), text.size(), white));
++}
++
++bool SdlConnectionBar::loadFont(float pixelSize)
++{
++	if (!_font)
++	{
++		auto ops = SDL3ResourceManager::get(SDLResourceManager::typeFonts(),
++		                                    "OpenSans-VariableFont_wdth,wght.ttf");
++		if (!ops)
++			return false;
++		_font = std::shared_ptr<TTF_Font>(TTF_OpenFontIO(ops, true, pixelSize), TTF_CloseFont);
++		if (!_font)
++			return false;
++	}
++	return TTF_SetFontSize(_font.get(), pixelSize);
++}
++
++/* The bold text cut to the width (points) with an ellipsis; empty when not even that fits. */
++std::string SdlConnectionBar::fitted(const std::string& text, float px, float maxWidth)
++{
++	const std::string ellipsis = "\xE2\x80\xA6";
++	if (!loadFont(kTextSize * px))
++		return {};
++	TTF_SetFontStyle(_font.get(), TTF_STYLE_BOLD);
++	int full = 0;
++	size_t length = 0;
++	if (!TTF_MeasureString(_font.get(), text.c_str(), text.size(), 0, &full, &length))
++		return {};
++	if (static_cast<float>(full) <= maxWidth * px)
++		return text;
++	int dots = 0;
++	if (!TTF_MeasureString(_font.get(), ellipsis.c_str(), ellipsis.size(), 0, &dots, &length))
++		return {};
++	const int room = static_cast<int>(maxWidth * px) - dots;
++	int measured = 0;
++	if ((room <= 0) ||
++	    !TTF_MeasureString(_font.get(), text.c_str(), text.size(), room, &measured, &length) ||
++	    (length == 0))
++		return {};
++	while ((length > 0) && ((static_cast<unsigned char>(text[length]) & 0xC0) == 0x80))
++		length--; /* not within a character */
++	return (length == 0) ? std::string{} : text.substr(0, length) + ellipsis;
++}
++
++float SdlConnectionBar::textWidth(SDL_Renderer* renderer, const std::string& text, float px,
++                                  bool bold)
++{
++	if (!renderer || text.empty())
++		return 0.0F;
++	return static_cast<float>(label(renderer, text, kTextSize * px, bold).width) / px;
++}
++
++SdlConnectionBar::Picture SdlConnectionBar::roundedBox(SDL_Renderer* renderer, int width,
++                                                       int height, float radius)
++{
++	const auto key = "box:" + std::to_string(width) + "x" + std::to_string(height) + ":" +
++	                 std::to_string(std::lround(radius * 10.0F));
++	if (auto made = cached(renderer, key); made.texture)
++		return made;
++	Canvas canvas(width, height);
++	canvas.box({ 0.0F, 0.0F, static_cast<float>(width), static_cast<float>(height) }, radius);
++	return keep(renderer, key, canvas.surface());
++}
++
++SdlConnectionBar::Picture SdlConnectionBar::checkmark(SDL_Renderer* renderer, int size, float px)
++{
++	const auto key = "check:" + std::to_string(size);
++	if (auto made = cached(renderer, key); made.texture)
++		return made;
++	Canvas canvas(size, size);
++	const float u = static_cast<float>(size) / 16.0F;
++	canvas.polyline({ { 2.5F * u, 8.5F * u }, { 6.5F * u, 12.5F * u }, { 13.5F * u, 3.5F * u } },
++	                1.8F * px);
++	return keep(renderer, key, canvas.surface());
++}
++
++/* The icons on a 16 × 16 grid, lines 1.6 points wide. */
++SdlConnectionBar::Picture SdlConnectionBar::icon(SDL_Renderer* renderer, Action action, int size,
++                                                 float px)
++{
++	const bool variant = (action == Action::Pin) ? _pinned : _fullscreen;
++	const auto key = "icon:" + std::to_string(static_cast<int>(action)) + ":" +
++	                 (variant ? "1:" : "0:") + std::to_string(size);
++	if (auto made = cached(renderer, key); made.texture)
++		return made;
++
++	Canvas canvas(size, size);
++	const float u = static_cast<float>(size) / 16.0F;
++	const auto p = [u](float x, float y) { return SDL_FPoint{ x * u, y * u }; };
++	const float w = 1.6F * px;
++	switch (action)
++	{
++		case Action::Pin:
++			if (_pinned)
++				canvas.disc(p(8.0F, 5.5F), (3.6F * u) + (w / 2.0F));
++			else
++				canvas.ring(p(8.0F, 5.5F), 3.6F * u, w);
++			canvas.line(p(8.0F, 9.1F), p(8.0F, 15.0F), w);
++			break;
++		case Action::Smaller:
++		case Action::Larger:
++			canvas.ring(p(8.0F, 8.0F), 6.7F * u, w);
++			canvas.line(p(5.0F, 8.0F), p(11.0F, 8.0F), w);
++			if (action == Action::Larger)
++				canvas.line(p(8.0F, 5.0F), p(8.0F, 11.0F), w);
++			break;
++		case Action::Scale: /* the list's arrow */
++			canvas.polyline({ p(3.0F, 6.0F), p(8.0F, 11.0F), p(13.0F, 6.0F) }, 1.8F * px);
++			break;
++		case Action::Log:
++			canvas.frame({ 2.8F * u, 1.3F * u, 10.4F * u, 13.4F * u }, 1.8F * u, w);
++			for (int line = 0; line < 3; line++)
++			{
++				const float y = 5.0F + (3.0F * static_cast<float>(line));
++				canvas.line(p(5.6F, y), p(10.4F, y), w * 0.85F);
++			}
++			break;
++		case Action::Screen:
++			if (_fullscreen)
++			{
++				/* Into a window: a window in front of another. */
++				canvas.frame({ 1.3F * u, 5.3F * u, 10.0F * u, 9.4F * u }, 1.6F * u, w);
++				canvas.polyline({ p(4.6F, 2.0F), p(14.7F, 2.0F), p(14.7F, 11.0F) }, w);
++			}
++			else
++			{
++				/* Full screen: four corners. */
++				canvas.polyline({ p(1.5F, 6.0F), p(1.5F, 1.5F), p(6.0F, 1.5F) }, w);
++				canvas.polyline({ p(10.0F, 1.5F), p(14.5F, 1.5F), p(14.5F, 6.0F) }, w);
++				canvas.polyline({ p(14.5F, 10.0F), p(14.5F, 14.5F), p(10.0F, 14.5F) }, w);
++				canvas.polyline({ p(6.0F, 14.5F), p(1.5F, 14.5F), p(1.5F, 10.0F) }, w);
++			}
++			break;
++		case Action::Minimize:
++			canvas.line(p(3.0F, 12.0F), p(13.0F, 12.0F), w);
++			break;
++		case Action::Disconnect:
++			canvas.line(p(3.5F, 3.5F), p(12.5F, 12.5F), w);
++			canvas.line(p(12.5F, 3.5F), p(3.5F, 12.5F), w);
++			break;
++		default:
++			break;
++	}
++	return keep(renderer, key, canvas.surface());
++}
++
++void SdlConnectionBar::layout(SDL_Window* window)
++{
++	int ww = 0;
++	int wh = 0;
++	std::ignore = SDL_GetWindowSize(window, &ww, &wh);
++	const float px = SDL_GetWindowPixelDensity(window);
++	_fullscreen = (SDL_GetWindowFlags(window) & SDL_WINDOW_FULLSCREEN) != 0;
++	UINT32 percent = 0;
++	UINT32 connection = 0;
++	bool adjustable = false;
++	sdl::titlebar::shownScale(percent, connection, adjustable);
++	adjustable = adjustable && (percent > 0);
++
++	auto renderer = SDL_GetRenderer(window);
++	const auto width = [&](const char* name, bool bold)
++	{
++		const char* value = text(name);
++		return value ? textWidth(renderer, value, px, bold) : 0.0F;
++	};
++
++	struct Part
++	{
++		Action action;
++		float width;
++		bool enabled;
++		bool separatorBefore;
++	};
++	const auto& scales = sdl::titlebar::desktopScales();
++	adjustable = adjustable && !scales.empty();
++	const auto partsFor = [&](bool iconsOnly)
++	{
++		const auto labelled = [&](const char* name)
++		{ return iconsOnly ? kIconButton : kIcon + 18.0F + width(name, false); };
++		return std::vector<Part>{
++			{ Action::Pin, kIconButton, true, false },
++			{ Action::Smaller, kIconButton, adjustable && (percent > scales.front()), true },
++			{ Action::Scale,
++			  16.0F + textWidth(renderer, percent > 0 ? percentText(percent) : "–", px, false) +
++			      4.0F + kChevron,
++			  adjustable, false },
++			{ Action::Larger, kIconButton, adjustable && (percent < scales.back()), false },
++			{ Action::Log, labelled("FREERDP_TITLEBAR_LOG_SHORT"), true, true },
++			{ Action::Screen,
++			  labelled(_fullscreen ? "FREERDP_TITLEBAR_WINDOW" : "FREERDP_TITLEBAR_FULLSCREEN"),
++			  true, false },
++			{ Action::Minimize, kIconButton, true, false },
++			{ Action::Disconnect, labelled("FREERDP_TITLEBAR_DISCONNECT"), true, true },
++		};
++	};
++	const auto widthOf = [](const std::vector<Part>& parts)
++	{
++		float total = 2.0F * kPadding;
++		for (const auto& part : parts)
++			total += part.width + kGap + (part.separatorBefore ? kSeparator : 0.0F);
++		return total;
++	};
++
++	/* A narrow window: first a shorter name, then buttons without labels, then no name. */
++	constexpr float kNameGap = 12.0F;
++	constexpr float kShortestName = 40.0F;
++	constexpr float kSides = 4.0F;
++	const float room = static_cast<float>(ww) - (2.0F * kSides);
++	const char* fullName = text("FREERDP_TITLEBAR_NAME");
++	std::vector<Part> parts;
++	_name.clear();
++	for (const bool iconsOnly : { false, true })
++	{
++		parts = partsFor(iconsOnly);
++		_iconsOnly = iconsOnly;
++		const float left = room - widthOf(parts) - kNameGap;
++		_name = (fullName && (left >= kShortestName)) ? fitted(fullName, px, left) : std::string{};
++		/* Labels only with the name (or when there is none): else try without them first. */
++		if ((left + kNameGap >= 0.0F) && (!_name.empty() || !fullName))
++			break;
++	}
++	const float name = _name.empty() ? 0.0F : textWidth(renderer, _name, px, true);
++	const float total = widthOf(parts) + (name > 0 ? name + kNameGap : 0.0F);
++
++	_bar = { std::round(std::max(0.0F, (static_cast<float>(ww) - total) / 2.0F)), kTop, total,
++	         kHeight };
++	_items.clear();
++	float x = _bar.x + kPadding;
++	for (const auto& part : parts)
++	{
++		if (part.action == Action::Smaller)
++			x += (name > 0 ? name + kNameGap : 0.0F); /* the name after the pin */
++		if (part.separatorBefore)
++			x += kSeparator;
++		_items.push_back(
++		    { part.action, { x, _bar.y + 3.0F, part.width, kHeight - 6.0F }, part.enabled });
++		x += part.width + kGap;
++	}
++	if (!adjustable)
++		_menuOpen = false;
++	if (_menuOpen)
++		layoutMenu(window, px);
++}
++
++void SdlConnectionBar::layoutMenu(SDL_Window* window, float px)
++{
++	int ww = 0;
++	int wh = 0;
++	std::ignore = SDL_GetWindowSize(window, &ww, &wh);
++	UINT32 percent = 0;
++	UINT32 connection = 0;
++	bool adjustable = false;
++	sdl::titlebar::shownScale(percent, connection, adjustable);
++	auto renderer = SDL_GetRenderer(window);
++
++	_choices.clear();
++	for (const UINT32 scale : sdl::titlebar::desktopScales())
++		_choices.push_back({ static_cast<int>(scale), percentText(scale), {}, scale == percent });
++	const char* name = text("FREERDP_TITLEBAR_DEFAULT_SCALE");
++	const bool withConnection = (name != nullptr) && (connection > 0);
++	if (withConnection)
++		_choices.push_back(
++		    { 0, std::string(name) + " (" + percentText(connection) + ")", {}, false });
++
++	const auto scaleItem = std::find_if(_items.begin(), _items.end(), [](const Item& item)
++	                                    { return item.action == Action::Scale; });
++	if (scaleItem == _items.end())
++		return;
++	float widest = 0.0F;
++	for (const auto& choice : _choices)
++		widest = std::max(widest, textWidth(renderer, choice.title, px, false));
++	const float menuWidth = std::max(scaleItem->rect.w, kMenuText + widest + 16.0F);
++	const float top = _bar.y + _bar.h + kMenuGap;
++	const float separators = withConnection ? kMenuSeparator : 0.0F;
++	const auto rows = static_cast<float>(_choices.size());
++	/* A small window: lower rows rather than a list running off it. */
++	const float room = static_cast<float>(wh) - top - kMenuGap - (2.0F * kMenuPadding) - separators;
++	const float row = std::clamp(room / rows, kMenuMinimumRow, kMenuRow);
++	const float left =
++	    std::clamp(scaleItem->rect.x, 0.0F, std::max(0.0F, static_cast<float>(ww) - menuWidth));
++	_menu = { std::round(left), top, menuWidth, (2.0F * kMenuPadding) + separators + (rows * row) };
++	float y = top + kMenuPadding;
++	for (auto& choice : _choices)
++	{
++		if (choice.request == 0)
++			y += kMenuSeparator;
++		choice.rect = { _menu.x + 4.0F, y, menuWidth - 8.0F, row };
++		y += row;
++	}
++}
++
++void SdlConnectionBar::draw(SDL_Window* window, SDL_Renderer* renderer)
++{
++	if (_released || !_visible || !window || !renderer || (SDL_GetWindowID(window) != _window))
++		return;
++	layout(window);
++	const float px = SDL_GetWindowPixelDensity(window);
++	std::ignore = SDL_SetRenderDrawBlendMode(renderer, SDL_BLENDMODE_BLEND);
++
++	const auto put = [renderer](const Picture& picture, float x, float y, const SDL_FColor& c)
++	{
++		if (!picture.texture)
++			return;
++		std::ignore = SDL_SetTextureColorModFloat(picture.texture, c.r, c.g, c.b);
++		std::ignore = SDL_SetTextureAlphaModFloat(picture.texture, c.a);
++		const SDL_FRect dst = { std::round(x), std::round(y), static_cast<float>(picture.width),
++		                        static_cast<float>(picture.height) };
++		std::ignore = SDL_RenderTexture(renderer, picture.texture, nullptr, &dst);
++	};
++	const auto fill = [&](const SDL_FRect& r, float radius, const SDL_FColor& c)
++	{
++		const auto area = pixels(r, px);
++		put(roundedBox(renderer, static_cast<int>(area.w), static_cast<int>(area.h), radius * px),
++		    area.x, area.y, c);
++	};
++	/* Text and icons vertically centred on the line y (points). */
++	const auto drawLabel =
++	    [&](const std::string& value, float x, float centerY, bool bold, const SDL_FColor& c)
++	{
++		const auto made = label(renderer, value, kTextSize * px, bold);
++		put(made, x * px, (centerY * px) - (static_cast<float>(made.height) / 2.0F), c);
++	};
++	const auto drawIcon =
++	    [&](Action action, float x, float centerY, float size, const SDL_FColor& c)
++	{
++		const auto made = icon(renderer, action, static_cast<int>(std::lround(size * px)), px);
++		put(made, x * px, (centerY * px) - (static_cast<float>(made.height) / 2.0F), c);
++	};
++	const auto separator = [&](float x, float y, float width)
++	{
++		std::ignore = SDL_SetRenderDrawColorFloat(renderer, kSeparatorColor.r, kSeparatorColor.g,
++		                                          kSeparatorColor.b, kSeparatorColor.a);
++		const auto line = pixels({ x, y, 0.0F, 0.0F }, px);
++		const float thickness = std::max(1.0F, std::round(px));
++		const SDL_FRect r = (width > 0.0F)
++		                        ? SDL_FRect{ line.x, line.y, std::round(width * px), thickness }
++		                        : SDL_FRect{ line.x, line.y, thickness, std::round(-width * px) };
++		std::ignore = SDL_RenderFillRect(renderer, &r);
++	};
++
++	fill(_bar, kRadius, kBackground);
++	const float centerY = _bar.y + (kHeight / 2.0F);
++	for (size_t i = 0; i < _items.size(); i++)
++	{
++		const auto& item = _items[i];
++		const bool hovered = static_cast<int>(i) == _hovered;
++		const bool pressed =
++		    (static_cast<int>(i) == _pressed) || ((item.action == Action::Scale) && _menuOpen);
++		if (item.action == Action::Disconnect && (hovered || pressed))
++			fill(item.rect, kItemRadius, kDisconnect);
++		else if (pressed)
++			fill(item.rect, kItemRadius, kPressed);
++		else if (hovered)
++			fill(item.rect, kItemRadius, kHover);
++
++		if ((item.action == Action::Smaller) || (item.action == Action::Log) ||
++		    (item.action == Action::Disconnect))
++			separator(item.rect.x - (kSeparator / 2.0F) - (kGap / 2.0F), _bar.y + 9.0F,
++			          -(kHeight - 18.0F)); /* before the group */
++
++		const SDL_FColor color = item.enabled ? kForeground : kDisabled;
++		const float centeredX = item.rect.x + ((item.rect.w - kIcon) / 2.0F);
++		const float iconX = _iconsOnly ? centeredX : item.rect.x + 9.0F;
++		const float labelX = iconX + kIcon + 7.0F;
++		/* A labelled button (without its label in a narrow window). */
++		const auto labelled = [&](const char* name)
++		{
++			drawIcon(item.action, iconX, centerY, kIcon, color);
++			const char* value = text(name);
++			if (value && !_iconsOnly)
++				drawLabel(value, labelX, centerY, false, color);
++		};
++		switch (item.action)
++		{
++			case Action::Pin:
++				drawIcon(item.action, centeredX, centerY, kIcon, color);
++				if (!_name.empty())
++					drawLabel(_name, item.rect.x + kIconButton + 4.0F, centerY, true, kForeground);
++				break;
++			case Action::Smaller:
++			case Action::Larger:
++			case Action::Minimize:
++				drawIcon(item.action, centeredX, centerY, kIcon, color);
++				break;
++			case Action::Scale:
++			{
++				UINT32 percent = 0;
++				UINT32 connection = 0;
++				bool adjustable = false;
++				sdl::titlebar::shownScale(percent, connection, adjustable);
++				const auto value = (percent > 0) ? percentText(percent) : std::string("–");
++				drawLabel(value, item.rect.x + 8.0F, centerY, false, color);
++				drawIcon(item.action, item.rect.x + item.rect.w - 8.0F - kChevron, centerY,
++				         kChevron, color);
++				break;
++			}
++			case Action::Log:
++				labelled("FREERDP_TITLEBAR_LOG_SHORT");
++				break;
++			case Action::Screen:
++				labelled(_fullscreen ? "FREERDP_TITLEBAR_WINDOW" : "FREERDP_TITLEBAR_FULLSCREEN");
++				break;
++			case Action::Disconnect:
++				labelled("FREERDP_TITLEBAR_DISCONNECT");
++				break;
++			default:
++				break;
++		}
++	}
++
++	if (!_menuOpen)
++		return;
++	fill(_menu, 8.0F, kMenuBackground);
++	for (size_t i = 0; i < _choices.size(); i++)
++	{
++		const auto& choice = _choices[i];
++		const float rowCenter = choice.rect.y + (choice.rect.h / 2.0F);
++		if (choice.request == 0)
++			separator(_menu.x + 8.0F, choice.rect.y - (kMenuSeparator / 2.0F), _menu.w - 16.0F);
++		if (static_cast<int>(i) == _hoveredChoice)
++			fill(choice.rect, 5.0F, (static_cast<int>(i) == _pressedChoice) ? kPressed : kHover);
++		if (choice.chosen)
++		{
++			const auto made =
++			    checkmark(renderer, static_cast<int>(std::lround(kMenuCheck * px)), px);
++			put(made, (choice.rect.x + 6.0F) * px,
++			    (rowCenter * px) - (static_cast<float>(made.height) / 2.0F), kForeground);
++		}
++		drawLabel(choice.title, _menu.x + kMenuText, rowCenter, false, kForeground);
++	}
++}

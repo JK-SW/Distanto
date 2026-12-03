@@ -30,8 +30,12 @@ final class ConnectionLogWindow {
         importantOnly = LinuxPaths.preferences.object(forKey: LogWindow.importantOnlyKey) as? Bool ?? true
     }
 
+    /// `parent`: Distanto's window when opened from it; `nil` from the remote desktop (the
+    /// connection bar): then on its own, else GNOME raises Distanto's window with it and gives it
+    /// the focus once the log is closed, instead of the remote desktop.
     func present(over parent: Widget?) {
         if let window {
+            gtk_window_set_transient_for(cast(window), cast(parent))
             gtk_window_present(cast(window))
             return
         }
