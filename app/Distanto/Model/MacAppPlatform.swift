@@ -77,7 +77,7 @@ extension ConnectedDisplay {
                 : Self.key(
                     vendor: CGDisplayVendorNumber(id), model: CGDisplayModelNumber(id),
                     serial: CGDisplaySerialNumber(id))
-            return ConnectedDisplay(name: screen.localizedName, id: id, key: key)
+            return ConnectedDisplay(name: screen.localizedName, id: String(id), key: key)
         }
     }
 }

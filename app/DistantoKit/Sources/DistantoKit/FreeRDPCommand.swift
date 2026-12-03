@@ -130,11 +130,11 @@ public struct FreeRDPCommand: Equatable, Sendable {
             let display = ConnectedDisplay.display(for: profile.display.fullScreenDisplay, among: displays)
         {
             // Otherwise the client opens on the main display (patch 0022).
-            environment[Self.displayVariable] = String(display.id)
+            environment[Self.displayVariable] = display.id
         }
     }
 
-    /// The CoreGraphics ID of the display to open full screen on (patch 0022).
+    /// The display to open full screen on (`ConnectedDisplay.id`, patch 0022).
     public static let displayVariable = "FREERDP_SDL_DISPLAY"
 
     /// `password`: sign in to Windows with a password typed in Windows, not the card (patch 0019).

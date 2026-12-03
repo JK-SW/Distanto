@@ -66,20 +66,31 @@
  #include <cmath>
  #include <cstdio>
  #include <cstdlib>
-@@ -295,6 +296,39 @@
+@@ -295,6 +296,86 @@
  	return sdl_apply_mon_max_size(sdl, pMaxWidth, pMaxHeight);
  }
  
-+/* The display of a single monitor session: FREERDP_SDL_DISPLAY (macOS: the CoreGraphics display
-+ * ID, SdlWindow::isCoreGraphicsDisplay), otherwise or if not connected the first
-+ * one (the main display). */
++/* The display of a single monitor session: FREERDP_SDL_DISPLAY, otherwise or if not connected the
++ * first one (the main display).
++ * macOS: the CoreGraphics display ID (SdlWindow::isCoreGraphicsDisplay).
++ * Linux: "x,y,connector" of the display: SDL names a display after its connector through XWayland
++ * (which tells no EDID), else after the monitor (EDID, Xorg); then the display at the position (the
++ * top left corner in the desktop's units, SDL's bounds on Xorg). An old XWayland names its outputs
++ * XWAYLAND<n> and with a fractional scale counts pixels where GTK counts points: then neither
++ * matches and the main display is used (the displays are logged). */
 +[[nodiscard]] static SDL_DisplayID sdl_full_screen_display(const std::vector<SDL_DisplayID>& ids)
 +{
 +	WINPR_ASSERT(!ids.empty());
-+#if defined(__APPLE__)
 +	const char* value = getenv("FREERDP_SDL_DISPLAY");
 +	if (!value || (*value == '\0'))
 +		return ids.front();
++	const auto chosen = [](SDL_DisplayID id)
++	{
++		const char* name = SDL_GetDisplayName(id);
++		WLog_INFO(TAG, "full screen on the chosen display %" PRIu32 " (%s)", id, name ? name : "");
++		return id;
++	};
++#if defined(__APPLE__)
 +	char* end = nullptr;
 +	errno = 0;
 +	const auto wanted = strtoul(value, &end, 10);
@@ -91,22 +102,58 @@
 +	for (const auto id : ids)
 +	{
 +		if (SdlWindow::isCoreGraphicsDisplay(id, static_cast<uint32_t>(wanted)))
-+		{
-+			const char* name = SDL_GetDisplayName(id);
-+			WLog_INFO(TAG, "full screen on the chosen display %" PRIu32 " (%s)", id,
-+			          name ? name : "");
-+			return id;
-+		}
++			return chosen(id);
 +	}
-+	WLog_WARN(TAG, "the chosen display %lu is not connected, using the main display", wanted);
++#elif defined(__linux__)
++	char* end = nullptr;
++	errno = 0;
++	const long x = strtol(value, &end, 10);
++	bool valid = (errno == 0) && (end != value) && (*end == ',');
++	long y = 0;
++	if (valid)
++	{
++		const char* rest = end + 1;
++		y = strtol(rest, &end, 10);
++		valid = (errno == 0) && (end != rest) && (*end == ',');
++	}
++	if (!valid)
++	{
++		WLog_WARN(TAG, "FREERDP_SDL_DISPLAY is not the position and connector of a display, "
++		               "using the main display");
++		return ids.front();
++	}
++	const char* connector = end + 1;
++	for (const auto id : ids)
++	{
++		const char* name = SDL_GetDisplayName(id);
++		if ((*connector != '\0') && name && (strcmp(name, connector) == 0))
++			return chosen(id);
++	}
++	for (const auto id : ids)
++	{
++		SDL_Rect bounds = {};
++		if (SDL_GetDisplayBounds(id, &bounds) && (bounds.x == x) && (bounds.y == y))
++			return chosen(id);
++	}
++	for (const auto id : ids)
++	{
++		SDL_Rect bounds = {};
++		const char* name = SDL_GetDisplayName(id);
++		if (SDL_GetDisplayBounds(id, &bounds))
++			WLog_WARN(TAG, "display %" PRIu32 " (%s) is at %d,%d", id, name ? name : "", bounds.x,
++			          bounds.y);
++	}
++#else
++	WINPR_UNUSED(chosen);
 +#endif
++	WLog_WARN(TAG, "the chosen display %s is not connected, using the main display", value);
 +	return ids.front();
 +}
 +
  BOOL sdl_detect_monitors(SdlContext* sdl, UINT32* pMaxWidth, UINT32* pMaxHeight)
  {
  	WINPR_ASSERT(sdl);
-@@ -319,7 +353,7 @@
+@@ -319,7 +400,7 @@
  			sdl->setMonitorIds(ids);
  		else
  		{

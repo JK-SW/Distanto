@@ -6,8 +6,8 @@ extension FreeRDPCommandTests {
     @Test func fullScreenOnTheChosenDisplay() throws {
         let dell = ConnectedDisplay.key(vendor: 4268, model: 41234, serial: 0)
         let displays = [
-            ConnectedDisplay(name: "Built-in Retina Display", id: 1, key: ConnectedDisplay.builtInKey),
-            .init(name: "DELL U2720Q", id: 731, key: dell),
+            ConnectedDisplay(name: "Built-in Retina Display", id: "1", key: ConnectedDisplay.builtInKey),
+            .init(name: "DELL U2720Q", id: "731", key: dell),
         ]
         func variable(_ display: DisplaySettings) throws -> String? {
             try FreeRDPCommand(
