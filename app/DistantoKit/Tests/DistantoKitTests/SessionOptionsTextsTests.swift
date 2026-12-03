@@ -1,3 +1,4 @@
+import Foundation
 import Testing
 
 @testable import DistantoKit
@@ -9,11 +10,19 @@ struct SessionOptionsTextsTests {
                 == DisconnectQuestion(
                     title: "Disconnect from the remote desktop?", detail: DisconnectQuestion.detail.key,
                     disconnect: SessionButton.disconnect.title.key, cancel: "Cancel"))
+        #if os(macOS)
+            let bar: TitleBarControls.Bar? = nil  // the title bar has the controls
+        #else
+            let bar = TitleBarControls.Bar(
+                log: TitleBarControls.logShort.key, window: TitleBarControls.exitFullScreen.key,
+                fullScreen: DisplaySettings.Mode.fullScreen.title.key,
+                disconnect: SessionButton.disconnect.title.key, percent: "%u%")
+        #endif
         #expect(
-            TitleBarControls { $0.key }
+            TitleBarControls(locale: Locale(identifier: "en")) { $0.key }
                 == TitleBarControls(
                     scale: "Scale of the remote desktop", smaller: "Smaller", larger: "Larger",
-                    connectionScale: "Scale When Connected", log: LogWindow.title.key))
+                    connectionScale: "Scale When Connected", log: LogWindow.title.key, bar: bar))
         #if os(macOS)
             #expect(DisconnectQuestion.detail.key == "You can turn off this question in Distanto → Settings.")
         #else
