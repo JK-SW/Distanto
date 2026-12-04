@@ -34,7 +34,8 @@ verze se číslují podle [Semantic Versioning](https://semver.org/lang/cs/). Ak
 
 ### Opraveno
 - Linux: na Fedoře 45 a dalších systémech s novou sadou ikon chyběly fajfky u hotových kroků připojení a u „Připojeno“
-  a srdce v nabídce příspěvku; Distanto je teď má vlastní.
+  a srdce v nabídce příspěvku; Distanto je teď má vlastní. Ostatní ikony, které Distanto bere ze systému, má navíc
+  přibalené jako zálohu pro sady ikon, ve kterých chybí.
 - Když během zadávání PINu vytáhnete kartu ze čtečky, se kterou se připojujete (nebo odpojíte token), okno PINu se
   hned zavře a Distanto řekne proč; dřív okno dál čekalo na PIN, dokud po čase nezmizelo samo.
 - Linux: okno vzdálené plochy „Automaticky (80 % obrazovky)“ mělo vždy 1024 × 768 bodů; na malé obrazovce se nevešlo,

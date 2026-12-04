@@ -41,19 +41,22 @@ struct LinuxPathsTests {
         #expect(locations.contains { $0.hasSuffix("/DistantoLinux/Resources/icons") })
     }
 
-    /// Every icon of the app's own (`distanto-…`) the code names is in `Resources/icons`, and every
-    /// one there is symbolic (GTK colours it like the theme's) and used.
-    @Test func theAppsOwnIconsExist() throws {
+    /// Every icon the code names is in `Resources/icons` (the app's own `distanto-…` ones, and copies
+    /// of the system's as fallbacks where the desktop's theme lacks them, e.g. Adwaita 48 dropped some),
+    /// and every one there is symbolic (GTK colours it like the theme's) and used. Only names written
+    /// out in full are found: an icon's name is never put together at run time.
+    @Test func everyIconTheAppNamesIsShipped() throws {
         let package = URL(filePath: #filePath).deletingLastPathComponent().appending(path: "../..").standardized
         let sources = package.appending(path: "Sources/DistantoLinux")
         var named = Set<String>()
-        for file in try FileManager.default.contentsOfDirectory(atPath: sources.path) where file.hasSuffix(".swift") {
+        let sourceFiles = FileManager.default.enumerator(atPath: sources.path)?.compactMap { $0 as? String } ?? []
+        for file in sourceFiles where file.hasSuffix(".swift") {
             let text = try String(contentsOf: sources.appending(path: file), encoding: .utf8)
-            for match in text.matches(of: /"(distanto-[a-z-]+-symbolic)"/) { named.insert(String(match.1)) }
+            for match in text.matches(of: /"([a-z][a-z0-9-]*-symbolic)"/) { named.insert(String(match.1)) }
         }
         let files = try FileManager.default.contentsOfDirectory(
             atPath: package.appending(path: "Resources/icons/hicolor/scalable/actions").path)
-        #expect(!named.isEmpty)
+        #expect(named.contains("distanto-card-symbolic") && named.contains("dialog-warning-symbolic"))
         #expect(Set(files) == Set(named.map { "\($0).svg" }))
     }
 

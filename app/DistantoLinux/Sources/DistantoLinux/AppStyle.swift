@@ -2,7 +2,8 @@ internal import CAdw
 import Foundation
 
 /// What the app adds to the desktop's look so it matches the macOS app: its own symbolic icons
-/// (`Resources/icons`, which GTK colours like the theme's) and a few styles (the welcome's step
+/// (`Resources/icons`, which GTK colours like the theme's; there are also copies of the system icons it
+/// uses, for themes without them – the desktop's own are found first) and a few styles (the welcome's step
 /// marks, the card's badge). Installed once the display is open, in the app and in the PIN dialog.
 @MainActor
 enum AppStyle {

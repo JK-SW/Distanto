@@ -34,6 +34,11 @@ section freetype "FreeType" "https://freetype.org" LICENSE.TXT FTL.TXT
 section cjson    "cJSON" "https://github.com/DaveGamble/cJSON" LICENSE
 [[ $PLATFORM == macos ]] && section sparkle "Sparkle" "https://sparkle-project.org" LICENSE
 if $linux_app; then
+  # Fallback copies of system icons (app/DistantoLinux/Resources/icons), in the Linux app only.
+  printf '%s\n' "================================================================================"
+  printf 'Adwaita icon theme (some icons; the version in the text below)\nhttps://gitlab.gnome.org/GNOME/adwaita-icon-theme\n\n'
+  cat "$ROOT/app/DistantoLinux/Resources/icons/ADWAITA-LICENSE.txt"
+  printf '\n'
   checkouts="$ROOT/app/DistantoLinux/.build/checkouts"
   # swift_section package title: the version pinned in the Kit, LICENSE and NOTICE from the checkout.
   swift_section() {
