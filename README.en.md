@@ -107,6 +107,7 @@ scripts/stage-linux.sh       # build/linux-root: release build in the installed 
 scripts/package-deb.sh       # build/dist/distanto_VERSION_ARCH.deb from it, with its dependencies
 scripts/package-rpm.sh       # build/dist/distanto-VERSION-1.ARCH.rpm from it (Fedora, RHEL 10)
 scripts/test-linux-repo.sh   # the package repositories end to end (throwaway key; docker or podman)
+scripts/verify-linux-repo.sh [--site dir]   # Distanto from the published (or given) repositories, in containers
 ```
 
 The packages add Distanto's package repository to the system, so updates come with the system's
@@ -115,7 +116,9 @@ The packages add Distanto's package repository to the system, so updates come wi
 The release workflow publishes them on the repository's GitHub Pages when the Actions variable
 `RELEASE_LINUX` is `true`: it signs the .rpm and the repositories' indexes with the secret
 `LINUX_REPO_GPG_KEY` (`scripts/make-linux-repo.sh`) and attaches the .deb and the signed .rpm to the
-release. The repositories hold only the newest version; older ones stay in Releases.
+release once Distanto installs from them in containers (`scripts/verify-linux-repo.sh`). The
+repositories hold only the newest version; older ones stay in Releases. Running the workflow by hand
+with "dry run" signs and checks the repositories without releasing anything.
 
 The version is kept only in `VERSION`; changing it on `main` publishes a GitHub Release with the
 notes from `CHANGELOG.md` (written in Czech for the app's users).
