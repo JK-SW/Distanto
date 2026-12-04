@@ -120,7 +120,7 @@ jobs:
         # From Ubuntu's signed archive only: this job holds the signing key.
         run: |
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends rpm createrepo-c apt-utils
+          sudo apt-get install -y --no-install-recommends rpm createrepo-c apt-utils cpio
 
       - name: Sign the packages and write the repositories
         env:
@@ -246,7 +246,7 @@ jobs:
           fi
           {
             cat "$RUNNER_TEMP/release-notes.md"
-            printf '\n### Instalace\n'
+            if [[ ${#linux[@]} -gt 0 ]]; then printf '\n### Instalace na Macu\n'; else printf '\n### Instalace\n'; fi
             printf 'Stáhněte `Distanto-%s.zip`, poklepáním ho rozbalte a přetáhněte Distanto do složky Aplikace. ' "$VERSION"
             printf 'Postup při prvním spuštění je v [návodu](https://github.com/JK-SW/Distanto/blob/main/docs/navod.cs.md).\n'
             # The transitional update is only for Sparkle in installations under the former name.
@@ -255,8 +255,9 @@ jobs:
               deb="$(basename "${linux[0]}")" rpm="$(basename "${linux[1]}")"
               printf '\n### Instalace na Linuxu\n'
               printf -- '- Ubuntu 24.04 a novější, Linux Mint 22: stáhněte `%s` a nainstalujte ho příkazem `sudo apt install ./%s`.\n' "$deb" "$deb"
-              printf -- '- Fedora, RHEL / AlmaLinux / Rocky Linux 10: stáhněte `%s` a nainstalujte ho příkazem `sudo dnf install ./%s`.\n' "$rpm" "$rpm"
-              printf 'Balíček přidá repozitář Distanta – další verze pak přijdou s aktualizacemi systému.\n'
+              printf -- '- Fedora 45, RHEL / AlmaLinux / Rocky Linux 10: stáhněte `%s` a nainstalujte ho příkazem `sudo dnf install ./%s`.\n' "$rpm" "$rpm"
+              printf 'Balíček přidá repozitář Distanta – další verze pak přijdou s aktualizacemi systému. '
+              printf 'Podrobnosti v [návodu](https://github.com/JK-SW/Distanto/blob/main/docs/navod.cs.md#linux).\n'
             fi
             # The checksum only in the notes: GitHub shows each file's SHA-256 too.
             printf '\n### Kontrolní součet SHA-256\n```\n'

@@ -34,18 +34,22 @@ extension MainWindow {
         }
     #endif
 
-    /// The main menu's actions (`app.settings`, Ctrl+, as in GNOME's apps; `app.about`), over the
-    /// main window only (libadwaita shows no dialog without one).
+    /// The main menu's actions (`app.settings`, Ctrl+, as in GNOME's apps; `app.user-guide`, F1, the user
+    /// guide on GitHub in the app's language as the macOS app's Help menu; `app.about`), the dialogs over
+    /// the main window only (libadwaita shows no dialog without one).
     func addAppActions(to application: UnsafeMutablePointer<AdwApplication>?) {
         addAction("settings", to: application) { [weak self] in
             if let window = self?.window { SettingsDialog.present(over: window) }
         }
+        addAction("user-guide", to: application) { WebLink.open(ProjectLinks.userGuide(language: Texts.language)) }
         addAction("about", to: application) { [weak self] in
             if let window = self?.window { AboutDialog.present(over: window) }
         }
-        "<Control>comma".withCString { accel in
-            var accels: [UnsafePointer<CChar>?] = [accel, nil]
-            gtk_application_set_accels_for_action(cast(application), "app.settings", &accels)
+        for (action, accel) in [("app.settings", "<Control>comma"), ("app.user-guide", "F1")] {
+            accel.withCString { accel in
+                var accels: [UnsafePointer<CChar>?] = [accel, nil]
+                gtk_application_set_accels_for_action(cast(application), action, &accels)
+            }
         }
     }
 
@@ -58,10 +62,11 @@ extension MainWindow {
         g_object_unref(UnsafeMutableRawPointer(action))
     }
 
-    /// The main menu (≡): the settings and About, as GNOME's apps have them.
+    /// The main menu (≡): the settings, the user guide and About, as GNOME's apps have them.
     func mainMenu() -> Widget? {
         let menu = g_menu_new()
         g_menu_append(menu, AppSettings.open.translated(), "app.settings")
+        g_menu_append(menu, AppCommand.userGuide.title.translated(), "app.user-guide")
         g_menu_append(menu, AppCommand.about.title.translated(), "app.about")
         let button = gtk_menu_button_new()
         gtk_menu_button_set_icon_name(cast(button), "open-menu-symbolic")

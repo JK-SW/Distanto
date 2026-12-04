@@ -13,6 +13,10 @@
 # scripts/make-linux-repo.sh wrote (before the release); the packages' address is then pointed to it,
 # nothing else changes. Distanto must be the version in VERSION, run, have its menu entry and the type
 # of .rdp files registered (the packages' triggers); dnf goes on when the repository is unreachable.
+# Then, in another clean container, the repositories are set up by hand with the commands of the site's
+# page (index.html; sudo left out, wget of file:// done by curl) and Distanto installed from them: from the
+# repository, and (when the packages point to this site) without a question about a changed configuration
+# file, since the page's files are the packages' own.
 # (grep in a pipeline reads everything: with -q, pipefail would take the writer's SIGPIPE for a failure.)
 source "$(dirname "$0")/common.sh"
 
@@ -41,6 +45,21 @@ if [[ -n $site ]]; then
     | awk -F: '$1 == "fpr" && !found { print $10; found = 1 }')"
   [[ $offered == "$trusted" ]] || die "the site offers key $offered, the packages trust $trusted"
 fi
+
+# The commands of the site's page under the heading starting with $1, as a shell reads them.
+page="$(mktemp)"
+trap 'rm -f "$page"' EXIT
+if [[ -n $site ]]; then cp "$site/index.html" "$page"; else curl -fsSL -o "$page" "$LINUX_REPO_URL/index.html"; fi
+page_commands() {
+  awk -v heading="<h2>$1" 'index($0, heading) == 1 { found = 1; next }
+    found && /<pre><code>/ { sub(/.*<pre><code>/, ""); inside = 1 }
+    inside { line = $0; last = sub(/<\/code><\/pre>.*/, "", line); print line; if (last) exit }' "$page" \
+    | sed 's/&amp;/\&/g; s/&lt;/</g; s/&gt;/>/g; s#'"$LINUX_REPO_URL"'#'"$base"'#g'
+}
+apt_commands="$(page_commands "Ubuntu")"
+dnf_commands="$(page_commands "Fedora")"
+[[ $apt_commands == *"apt install distanto"* && $dnf_commands == *"dnf install distanto"* ]] \
+  || die "the site's page has no commands to set the repositories up by hand"
 
 for image in "${images[@]}"; do
   log "Distanto $version from the repositories ($base) in $image"
@@ -126,5 +145,49 @@ for image in "${images[@]}"; do
   esac
   "$engine" run --rm -e BASE="$base" -e URL="$LINUX_REPO_URL" -e FINGERPRINT="$trusted" -e VERSION="$version" \
     "${mounts[@]}" "$image" bash -euo pipefail -c "$script" || die "Distanto from the repositories failed in $image"
+
+  log "The repositories set up by hand as the page says, in $image"
+  case "$image" in
+    ubuntu:* | debian:*) commands="$apt_commands" script='
+      export DEBIAN_FRONTEND=noninteractive
+      apt-get update -qq
+      apt-get install -y -qq --no-install-recommends ca-certificates wget curl >/tmp/tools.log 2>&1 \
+        || { cat /tmp/tools.log; exit 1; }
+      echo "APT::Get::Assume-Yes \"true\";" >/etc/apt/apt.conf.d/90yes
+      files=(/etc/apt/sources.list.d/distanto.sources)
+      edit() { sed -i "s#^URIs: $URL/deb\$#URIs: $BASE/deb#" /etc/apt/sources.list.d/distanto.sources; }
+      check() {
+        grep "${BASE#file://}/deb stable/main" /tmp/manual.log >/dev/null \
+          || { echo "not installed from the repository"; return 1; }
+        if [[ $BASE == "$URL" ]] && grep -i "configuration file" /tmp/manual.log >/dev/null; then
+          echo "the package asked about a changed configuration file"; return 1
+        fi
+      }' ;;
+    *) commands="$dnf_commands" script='
+      echo "assumeyes=True" >>/etc/dnf/dnf.conf
+      files=(/etc/yum.repos.d/distanto.repo)
+      edit() { sed -i "s#^baseurl=$URL/rpm/#baseurl=$BASE/rpm/#" /etc/yum.repos.d/distanto.repo; }
+      check() {
+        awk "\$1 == \"distanto\" && \$4 == \"distanto\" { found = 1 } END { exit !found }" /tmp/manual.log \
+          || { echo "not installed from the repository"; return 1; }
+        if [[ $BASE == "$URL" ]] && ls /etc/yum.repos.d/*.rpmnew /etc/pki/rpm-gpg/*.rpmnew 2>/dev/null | grep . >/dev/null; then
+          echo "the package left its own configuration files aside (.rpmnew)"; return 1
+        fi
+      }' ;;
+  esac
+  script+='
+    sudo() { "$@"; }
+    wget() { if [[ ${3:-} == file://* ]]; then curl -fsSLo "$2" "$3"; else command wget "$@"; fi; }
+    mapfile -t lines <<<"$COMMANDS"
+    # The downloads, then (the site is not where the packages point) the address in the files, then the install.
+    for line in "${lines[@]:0:${#lines[@]}-1}"; do eval "$line"; done
+    test -s "${files[0]}"
+    [[ $BASE == "$URL" ]] || edit
+    eval "${lines[-1]}" >/tmp/manual.log 2>&1 || { cat /tmp/manual.log; exit 1; }
+    check || { cat /tmp/manual.log; exit 1; }
+    distanto --version 2>/dev/null >/tmp/version
+    grep -x "Distanto $VERSION" /tmp/version >/dev/null || { cat /tmp/version; echo "not version $VERSION"; exit 1; }'
+  "$engine" run --rm -e BASE="$base" -e URL="$LINUX_REPO_URL" -e VERSION="$version" -e COMMANDS="$commands" \
+    "${mounts[@]}" "$image" bash -euo pipefail -c "$script" || die "setting the repositories up by hand failed in $image"
 done
 log "The repositories offer Distanto $version"

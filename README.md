@@ -3,7 +3,7 @@
 </p>
 <h1 align="center">Distanto</h1>
 <p align="center">
-  Vzdálená plocha Windows přes RD Gateway s přihlášením čipovou kartou – pro Mac.
+  Vzdálená plocha Windows přes RD Gateway s přihlášením čipovou kartou – pro Mac a Linux.
 </p>
 
 <p align="center">
@@ -11,6 +11,7 @@
   <a href="https://github.com/JK-SW/Distanto/releases"><img alt="Stažení" src="https://img.shields.io/endpoint?url=https%3A%2F%2Fgist.githubusercontent.com%2FJK-SW%2Fb22909bf519d2842816131047d02276b%2Fraw%2FDistanto-downloads.json&label=sta%C5%BEen%C3%AD"></a>
   <a href="LICENSE"><img alt="Licence" src="https://img.shields.io/badge/licence-PolyForm%20Shield%201.0.0-blue"></a>
   <a href="docs/navod.cs.md#co-budete-potřebovat"><img alt="macOS 15+, Apple Silicon" src="https://img.shields.io/badge/macOS_15%2B-Apple_Silicon-lightgrey?logo=apple"></a>
+  <a href="docs/navod.cs.md#linux"><img alt="Linux: Ubuntu, Fedora, RHEL" src="https://img.shields.io/badge/Linux-Ubuntu_%7C_Fedora_%7C_RHEL-lightgrey?logo=linux&logoColor=white"></a>
   <a href="https://github.com/JK-SW/Distanto/actions/workflows/ci.yml"><img alt="Testy" src="https://img.shields.io/github/actions/workflow/status/JK-SW/Distanto/ci.yml?branch=main&label=testy"></a>
   <a href="https://ko-fi.com/jirikubinek"><img alt="Ko-fi" src="https://img.shields.io/badge/Ko--fi-podpo%C5%99it-ff5e5b?logo=kofi&logoColor=white"></a>
 </p>
@@ -27,9 +28,9 @@
   <a href="README.en.md">English</a>
 </p>
 
-Aplikace pro Mac (Apple Silicon), která připojí ke vzdálené ploše Windows přes **Vzdálenou bránu
-(RD Gateway) s přihlášením čipovou kartou**. Klasičtí klienti pro Mac (Windows App a další) tento
-způsob přihlášení k bráně neumí. Distanto ano, včetně přihlášení kartou do samotného Windows.
+Aplikace pro Mac (Apple Silicon) a Linux, která připojí ke vzdálené ploše Windows přes **Vzdálenou bránu
+(RD Gateway) s přihlášením čipovou kartou**. Klasičtí klienti pro Mac a Linux (Windows App, Remmina a další)
+tento způsob přihlášení k bráně neumí. Distanto ano, včetně přihlášení kartou do samotného Windows.
 
 - Velké tlačítko **Připojit**, nastavení připojení a import souborů `.rdp` od IT oddělení.
 - Vlastní okno pro zadání PINu s ochranou proti nechtěnému chybnému PINu; PIN se nikde neukládá.
@@ -39,7 +40,8 @@ způsob přihlášení k bráně neumí. Distanto ano, včetně přihlášení k
 - Přihlášení do Windows kartou, nebo jménem a heslem tam, kde Windows na počítači kartu nepřijme.
 - Celá obrazovka, více monitorů, změna měřítka plochy za běhu, schránka, zvuk, přesměrování karty
   do vzdálené plochy.
-- Udržení připojení a obnovení po krátkém výpadku sítě bez nového PINu; Mac během připojení neusne.
+- Udržení připojení a obnovení po krátkém výpadku sítě bez nového PINu; počítač během připojení neusne.
+- Na Linuxu balíčky .deb a .rpm, další verze pak přicházejí s aktualizacemi systému.
 - Přehledný log připojení; uložený log (ZIP) je bez jmen počítače a brány, takže ho lze poslat bez úprav.
 - Čeština, slovenština a angličtina.
 
@@ -49,19 +51,27 @@ způsob přihlášení k bráně neumí. Distanto ano, včetně přihlášení k
 
 ## Stažení a instalace
 
-1. Nainstalujte software ke své čipové kartě s modulem PKCS#11 (např. **ProID+** od Monet+).
-2. Stáhněte `Distanto-….zip` z [posledního vydání](https://github.com/JK-SW/Distanto/releases/latest)
+Nejdřív nainstalujte software ke své čipové kartě s modulem PKCS#11 (např. **ProID+** od Monet+).
+
+**Mac**
+1. Stáhněte `Distanto-….zip` z [posledního vydání](https://github.com/JK-SW/Distanto/releases/latest)
    a poklepáním ho rozbalte.
-3. Přetáhněte **Distanto** do složky **Aplikace**.
-4. Při prvním spuštění macOS aplikaci zablokuje, protože není notarizovaná Applem. Otevřete
+2. Přetáhněte **Distanto** do složky **Aplikace**.
+3. Při prvním spuštění macOS aplikaci zablokuje, protože není notarizovaná Applem. Otevřete
    **Nastavení systému → Soukromí a zabezpečení** a klikněte na **Přesto otevřít**.
    (Proč a jak to změnit: [Podpora](#podpora).)
+
+**Linux** (Ubuntu 24.04+, Linux Mint 22, Fedora 45, RHEL / AlmaLinux / Rocky Linux 10; 64bitový Intel či AMD)
+1. Stáhněte z [posledního vydání](https://github.com/JK-SW/Distanto/releases/latest) balíček `.deb` (Ubuntu,
+   Mint) nebo `.rpm` (Fedora, RHEL).
+2. Nainstalujte ho: `sudo apt install ./distanto_…_amd64.deb`, nebo `sudo dnf install ./distanto-…x86_64.rpm`.
+   Balíček nastaví repozitář Distanta, další verze pak přijdou s aktualizacemi systému.
 
 Podrobný návod: [čeština](docs/navod.cs.md) · [slovenčina](docs/navod.sk.md) ·
 [English](docs/user-guide.en.md). Změny v jednotlivých verzích: [CHANGELOG](CHANGELOG.md).
 
-**Požadavky:** Mac s Apple Silicon (M1 a novější), macOS 15 nebo novější, software ke kartě
-s modulem PKCS#11.
+**Požadavky:** Mac s Apple Silicon (M1 a novější) a macOS 15 nebo novější, nebo počítač s Linuxem
+(viz výše); software ke kartě s modulem PKCS#11.
 
 ## Podpora
 
@@ -80,8 +90,9 @@ bude jednodušší pro všechny.
 | Bezpečnostní problém: může někdo získat PIN, zneužít kartu, podvrhnout bránu nebo aktualizaci, obejít ochranu aplikace | **Neveřejně** přes [Report a vulnerability](https://github.com/JK-SW/Distanto/security/advisories/new) (vidí to jen autor). Ne do Issues. Podrobnosti v [SECURITY.md](SECURITY.md). |
 
 Pokud si nejste jistí, hlaste neveřejně. Podporovaná je jen poslední verze – nejdřív aktualizujte
-(**Distanto → Zkontrolovat aktualizace…**). K chybě přiložte archiv z **Okno → Log připojení → Uložit log…** –
-obsahuje verzi Distanto a macOS, software karty i log a jména počítače a brány, název připojení a účet Windows
+(na Macu **Distanto → Zkontrolovat aktualizace…**, na Linuxu aktualizacemi systému). K chybě přiložte archiv
+z **Log připojení → Uložit log…** (na Macu v menu **Okno**, na Linuxu tlačítkem v záhlaví okna) –
+obsahuje verzi Distanto a systému, software karty i log a jména počítače a brány, název připojení a účet Windows
 jsou v něm nahrazená `***`, takže ho stačí přiložit bez úprav. Nikdy nepřikládejte PIN ani certifikát; skutečné
 adresy brány a počítače v popisu a na snímcích nahraďte např. `gateway.example.com`.
 
@@ -95,8 +106,9 @@ v `patches/freerdp`. Verze vydané pod názvem CardGate (do 0.7.4) zůstávají 
 Aplikace obsahuje upravený klient
 [FreeRDP](https://github.com/FreeRDP/FreeRDP) a další komponenty s vlastními licencemi
 (FreeRDP a OpenSSL – Apache 2.0, SDL a SDL_ttf – zlib, FreeType – FreeType License, cJSON a Sparkle
-– MIT, MIT Kerberos – licence MIT a další podobné, viz jeho NOTICE); jejich texty jsou v aplikaci
-v okně **O aplikaci**.
+– MIT, MIT Kerberos – licence MIT a další podobné, viz jeho NOTICE; na Linuxu navíc Swift Crypto, Swift ASN.1
+a Swift Certificates – Apache 2.0, ICU – Unicode License a část ikon Adwaita – LGPL 3 / CC BY-SA 3.0); jejich
+texty jsou v aplikaci v okně **O aplikaci**.
 
 ## Vývoj s pomocí AI
 

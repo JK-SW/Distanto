@@ -3,6 +3,8 @@
 For administrators. These preferences are read from the app's user defaults (domain
 `io.github.jk-sw.distanto`). Set them on one Mac with `defaults write` in Terminal, or on many Macs
 with a configuration profile (MDM) for that domain. Quit and reopen Distanto after a change.
+On Linux the same keys (except Sparkle's) are in the file `~/.config/io.github.jk_sw.Distanto.plist`
+of each user; see [Linux](#linux).
 
 Up to version 0.7.4 the app was called CardGate and used the domain `io.github.jk-sw.cardgate`.
 Distanto takes over that domain's values once, at its first start; a configuration profile for the
@@ -56,7 +58,20 @@ Distanto keeps its own state in these keys; do not set them: `RememberedSecurity
 `ApprovedPKCS11Modules` (smart card modules approved in the app; only approvals saved by the app
 count, not values from a configuration profile or the command line).
 
-## Linux (in development)
+## Linux
+
+The preferences are in the XML property list `~/.config/io.github.jk_sw.Distanto.plist` (per user; no
+system-wide setting yet). Quit Distanto, then add or change a key inside its `<dict>`, e.g. to turn off
+the offer to support the project:
+
+```xml
+<key>DonationPromptDisabled</key>
+<true/>
+```
+
+`SUEnableAutomaticChecks` does not apply: updates come from the system's package manager. The data is in
+`~/.config/distanto` (connections, the client's settings) and `~/.local/state/distanto/logs` (the logs of
+the last five connections).
 
 The Linux app logs errors to standard error, which the desktop session's journal keeps
 (`journalctl --user`). Its other messages, which macOS does not keep by default either, are written

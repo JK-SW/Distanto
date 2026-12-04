@@ -13,7 +13,7 @@ verze se číslují podle [Semantic Versioning](https://semver.org/lang/cs/). Ak
   okno, minimalizovat, odpojit.
 - Linux: v nastavení připojení lze u celé obrazovky zvolit displej, na kterém se vzdálená plocha otevře (Zobrazit na),
   stejně jako na Macu; nabízí se při více připojených displejích.
-- Linux: hlavní nabídka v záhlaví okna s položkami Nastavení… (Ctrl+,) a O aplikaci Distanto. V Nastavení jsou stejné
+- Linux: hlavní nabídka v záhlaví okna s položkami Nastavení… (Ctrl+,), Návod k Distanto (F1) a O aplikaci Distanto. V Nastavení jsou stejné
   volby připojení jako na Macu (udržovat připojení, nenechat počítač usnout, ptát se před odpojením).
 - Soubor `.rdp` jde otevřít přímo z Finderu (Otevřít v aplikaci → Distanto, nebo dvojklikem, pokud Distanto
   je pro soubory .rdp nastavené jako výchozí aplikace): otevře se nastavení připojení vyplněné ze souboru, stejně jako
