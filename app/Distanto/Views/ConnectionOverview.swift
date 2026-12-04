@@ -16,13 +16,19 @@ struct ConnectionOverview: View {
                 OverviewRow(label: Text(shared: row.kind.label)) {
                     value(row)
                 } status: {
-                    HStack(spacing: 8) {
-                        // A check of a ready card runs next to its state: Connect stays possible meanwhile.
-                        if row.kind == .card { CardCheckIndicator() }
-                        if let mark = row.mark {
-                            OverviewStatus(
-                                tone: mark.tone, text: mark.word?.text.map { Text(shared: $0) },
-                                identifier: row.kind == .card ? "overview.cardReady" : "")
+                    // The row keeps the spinner's height when it goes (else the overview moves), without a
+                    // gap before the mark.
+                    ZStack(alignment: .trailing) {
+                        if row.kind == .card { ProgressView().controlSize(.small).hidden().frame(width: 0) }
+                        HStack(spacing: 8) {
+                            // A check of a ready card runs next to its state: Connect stays possible meanwhile.
+                            if row.kind == .card { CardCheckIndicator() }
+                            if let mark = row.mark {
+                                OverviewStatus(
+                                    tone: mark.tone, text: mark.word?.text.map { Text(shared: $0) }, dot: mark.hasDot,
+                                    identifier: row.kind != .card
+                                        ? "" : mark.word == .checking ? "overview.cardChecking" : "overview.cardReady")
+                            }
                         }
                     }
                 }
@@ -67,18 +73,21 @@ private struct OverviewRow<Value: View, Status: View>: View {
     }
 }
 
-/// A colored dot, with a word when the value alone does not say it.
+/// A colored dot (none next to a spinner), with a word when the value alone does not say it.
 private struct OverviewStatus: View {
     let tone: StatusTone
     let text: Text?
+    var dot = true
     var identifier = ""
 
     var body: some View {
         HStack(spacing: 6) {
-            Circle()
-                .fill(tone.color)
-                .frame(width: 7, height: 7)
-                .accessibilityHidden(true)
+            if dot {
+                Circle()
+                    .fill(tone.color)
+                    .frame(width: 7, height: 7)
+                    .accessibilityHidden(true)
+            }
             if let text {
                 text
                     .font(.caption.weight(.semibold))

@@ -60,6 +60,14 @@ struct SessionStatusTests {
         let noCard = ConnectionSummary(profile: profile, readiness: .noCard, gateway: .reachable)
         #expect(noCard.rows.count == 2 && noCard.rows[0].value.isState && noCard.rows[0].mark == nil)
         #expect(noCard.rows[1].value == .name("rdg.example.com") && noCard.rows[1].mark?.word == .reachable)
+        // Being checked: the holder and the certificate, "Checking…" instead of "Ready".
+        let checking = ConnectionSummary(
+            profile: profile, readiness: .checking(certificate, expiresInDays: nil), gateway: nil)
+        #expect(checking.rows.map(\.kind) == [.card, .gateway, .certificate])
+        #expect(checking.rows[0].value == .name("Jan Novák"))
+        #expect(checking.rows[0].mark == .init(tone: .neutral, word: .checking))
+        #expect(checking.rows[0].mark?.hasDot == false && soon.rows[0].mark?.hasDot == true)
+        #expect(checking.rows[2].mark == nil)
         let expired = ConnectionSummary(profile: profile, readiness: .expired, gateway: .unreachable)
         #expect(expired.rows[0].mark == .init(tone: CardReadiness.expired.tone, word: nil))
         #expect(expired.rows[1].mark == .init(tone: .warning, word: .unreachable))

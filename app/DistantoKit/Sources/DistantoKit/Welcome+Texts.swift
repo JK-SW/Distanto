@@ -35,6 +35,12 @@ public enum Welcome {
                     let day = Date.FormatStyle(date: .long, time: .omitted, locale: locale, timeZone: timeZone)
                     detail = "Certificate valid until \(day.format(notAfter))"
                 }
+            case .checking(let certificate, let days):
+                title = "Checking the card: \(certificate.holderName)"
+                if days != nil {
+                    detail = readiness.title
+                    warning = true
+                }
             default:
                 title = readiness.title
                 if readiness == .noMiddleware { advice = nil }

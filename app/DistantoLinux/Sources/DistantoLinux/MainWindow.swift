@@ -197,7 +197,7 @@ final class MainWindow {
         var problem: ModuleProblem?
         if case .moduleProblem(let found) = readiness { problem = found }
         guard !model.profiles.isEmpty else {
-            return .welcome(Welcome.CardStep(readiness, locale: Texts.locale), readiness.tone, problem)
+            return .welcome(Welcome.CardStep(readiness, locale: Texts.locale), readiness.stepTone, problem)
         }
         guard let profile = model.selectedProfile, let shown = model.connectionDetail else { return nil }
         let session = model.session
@@ -308,7 +308,7 @@ final class MainWindow {
         gtk_list_box_remove_all(cast(cardTile))
         let row = adw_action_row_new()
         adw_preferences_row_set_use_markup(cast(row), 0)
-        if case .ready(let certificate, _, _) = readiness {
+        if let certificate = readiness.certificate {
             adw_preferences_row_set_title(cast(row), certificate.holderName)
         } else {
             adw_preferences_row_set_title(cast(row), CardReadiness.tileTitle.translated())

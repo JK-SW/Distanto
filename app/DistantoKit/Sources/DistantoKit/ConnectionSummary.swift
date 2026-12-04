@@ -27,12 +27,17 @@ public struct ConnectionSummary: Equatable, Sendable {
     public struct Mark: Equatable, Sendable {
         public enum Word: Equatable, Sendable {
             case ready, reachable, unreachable
+            /// The card is being checked (`CardReadiness.checking`).
+            case checking
             /// The certificate expires soon (`CardReadiness.expiryShort`).
             case expiry(CardReadiness)
         }
 
         public let tone: StatusTone
         public let word: Word?
+
+        /// The colored dot before the word: not while the card is checked (a spinner is there).
+        public var hasDot: Bool { word != .checking }
     }
 
     public struct Row: Equatable, Sendable {
@@ -46,7 +51,7 @@ public struct ConnectionSummary: Equatable, Sendable {
     /// `gateway`: the result of the gateway check to show (`GatewayReachability.shown`).
     public init(profile: ConnectionProfile, readiness: CardReadiness, gateway: GatewayReachability?) {
         var rows = [Self.card(readiness), Self.gateway(profile.gateway, status: gateway)]
-        if case .ready(let certificate, _, _) = readiness, let notAfter = certificate.notAfter {
+        if let notAfter = readiness.certificate?.notAfter {
             let mark = readiness.expiryShort == nil ? nil : Mark(tone: .warning, word: .expiry(readiness))
             rows.append(Row(kind: .certificate, value: .validUntil(notAfter), mark: mark))
         }
@@ -54,6 +59,9 @@ public struct ConnectionSummary: Equatable, Sendable {
     }
 
     private static func card(_ readiness: CardReadiness) -> Row {
+        if case .checking(let certificate, _) = readiness {
+            return Row(kind: .card, value: .name(certificate.holderName), mark: Mark(tone: .neutral, word: .checking))
+        }
         guard case .ready(let certificate, _, _) = readiness else {
             // A problem has a mark; reading or no card is said by the value alone.
             let mark = [.neutral, .info].contains(readiness.tone) ? nil : Mark(tone: readiness.tone, word: nil)

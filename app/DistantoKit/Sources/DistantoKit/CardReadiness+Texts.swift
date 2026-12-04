@@ -13,6 +13,7 @@ extension CardReadiness {
         case .ready: "Certificate expires soon"
         case .expired: "Certificate expired"
         case .reading: "Reading the card…"
+        case .checking: Self.checking
         case .noCard: "No card"
         case .noSignInCertificate: "No sign-in certificate"
         }
@@ -23,21 +24,21 @@ extension CardReadiness {
         switch self {
         case .noMiddleware: "No smart card software found"
         case .needsReinsert: "The card is not available to sign in."
-        case .ready(_, 0, _): "The sign-in certificate expires today."
-        case .ready(_, let days?, _): "The sign-in certificate expires in \(days) days."
+        case .ready(_, 0, _), .checking(_, 0): "The sign-in certificate expires today."
+        case .ready(_, let days?, _), .checking(_, let days?): "The sign-in certificate expires in \(days) days."
         case .expired: "The sign-in certificate on the card has expired."
         case .noCard: "Insert your card or token."
         case .noSignInCertificate: "The inserted card has no certificate for signing in."
         // A module problem is explained with the module's path and what to do (the app's own view).
-        case .moduleProblem, .ready, .reading: summary
+        case .moduleProblem, .ready, .reading, .checking: summary
         }
     }
 
     /// A few words when the certificate expires soon (the overview's Certificate row).
     public var expiryShort: LocalizedText? {
         switch self {
-        case .ready(_, 0, _): "Expires today"
-        case .ready(_, let days?, _): "Expires in \(days) days"
+        case .ready(_, 0, _), .checking(_, 0): "Expires today"
+        case .ready(_, let days?, _), .checking(_, let days?): "Expires in \(days) days"
         default: nil
         }
     }
@@ -48,7 +49,7 @@ extension CardReadiness {
         case .needsReinsert: "Remove the card or token and insert it again."
         case .ready(_, .some, true):
             "A renewed certificate is on the card: choose it in the connection settings (section Advanced)."
-        case .ready(_, .some, false): "Ask your IT department to renew it in time."
+        case .ready(_, .some, false), .checking(_, .some): "Ask your IT department to renew it in time."
         case .expired: "Contact your IT department to renew it."
         default: nil
         }
@@ -64,7 +65,7 @@ extension CardReadiness {
     /// Nothing to tell while the card is ready (apart from a certificate that expires soon) or read.
     public var needsNotice: Bool {
         switch self {
-        case .ready(_, nil, _), .reading: false
+        case .ready(_, nil, _), .reading, .checking(_, nil): false
         default: true
         }
     }

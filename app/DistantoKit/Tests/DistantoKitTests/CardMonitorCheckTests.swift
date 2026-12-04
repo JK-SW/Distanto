@@ -124,8 +124,12 @@ extension CardMonitorTests {
         await waitForCheck(monitor)
         report(.cardInSomeReader(true))  // the first round of the readers, after the check
         #expect(!monitor.isReadingCard)
+        let jan = Set(monitor.certificates.map(\.sha1))
+        #expect(monitor.confirmedSHA1s == jan && !monitor.isCheckPending)
         report(.reader("Reader 2", cardIn: true))
         #expect(monitor.certificates.count == 1 && changes == 1 && monitor.pkcs11State == nil)
+        // The card still inserted stays confirmed while the new one is checked.
+        #expect(monitor.confirmedSHA1s == jan && monitor.isCheckPending)
         report(.cardInSomeReader(true))
         #expect(monitor.isReadingCard, "the new card is being read")
         // Connecting meanwhile waits for the check of the cards now (it starts once the change settled).
@@ -135,6 +139,10 @@ extension CardMonitorTests {
         report(.tokensChanged)
         #expect(await state.value?.state == .ready)
         #expect(monitor.certificates.count == 2 && changes == 2 && !monitor.isReadingCard)
+        #expect(monitor.confirmedSHA1s == Set(monitor.certificates.map(\.sha1)))
+        // Taken out: no longer confirmed (put in again, it is checked again).
+        report(.cardInSomeReader(false))
+        #expect(monitor.confirmedSHA1s.isEmpty)
     }
 
     /// A card put in right after the first check found none, before the first round of the readers

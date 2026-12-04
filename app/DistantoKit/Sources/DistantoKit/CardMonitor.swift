@@ -70,6 +70,11 @@ public final class CardMonitor {
     /// What the PKCS#11 module (and therefore the RDP client) sees; `nil` until checked.
     public private(set) var pkcs11State: PKCS11CardState?
     public var isChecking: Bool { checkTask != nil }
+    /// A check runs or is due (a card came or went, the check follows).
+    public var isCheckPending: Bool { checkTask != nil || checkDue }
+    /// The certificates (SHA-1) the module confirmed: a check found the card ready while they were
+    /// listed. Kept while they are listed (waking up, checking again or another card do not undo it).
+    public private(set) var confirmedSHA1s: Set<String> = []
     /// Reader holding the token (from the last check), redirected to the remote computer.
     public private(set) var tokenReader: String?
     /// What the module said about itself and the card in the last check (diagnostic information).
@@ -204,6 +209,7 @@ public final class CardMonitor {
 
     private func show(_ found: [CardCertificate]) {
         certificates = found
+        confirmedSHA1s.formIntersection(found.map(\.sha1))
         reading.certificatesChanged(found: !found.isEmpty)
         if !found.isEmpty { readingGiveUp?.cancel() }
         onChange?()
@@ -275,6 +281,7 @@ public final class CardMonitor {
         }
         guard generation == cardsGeneration else { return }  // `onChange` set another module
         pkcs11State = result.state
+        if result.state == .ready { confirmedSHA1s.formUnion(certificates.map(\.sha1)) }
         tokenReader = result.reader
         moduleInfo = result.info  // of this module and card only
     }

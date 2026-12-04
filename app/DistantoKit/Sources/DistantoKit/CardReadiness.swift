@@ -13,11 +13,19 @@ public struct InsertedCards: Equatable, Sendable {
     public var isReading: Bool
     /// The system lists the card but the middleware's PKCS#11 module does not see it.
     public var needsReinsert: Bool
+    /// The card software checks (or is about to check) a sign-in certificate it has not confirmed yet
+    /// (after the start or a card put in): it may be the system's (macOS lists it at once), not yet
+    /// seen by the module the client signs in with. A check of a confirmed card is not this.
+    public var isChecking: Bool
 
-    public init(certificates: [CardCertificate] = [], isReading: Bool = false, needsReinsert: Bool = false) {
+    public init(
+        certificates: [CardCertificate] = [], isReading: Bool = false, needsReinsert: Bool = false,
+        isChecking: Bool = false
+    ) {
         self.certificates = certificates
         self.isReading = isReading
         self.needsReinsert = needsReinsert
+        self.isChecking = isChecking
     }
 }
 
@@ -30,6 +38,9 @@ public enum CardReadiness: Equatable, Sendable {
     /// `renewedOnCard`: the connection is set to an older certificate although a renewed one,
     /// which does not expire soon, is on the card.
     case ready(CardCertificate, expiresInDays: Int?, renewedOnCard: Bool = false)
+    /// The card with this sign-in certificate is being checked: ready once the check ends (Connect
+    /// works meanwhile and waits for it). `expiresInDays` as for `ready`.
+    case checking(CardCertificate, expiresInDays: Int?)
     case expired
     case reading
     case noCard
@@ -48,6 +59,8 @@ public enum CardReadiness: Equatable, Sendable {
         if let signInCertificate {
             // The one the connection signs in with (chosen in its settings, or the newest).
             let days = signInCertificate.expiryWarning(at: date)
+            // A certificate that expires soon is warned about meanwhile too.
+            if cards.isChecking { return .checking(signInCertificate, expiresInDays: days) }
             let newest = CardCertificate.signInCertificate(in: cards.certificates, at: date)
             let renewed =
                 days != nil && newest != nil && newest != signInCertificate && newest?.expiryWarning(at: date) == nil
@@ -64,7 +77,22 @@ public enum CardReadiness: Equatable, Sendable {
         case .moduleProblem, .noMiddleware, .needsReinsert, .expired, .noSignInCertificate: .warning
         case .ready(_, let days, _): days == nil ? .success : .warning
         case .reading: .info
+        case .checking(_, let days): days == nil ? .neutral : .warning
         case .noCard: .neutral
+        }
+    }
+
+    /// The welcome screen's card step: a spinner while the card is read or checked.
+    public var stepTone: StatusTone {
+        if case .checking = self { return .info }
+        return tone
+    }
+
+    /// The sign-in certificate, when the card has one (ready, or being checked).
+    public var certificate: CardCertificate? {
+        switch self {
+        case .ready(let certificate, _, _), .checking(let certificate, _): certificate
+        default: nil
         }
     }
 }

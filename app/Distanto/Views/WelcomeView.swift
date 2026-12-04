@@ -80,9 +80,9 @@ private struct WelcomeCardStep: View {
     var body: some View {
         let readiness = model.cardReadiness
         HStack(alignment: .firstTextBaseline, spacing: 12) {
-            if let symbol = readiness.tone.symbol {
-                StepIcon(systemImage: symbol, tone: readiness.tone)
-            } else if readiness.tone == .info {
+            if let symbol = readiness.stepTone.symbol {
+                StepIcon(systemImage: symbol, tone: readiness.stepTone)
+            } else if readiness.stepTone == .info {
                 ProgressView().controlSize(.small).frame(width: 24)
             } else {
                 StepNumber(number: 1)
