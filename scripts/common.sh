@@ -75,6 +75,33 @@ else
   )
 fi
 
+# Linux: the package repositories (APT in deb/, DNF in rpm/) the release workflow publishes on the
+# repository's GitHub Pages, and the public key they are signed with. The packages add both to the
+# system, so updates come with the system's (scripts/package-deb.sh, package-rpm.sh); the variables
+# are for the tests only (scripts/test-linux-repo.sh: a throwaway key, a local repository).
+LINUX_REPO_URL="${DISTANTO_REPO_URL:-https://jk-sw.github.io/Distanto}"
+LINUX_REPO_KEY="${DISTANTO_REPO_KEY:-$ROOT/app/linux-repository-key.asc}"
+DIST="${DISTANTO_DIST_DIR:-$BUILD/dist}"   # where the packages are written
+# Stops unless the repositories' public key is there (an armored OpenPGP key); warns (in GitHub
+# Actions too) in its last 180 days. Sets REPO_KEY_DAYS_LEFT (empty: it never expires). An expired
+# key makes apt and dnf refuse the repositories of every installation: extend it (CLAUDE.md), then
+# a release brings the extended key to them.
+check_repository_key() {
+  [[ -f $LINUX_REPO_KEY ]] || die "$LINUX_REPO_KEY is missing (the public key of the package repositories)"
+  grep -q '^-----BEGIN PGP PUBLIC KEY BLOCK-----' "$LINUX_REPO_KEY" \
+    || die "$LINUX_REPO_KEY is not an armored OpenPGP public key"
+  local expires
+  expires="$(gpg --batch --with-colons --import-options show-only --import "$LINUX_REPO_KEY" 2>/dev/null \
+    | awk -F: '$1 == "pub" { print $7; exit }')"
+  REPO_KEY_DAYS_LEFT=""
+  [[ -z $expires ]] || REPO_KEY_DAYS_LEFT=$(((expires - $(date +%s)) / 86400))
+  if [[ -n $REPO_KEY_DAYS_LEFT && $REPO_KEY_DAYS_LEFT -lt 180 ]]; then
+    local warning="the key of the package repositories expires in $REPO_KEY_DAYS_LEFT days – extend it"
+    printf '\033[1;33mWARNING: %s\033[0m\n' "$warning" >&2
+    [[ -z ${GITHUB_ACTIONS:-} ]] || echo "::warning::$warning"
+  fi
+}
+
 log() { printf '\033[1;34m==> %s\033[0m\n' "$*"; }
 die() { printf '\033[1;31mERROR: %s\033[0m\n' "$*" >&2; exit 1; }
 

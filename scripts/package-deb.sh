@@ -1,9 +1,11 @@
 #!/usr/bin/env bash
 # Linux: the .deb package (Debian, Ubuntu, Mint…) from the installed tree of scripts/stage-linux.sh,
-# into $BUILD/dist/distanto_VERSION_ARCH.deb, then checks it.
+# into $DIST (build/dist)/distanto_VERSION_ARCH.deb, then checks it.
 # Depends: the system's libraries the app and the client are linked to (dpkg-shlibdeps), those SDL
 # loads only when it runs (RUNTIME below) and the smart card service. The card's PKCS#11 module
 # (e.g. ProID+) comes from its maker, not from the package.
+# It adds Distanto's APT repository (common.sh, LINUX_REPO_URL) and its key, so updates come with the
+# system's: configuration files of the package (kept by `apt remove`, removed by `apt purge`).
 # The texts of the description are the software centre's (the metainfo stage-linux.sh wrote from
 # the catalog), so they are written in one place.
 source "$(dirname "$0")/common.sh"
@@ -37,6 +39,23 @@ cp -a "$STAGE" "$tree"
 # Readable and runnable by everyone, written by root only, whatever the umask was.
 chmod -R go+rX,go-w "$tree"
 mkdir -m 755 "$tree/DEBIAN"
+
+log "Adding the package repository"
+check_repository_key
+install -d -m 755 "$tree/etc/apt/sources.list.d" "$tree/etc/apt/keyrings"
+install -m 644 "$LINUX_REPO_KEY" "$tree/etc/apt/keyrings/distanto.asc"
+cat >"$tree/etc/apt/sources.list.d/distanto.sources" <<EOF
+# Updates of Distanto, added by its package (\`apt purge distanto\` removes them).
+Types: deb
+URIs: $LINUX_REPO_URL/deb
+Suites: stable
+Components: main
+Architectures: $arch
+Signed-By: /etc/apt/keyrings/distanto.asc
+EOF
+chmod 644 "$tree/etc/apt/sources.list.d/distanto.sources"
+conffiles=(/etc/apt/sources.list.d/distanto.sources /etc/apt/keyrings/distanto.asc)
+printf '%s\n' "${conffiles[@]}" >"$tree/DEBIAN/conffiles"
 
 log "Finding the libraries it needs"
 # dpkg-shlibdeps wants a source package's control file and the files in the package's tree (DEBIAN
@@ -86,8 +105,8 @@ Description: $description
 EOF
 
 log "Building the package"
-mkdir -p "$BUILD/dist"
-deb="$BUILD/dist/distanto_${debian_version}_${arch}.deb"
+mkdir -p "$DIST"
+deb="$DIST/distanto_${debian_version}_${arch}.deb"
 rm -f "$deb"
 dpkg-deb --root-owner-group -Zxz --build "$tree" "$deb" >/dev/null
 
@@ -100,6 +119,13 @@ for file in ./usr/bin/distanto ./usr/lib/distanto/bin/sdl-freerdp "./usr/share/a
   "./usr/share/metainfo/$id.metainfo.xml" "./usr/share/icons/hicolor/scalable/apps/$id.svg" \
   "./usr/share/mime/packages/$id.xml"; do
   awk -v file="$file" '$1 ~ /^-/ && $NF == file { found = 1 } END { exit !found }' <<<"$contents" \
+    || die "$file is missing from the package"
+done
+# The repository's files are its configuration files.
+[[ "$(dpkg-deb --info "$deb" conffiles)" == "$(printf '%s\n' "${conffiles[@]}")" ]] \
+  || die "the repository's files are not configuration files of the package"
+for file in "${conffiles[@]}"; do
+  awk -v file=".$file" '$1 ~ /^-/ && $NF == file { found = 1 } END { exit !found }' <<<"$contents" \
     || die "$file is missing from the package"
 done
 # Every file belongs to root (the user who built it does not own files on the installed system).
