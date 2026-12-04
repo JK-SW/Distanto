@@ -3,8 +3,8 @@ import DistantoKit
 import Foundation
 
 // What keeps the card from being used, under the connection's overview (as the macOS app's
-// CardNoticeView): the card software missing (with its download), the card to insert again, the
-// certificate expired or expiring soon, no card or no sign-in certificate.
+// CardNoticeView): the card software missing or not reading the card, the card to insert again,
+// the certificate expired or expiring soon, no card or no sign-in certificate.
 
 extension MainWindow {
     /// `nil` when there is nothing to tell (`CardReadiness.needsNotice`).
@@ -12,24 +12,10 @@ extension MainWindow {
         if case .moduleProblem(let problem) = readiness { return moduleNotice(problem) }
         guard readiness.needsNotice else { return nil }
         var lines = [label(readiness.title.translated(), "heading", wraps: true)]
-        if readiness == .noMiddleware {
-            lines.append(middlewareDownloadLink())
-        } else if let advice = readiness.advice {
+        if let advice = readiness.advice {
             lines.append(label(advice.translated(), "dim-label", wraps: true))
         }
         return notice(icon: readiness.noticeIcon, readiness.tone, lines)
-    }
-
-    /// The card software a user most likely needs (`PKCS11ModuleLocator.knownMiddleware`), opened in
-    /// the browser.
-    func middlewareDownloadLink() -> Widget? {
-        guard let url = PKCS11ModuleLocator.knownMiddleware.first?.downloadURL else { return nil }
-        // Without the button's side padding: in line with the notice's text.
-        let link = styled(
-            gtk_link_button_new_with_label(url.absoluteString, CardReadiness.downloadMiddleware.translated()),
-            "inline-link")
-        gtk_widget_set_halign(link, GTK_ALIGN_START)
-        return link
     }
 
     /// A notice: an icon in the tone's color (`nil`: a spinner, something is in progress) beside its

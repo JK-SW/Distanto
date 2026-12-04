@@ -13,6 +13,7 @@ extension CardReadiness {
         case .ready: "Certificate expires soon"
         case .expired: "Certificate expired"
         case .reading: "Reading the card…"
+        case .unreadableCard: "Card cannot be read"
         case .checking: Self.checking
         case .noCard: "No card"
         case .noSignInCertificate: "No sign-in certificate"
@@ -28,6 +29,7 @@ extension CardReadiness {
         case .ready(_, let days?, _), .checking(_, let days?): "The sign-in certificate expires in \(days) days."
         case .expired: "The sign-in certificate on the card has expired."
         case .noCard: "Insert your card or token."
+        case .unreadableCard: "The inserted card cannot be read."
         case .noSignInCertificate: "The inserted card has no certificate for signing in."
         // A module problem is explained with the module's path and what to do (the app's own view).
         case .moduleProblem, .ready, .reading, .checking: summary
@@ -46,7 +48,13 @@ extension CardReadiness {
     /// What to do about it.
     public var advice: LocalizedText? {
         switch self {
+        case .noMiddleware: "Install the software for your card – your IT department can help you with it."
         case .needsReinsert: "Remove the card or token and insert it again."
+        case .unreadableCard:
+            """
+            If it is your sign-in card, install the software for it – your IT department can help you with it. \
+            Or remove the card and insert it again.
+            """
         case .ready(_, .some, true):
             "A renewed certificate is on the card: choose it in the connection settings (section Advanced)."
         case .ready(_, .some, false), .checking(_, .some): "Ask your IT department to renew it in time."
@@ -59,8 +67,6 @@ extension CardReadiness {
     public static let tileTitle: LocalizedText = "Smart Card"
     /// While the card software checks the card (`CardReadiness.reading` while it is read).
     public static let checking: LocalizedText = "Checking the card…"
-    /// The link to the card software a user most likely needs (`PKCS11ModuleLocator.knownMiddleware`).
-    public static let downloadMiddleware: LocalizedText = "Download ProID+"
 
     /// Nothing to tell while the card is ready (apart from a certificate that expires soon) or read.
     public var needsNotice: Bool {

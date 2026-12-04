@@ -158,6 +158,22 @@ struct LinuxCardWatchTests {
             LinuxCardWatch.changes(from: ["A": Self.card(5)], to: ["A": Self.empty], afterRestart: true)
                 == Changes(readers: [("A", false)], cardInSomeReader: false))
         #expect(LinuxCardWatch.changes(from: ["A": Self.empty], to: ["A": Self.empty], afterRestart: true) == nil)
+        // A mute card (e.g. the wrong way round) is put in and taken out, but holds nothing to read;
+        // once it answers, there is a card to read.
+        let mute = Self.card(1) | 0x200
+        #expect(
+            LinuxCardWatch.changes(from: ["A": Self.empty], to: ["A": mute])
+                == Changes(readers: [("A", true)], cardInSomeReader: false))
+        #expect(
+            LinuxCardWatch.changes(from: ["A": mute], to: ["A": Self.card(1)])
+                == Changes(readers: [], cardInSomeReader: true))
+        #expect(LinuxCardWatch.changes(from: ["A": mute], to: ["A": Self.card(1)])?.cardsToRead == true)
+        // A card that stops answering for a moment (after a reset) is not read again, nor taken out.
+        let quiet = LinuxCardWatch.changes(from: ["A": Self.card(1)], to: ["A": mute])
+        #expect(quiet == Changes(readers: [], cardInSomeReader: false) && quiet?.cardsToRead == false)
+        #expect(
+            LinuxCardWatch.changes(from: ["A": mute], to: ["A": Self.empty])
+                == Changes(readers: [("A", false)], cardInSomeReader: false))
         // Other flags (in use by the session, unresponsive) are no card change.
         #expect(LinuxCardWatch.changes(from: ["A": Self.card(1)], to: ["A": Self.card(1) | 0x100]) == nil)
     }

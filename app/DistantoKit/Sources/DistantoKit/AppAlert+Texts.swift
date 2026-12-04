@@ -42,7 +42,7 @@ extension AppAlert {
         case .rdpWhileEditing:
             "Finish editing the connection (Save or Cancel), then open the file again."
         case .noMiddleware:
-            "Install the software for your smart card (for example ProID+) and try again."
+            "Install the software for your smart card and try again."
         case .clientMissing:
             "The application is incomplete. Download and install it again."
         case .clientSettingsNotSaved:

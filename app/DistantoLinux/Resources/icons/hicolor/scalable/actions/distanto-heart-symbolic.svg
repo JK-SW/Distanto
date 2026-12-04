@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16">
+  <!-- A heart, as the macOS app's "heart.fill": the offer to support the project.
+       The app's own: not every icon theme has emblem-favorite-symbolic (Adwaita 48 and later do not). -->
+  <path d="M8 14.5l-1.05-.95C3.2 10.15 1 8.15 1 5.4A3.4 3.4 0 0 1 4.4 2c1.4 0 2.75.65 3.6 1.7C8.85 2.65 10.2 2 11.6 2A3.4 3.4 0 0 1 15 5.4c0 2.75-2.2 4.75-5.95 8.15z"/>
+</svg>

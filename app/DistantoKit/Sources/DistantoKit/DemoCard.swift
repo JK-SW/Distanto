@@ -19,6 +19,8 @@ public struct DemoCard: Equatable, Sendable {
         case reading
         /// No card in the reader.
         case noCard
+        /// A card the card software cannot read (`CardReadiness.unreadableCard`).
+        case unreadable
         /// No card software installed (`CardReadiness.noMiddleware`).
         case noMiddleware
     }
@@ -46,7 +48,7 @@ public struct DemoCard: Equatable, Sendable {
         let day: TimeInterval = 24 * 3600
         let (usages, notAfter): ([Data], Date) =
             switch state {
-            case .noCard, .reading: ([], date)
+            case .noCard, .reading, .unreadable: ([], date)
             case .expiring: ([CardCertificate.smartCardLogonOID], date.addingTimeInterval(10 * day + 3600))
             case .expired: ([CardCertificate.smartCardLogonOID], date.addingTimeInterval(-day))
             case .noCertificate: ([Self.emailProtectionOID], date.addingTimeInterval(365 * day))

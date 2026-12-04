@@ -109,16 +109,38 @@ public final class CardMonitor {
     /// A card was just inserted and its software is still reading it (`CardReadingState`).
     private(set) var reading = CardReadingState()
     public var isReadingCard: Bool { reading.isReading }
+    /// A card is in some reader (`CardEvent.cardInSomeReader`), whether or not its software reads it.
+    public private(set) var isCardInReader = false
+    /// A card is in a reader, but the card software found nothing on it: no certificates, nothing being
+    /// read or checked any more, and the module (when it checked: Linux) saw no token or one without
+    /// certificates. Most likely the software does not know this card (a generic one, not the
+    /// issuer's), or it is another card. A check that failed (timed out, the card busy) or a module
+    /// that cannot be loaded says nothing about the card: not this.
+    public var foundNothingOnCard: Bool {
+        guard isCardInReader, certificates.isEmpty, !isReadingCard, !isCheckPending else { return false }
+        switch pkcs11State {
+        case nil, .noToken, .ready: return true
+        case .failed, .moduleNotLoadable: return false
+        }
+    }
     private var readingGiveUp: Task<Void, Never>?
     /// Keeps the platform's watching going.
     private var watching: AnyObject?
+    /// When a card was last taken out of a reader (`CardEvent.reader`).
+    private var lastTakenOut: ContinuousClock.Instant?
+    /// The certificates went while a card stayed in some reader and it is being read meanwhile
+    /// (`show`); a card taken out of a reader ends it (they were that card's).
+    private var readingAgain = false
+    /// How close a card taken out and its certificates going are one change (either comes first).
+    static let takenOutWindow: Duration = .seconds(3)
 
     public init(platform: CardPlatform) {
         self.platform = platform
         if let demoCard {
             certificates = demoCard.certificates(at: Date())
-            pkcs11State = [.reinsert, .noCard].contains(demoCard.state) ? .noToken : .ready
+            pkcs11State = [.reinsert, .noCard, .unreadable].contains(demoCard.state) ? .noToken : .ready
             if demoCard.state == .reading { _ = reading.cardInReader(true, hasCertificates: false) }
+            isCardInReader = ![.noCard, .noMiddleware].contains(demoCard.state)
             return
         }
         watching = platform.watch { [weak self] event in self?.handle(event) }
@@ -135,6 +157,7 @@ public final class CardMonitor {
         case .cardInSomeReader(let present):
             cardInReader(present)
         case .reader(let reader, let cardIn):
+            if !cardIn { cardTakenOut() }
             cardsChanged(cardTakenOut: !cardIn)
             onReaderChange?(reader, cardIn)
         }
@@ -153,11 +176,23 @@ public final class CardMonitor {
         if cardTakenOut, !certificates.isEmpty { show([]) }
     }
 
+    /// A card was taken out of a reader: certificates that went with it are not being read again.
+    private func cardTakenOut() {
+        lastTakenOut = .now
+        guard readingAgain else { return }
+        readingAgain = false
+        readingGiveUp?.cancel()
+        reading.gaveUp()
+    }
+
     /// A reader reports a card seconds before its certificates are available: say so meanwhile.
+    /// Whether a card answers in some reader only: a card taken out is reported by its reader
+    /// (`CardEvent.reader`), a card that stops answering for a moment (after a reset) is no removal.
     private func cardInReader(_ present: Bool) {
         logger.info("Card in reader: \(public: present)")
+        isCardInReader = present
+        readingAgain = false
         let fromCheck = platform.certificatesFromCheck != nil
-        if !present { cardsChanged(cardTakenOut: true) }
         readingGiveUp?.cancel()
         // A check of the cards now already told what is on them (the readers found at start, after
         // the first check): nothing is being read. Not when it found no card, but one is in a reader
@@ -168,6 +203,13 @@ public final class CardMonitor {
         let read = !checkDue && (!certificates.isEmpty || known)
         if missed { refresh() }
         guard reading.cardInReader(present, hasCertificates: read) else { return }
+        scheduleGivingUp()
+    }
+
+    /// Reading the card ends after a while even when no certificates come.
+    private func scheduleGivingUp() {
+        readingGiveUp?.cancel()
+        let fromCheck = platform.certificatesFromCheck != nil
         // With the certificates from the check, its result ends the reading; this only in case
         // (without a module no check runs).
         let givesUpAfter =
@@ -208,6 +250,17 @@ public final class CardMonitor {
     }
 
     private func show(_ found: [CardCertificate]) {
+        // Gone while the card stays in the reader (macOS reads the tokens again, e.g. after waking up):
+        // being read until they come back or reading gives up, not a card found empty. Not when a card
+        // was just taken out (another one stays in another reader): they were that card's.
+        let justTakenOut = lastTakenOut.map { ContinuousClock.now - $0 < Self.takenOutWindow } ?? false
+        if found.isEmpty, !certificates.isEmpty, isCardInReader, platform.certificatesFromCheck == nil,
+            !justTakenOut, reading.cardInReader(true, hasCertificates: false)
+        {
+            readingAgain = true
+            scheduleGivingUp()
+        }
+        if !found.isEmpty { readingAgain = false }
         certificates = found
         confirmedSHA1s.formIntersection(found.map(\.sha1))
         reading.certificatesChanged(found: !found.isEmpty)

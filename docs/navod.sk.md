@@ -123,7 +123,8 @@ z GitHubu a nič o vás neodosiela.
 | Hlásenie | Čo robiť |
 |---|---|
 | Na karte sa nenašiel certifikát | Vytiahnite kartu/token, znova zasuňte a skúste znova. |
-| Softvér pre čipovú kartu sa nenašiel | Nainštalujte softvér ku karte (napr. ProID+). |
+| Softvér pre čipovú kartu sa nenašiel | Nainštalujte softvér určený pre vašu kartu – poradí vám s ním IT oddelenie. |
+| Vloženú kartu nemožno prečítať | Karta je v čítačke, ale nainštalovaný softvér ju nepozná (napr. všeobecný OpenSC namiesto softvéru od vydavateľa karty), alebo ide o inú kartu. Ak je to vaša prihlasovacia karta, nainštalujte softvér určený pre ňu, prípadne kartu vytiahnite a znova zasuňte. |
 | Chybný PIN | Zadajte správny PIN – opakované chyby kartu zablokujú. |
 | Karta prihlásenie odmietla | PIN mohol byť chybný, alebo zlyhala karta či čítačka. Vytiahnite kartu, vložte ju znova a pripojte sa. Opakované chybné PINy kartu zablokujú. |
 | Typ kľúča na karte nie je podporovaný | K bráne sa dá prihlásiť len kartou s kľúčom RSA. Kontaktujte IT oddelenie. |

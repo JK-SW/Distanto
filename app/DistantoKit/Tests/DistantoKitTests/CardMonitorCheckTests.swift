@@ -51,6 +51,7 @@ extension CardMonitorTests {
         // cards is reported) confirms it.
         try checkPrints(reading([], state: .noToken))
         let checks = checkCount()
+        report(.reader("Reader 1", cardIn: false))
         report(.cardInSomeReader(false))
         #expect(monitor.certificates.isEmpty && changes == 3 && !monitor.isChecking && monitor.pkcs11State == nil)
         report(.tokensChanged)
@@ -72,6 +73,55 @@ extension CardMonitorTests {
         await waitForCheck(monitor)
         monitor.module = nil
         #expect(monitor.certificates.isEmpty && monitor.pkcs11State == nil)
+    }
+
+    /// A card the module does not see (e.g. a generic module, not the card issuer's): the reader holds
+    /// a card, but once the check ended nothing is read or checked and no certificate is found.
+    @Test func aCardTheModuleDoesNotSeeIsInTheReader() async throws {
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let monitor = try monitor(fromCheck: true)
+        let report = try #require(fake.report)
+        try checkPrints(reading([], state: .noToken))
+        monitor.module = "/usr/lib/pkcs11.so"
+        await waitForCheck(monitor)
+        #expect(!monitor.isCardInReader)
+
+        report(.cardInSomeReader(true))
+        #expect(monitor.isCardInReader && (monitor.isReadingCard || monitor.isCheckPending))
+        await waitForCheck(monitor)
+        #expect(monitor.isCardInReader && !monitor.isReadingCard && !monitor.isCheckPending)
+        #expect(monitor.certificates.isEmpty && monitor.pkcs11State == .noToken)
+
+        // A check that failed (timed out, the card busy) says nothing about the card.
+        try checkPrints(reading([], state: .failed(code: 5)))
+        report(.tokensChanged)
+        await waitForCheck(monitor)
+        #expect(monitor.isCardInReader && !monitor.foundNothingOnCard)
+        try checkPrints(reading([], state: .noToken))
+        report(.tokensChanged)
+        #expect(!monitor.foundNothingOnCard, "while it is checked")
+        await waitForCheck(monitor)
+        #expect(monitor.foundNothingOnCard)
+
+        // A token without certificates (a card the module knows, nothing on it) is found empty too.
+        try checkPrints(reading([], state: .ready))
+        report(.tokensChanged)
+        await waitForCheck(monitor)
+        #expect(monitor.foundNothingOnCard)
+
+        // A card that stops answering for a moment (after a reset) is no removal: nothing is dropped.
+        try checkPrints(reading(["Jan Novák"]))
+        report(.tokensChanged)
+        await waitForCheck(monitor)
+        let checks = checkCount()
+        report(.cardInSomeReader(false))
+        #expect(monitor.certificates.count == 1 && monitor.pkcs11State == .ready && !monitor.isChecking)
+        report(.cardInSomeReader(true))
+        #expect(checkCount() == checks && monitor.certificates.count == 1)
+
+        report(.reader("Reader 1", cardIn: false))
+        report(.cardInSomeReader(false))
+        #expect(!monitor.isCardInReader && !monitor.foundNothingOnCard && monitor.certificates.isEmpty)
     }
 
     /// A card in one reader taken out or replaced: its certificates go at once, also when another
@@ -141,6 +191,7 @@ extension CardMonitorTests {
         #expect(monitor.certificates.count == 2 && changes == 2 && !monitor.isReadingCard)
         #expect(monitor.confirmedSHA1s == Set(monitor.certificates.map(\.sha1)))
         // Taken out: no longer confirmed (put in again, it is checked again).
+        report(.reader("Reader 1", cardIn: false))
         report(.cardInSomeReader(false))
         #expect(monitor.confirmedSHA1s.isEmpty)
     }

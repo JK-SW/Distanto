@@ -30,7 +30,8 @@ struct DemoCardTests {
             moduleProblem: nil, hasMiddleware: true,
             cards: InsertedCards(
                 certificates: monitor.certificates, isReading: monitor.isReadingCard,
-                needsReinsert: monitor.pkcs11State == .noToken && !monitor.certificates.isEmpty),
+                needsReinsert: monitor.pkcs11State == .noToken && !monitor.certificates.isEmpty,
+                isUnreadable: monitor.foundNothingOnCard),
             signInCertificate: monitor.signInCertificate(preferredSHA1: nil), at: date)
         switch state {
         case .ready: #expect(readiness == .ready(monitor.certificates[0], expiresInDays: nil))
@@ -40,6 +41,7 @@ struct DemoCardTests {
         case .reinsert: #expect(readiness == .needsReinsert)
         case .reading: #expect(readiness == .reading)
         case .noCard: #expect(readiness == .noCard)
+        case .unreadable: #expect(readiness == .unreadableCard)
         case .noMiddleware: Issue.record("not a state of the card")
         }
     }
@@ -49,9 +51,18 @@ extension AppModelTests {
     /// Without card software although some is installed: no module, no problem with one.
     @Test(.usesPreferences) func demoCardWithoutCardSoftware() {
         defer { cleanUp() }
-        let module = PKCS11ModuleLocator.Middleware(name: "ProID+", modulePath: "/usr/lib/pkcs11.so", downloadURL: nil)
+        let module = PKCS11ModuleLocator.Middleware(name: "ProID+", modulePath: "/usr/lib/pkcs11.so")
         let model = model(demoCard: DemoCard(holder: "Jan Novák", state: .noMiddleware), modules: [module])
         #expect(model.middleware == nil && model.moduleProblem == nil && model.cards.module == nil)
         #expect(model.cardReadiness == .noMiddleware)
+    }
+
+    /// The app works out a card its software cannot read (`AppModel.cardUnreadable`; how it reads:
+    /// `stateReadsAsItsReadiness`).
+    @Test(.usesPreferences) func demoCardTheSoftwareCannotRead() {
+        defer { cleanUp() }
+        let module = PKCS11ModuleLocator.Middleware(name: "OpenSC", modulePath: "/usr/lib/pkcs11.so")
+        #expect(model(demoCard: DemoCard(holder: "Jan Novák", state: .unreadable), modules: [module]).cardUnreadable)
+        #expect(!model(demoCard: DemoCard(holder: "Jan Novák", state: .noCard), modules: [module]).cardUnreadable)
     }
 }

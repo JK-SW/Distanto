@@ -126,7 +126,8 @@ GitHub and sends nothing about you.
 | Message | What to do |
 |---|---|
 | No certificate found on the card | Remove the card or token, insert it again and retry. |
-| No smart card software found | Install the software for your card (e.g. ProID+). |
+| No smart card software found | Install the software for your card – your IT department can help you with it. |
+| The inserted card cannot be read | The card is in the reader, but the installed software does not know it (e.g. the generic OpenSC instead of the software from the card's issuer), or it is another card. If it is your sign-in card, install the software for it, or remove the card and insert it again. |
 | Wrong PIN | Enter the correct PIN – repeated mistakes lock the card. |
 | The card refused the sign-in | The PIN may have been wrong, or the card or reader failed. Remove the card, insert it again and connect. Repeated wrong PINs lock the card. |
 | The card's key type is not supported | Only cards with an RSA key can sign in to the gateway. Contact your IT department. |

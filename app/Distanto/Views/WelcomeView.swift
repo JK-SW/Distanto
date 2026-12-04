@@ -105,9 +105,7 @@ private struct WelcomeCardStep: View {
                 .font(.callout)
                 .foregroundStyle(step.detailIsWarning ? AnyShapeStyle(.orange) : AnyShapeStyle(.secondary))
         }
-        if step.offersMiddlewareDownload {
-            MiddlewareDownloadLink()
-        } else if let advice = step.advice {
+        if let advice = step.advice {
             Text(shared: advice)
                 .font(.callout)
                 .foregroundStyle(.secondary)

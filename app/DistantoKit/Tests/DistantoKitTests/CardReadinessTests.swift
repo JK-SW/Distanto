@@ -16,12 +16,13 @@ struct CardReadinessTests {
     func evaluate(
         moduleProblem: ModuleProblem? = nil, hasMiddleware: Bool = true, needsReinsert: Bool = false,
         signIn: CardCertificate? = nil, certificates: [CardCertificate] = [], isReading: Bool = false,
-        isChecking: Bool = false
+        isChecking: Bool = false, isUnreadable: Bool = false
     ) -> CardReadiness {
         CardReadiness.evaluate(
             moduleProblem: moduleProblem, hasMiddleware: hasMiddleware,
             cards: InsertedCards(
-                certificates: certificates, isReading: isReading, needsReinsert: needsReinsert, isChecking: isChecking),
+                certificates: certificates, isReading: isReading, needsReinsert: needsReinsert, isChecking: isChecking,
+                isUnreadable: isUnreadable),
             signInCertificate: signIn, at: now)
     }
 
@@ -103,6 +104,17 @@ struct CardReadinessTests {
         #expect(evaluate() == .noCard)
         let signature = CardCertificate(tokenID: "t", holderName: "x", sha1: "", extendedKeyUsages: [])
         #expect(evaluate(certificates: [signature]) == .noSignInCertificate)
+    }
+
+    /// A card in a reader its software finds nothing on: said after reading it, not while it is
+    /// read; a card with certificates (none for signing in) is told as such; missing software first.
+    @Test func aCardTheSoftwareCannotRead() {
+        #expect(evaluate(isUnreadable: true) == .unreadableCard)
+        #expect(evaluate(isReading: true, isUnreadable: true) == .reading)
+        let signature = CardCertificate(tokenID: "t", holderName: "x", sha1: "", extendedKeyUsages: [])
+        #expect(evaluate(certificates: [signature], isUnreadable: true) == .noSignInCertificate)
+        #expect(evaluate(hasMiddleware: false, isUnreadable: true) == .noMiddleware)
+        #expect(CardReadiness.unreadableCard.tone == .warning && CardReadiness.unreadableCard.needsNotice)
     }
 
     @Test func tones() {

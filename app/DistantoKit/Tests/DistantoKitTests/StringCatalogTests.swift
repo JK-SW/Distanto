@@ -99,7 +99,7 @@ struct AppCatalogTests {
             .moduleProblem(.invalidSignature(path: "/m")), .moduleProblem(.unreadable(path: "/m")), .noMiddleware,
             .needsReinsert, .ready(certificate, expiresInDays: nil), .ready(certificate, expiresInDays: 0),
             .ready(certificate, expiresInDays: 3), .ready(certificate, expiresInDays: 3, renewedOnCard: true),
-            .expired, .reading, .noCard, .noSignInCertificate,
+            .expired, .reading, .unreadableCard, .noCard, .noSignInCertificate,
         ]
     }
 

@@ -31,7 +31,7 @@ final class LinuxCardWatch: Sendable {
                             for change in changes.readers { report(.reader(change.name, cardIn: change.cardIn)) }
                         }
                         report(.cardInSomeReader(changes.cardInSomeReader))
-                        if !first { settling.after(Self.settleTime) { report(.tokensChanged) } }
+                        if !first, changes.cardsToRead { settling.after(Self.settleTime) { report(.tokensChanged) } }
                     }
                 }
             }
@@ -44,10 +44,15 @@ final class LinuxCardWatch: Sendable {
         context.stop()
     }
 
-    /// What changed in one round: the readers whose card came or went, and whether any reader holds a card.
+    /// What changed in one round: the readers whose card came or went, and whether any reader holds a
+    /// card that answers (`holdsCard`).
     struct Changes: Sendable, Equatable {
         var readers: [(name: String, cardIn: Bool)]
         var cardInSomeReader: Bool
+
+        /// The cards are read again: some came or went, or a card started answering. Not when a card
+        /// in a reader only stopped answering for a moment (e.g. after a reset, during a session).
+        var cardsToRead: Bool { !readers.isEmpty || cardInSomeReader }
 
         static func == (lhs: Self, rhs: Self) -> Bool {
             lhs.cardInSomeReader == rhs.cardInSomeReader
@@ -56,6 +61,9 @@ final class LinuxCardWatch: Sendable {
     }
 
     static func cardIn(_ state: ReaderState) -> Bool { state & ReaderState(SCARD_STATE_PRESENT) != 0 }
+    /// A card is in the reader and answers: a mute one (e.g. inserted the wrong way round) is in
+    /// (`cardIn`: taking it out is a removal) but no card to read, as on macOS (`ReaderSlots.State.holdsCard`).
+    static func holdsCard(_ state: ReaderState) -> Bool { cardIn(state) && state & ReaderState(SCARD_STATE_MUTE) == 0 }
     static func events(_ state: ReaderState) -> ReaderState { state >> 16 }
 
     /// The changes between what the readers held before and now (`nil`: no card came or went). A
@@ -76,8 +84,10 @@ final class LinuxCardWatch: Sendable {
                 readers += [(name, false), (name, true)]
             }
         }
-        guard !readers.isEmpty else { return nil }
-        return Changes(readers: readers, cardInSomeReader: now.values.contains(where: cardIn))
+        let holds = now.values.contains(where: holdsCard)
+        // A mute card that starts answering (or stops) changes only whether a card is to be read.
+        guard !readers.isEmpty || holds != before.values.contains(where: holdsCard) else { return nil }
+        return Changes(readers: readers, cardInSomeReader: holds)
     }
 
     /// Runs until `stop`. pcscd may be started on demand or restarted: the context is made again,

@@ -6,12 +6,10 @@ public struct PKCS11ModuleLocator: Sendable {
     public struct Middleware: Equatable, Sendable {
         public let name: String
         public let modulePath: String
-        public let downloadURL: URL?
 
-        public init(name: String, modulePath: String, downloadURL: URL?) {
+        public init(name: String, modulePath: String) {
             self.name = name
             self.modulePath = modulePath
-            self.downloadURL = downloadURL
         }
     }
 
@@ -21,32 +19,16 @@ public struct PKCS11ModuleLocator: Sendable {
         /// Linux version is amd64 only: ProID+ has no other); the card's module directly, never the
         /// p11-kit proxy (the client loads it in a way only the module itself works).
         public static let knownMiddleware: [Middleware] = [
-            .init(
-                name: "ProID+", modulePath: "/usr/lib/x86_64-linux-gnu/libproidqcm11.so",
-                downloadURL: URL(string: "https://proid.cz")),
-            .init(
-                name: "ProID+", modulePath: "/usr/lib64/libproidqcm11.so",
-                downloadURL: URL(string: "https://proid.cz")),
-            .init(
-                name: "OpenSC", modulePath: "/usr/lib/x86_64-linux-gnu/opensc-pkcs11.so",
-                downloadURL: URL(string: "https://github.com/OpenSC/OpenSC/wiki")),
-            .init(
-                name: "OpenSC", modulePath: "/usr/lib64/opensc-pkcs11.so",
-                downloadURL: URL(string: "https://github.com/OpenSC/OpenSC/wiki")),
-            .init(
-                name: "OpenSC", modulePath: "/usr/lib64/pkcs11/opensc-pkcs11.so",
-                downloadURL: URL(string: "https://github.com/OpenSC/OpenSC/wiki")),
+            .init(name: "ProID+", modulePath: "/usr/lib/x86_64-linux-gnu/libproidqcm11.so"),
+            .init(name: "ProID+", modulePath: "/usr/lib64/libproidqcm11.so"),
+            .init(name: "OpenSC", modulePath: "/usr/lib/x86_64-linux-gnu/opensc-pkcs11.so"),
+            .init(name: "OpenSC", modulePath: "/usr/lib64/opensc-pkcs11.so"),
+            .init(name: "OpenSC", modulePath: "/usr/lib64/pkcs11/opensc-pkcs11.so"),
         ]
     #else
         public static let knownMiddleware: [Middleware] = [
-            .init(
-                name: "ProID+",
-                modulePath: "/usr/local/lib/ProIDPlus/libproidqcm11.dylib",
-                downloadURL: URL(string: "https://proid.cz")),
-            .init(
-                name: "OpenSC",
-                modulePath: "/Library/OpenSC/lib/opensc-pkcs11.so",
-                downloadURL: URL(string: "https://github.com/OpenSC/OpenSC/releases")),
+            .init(name: "ProID+", modulePath: "/usr/local/lib/ProIDPlus/libproidqcm11.dylib"),
+            .init(name: "OpenSC", modulePath: "/Library/OpenSC/lib/opensc-pkcs11.so"),
         ]
     #endif
 
