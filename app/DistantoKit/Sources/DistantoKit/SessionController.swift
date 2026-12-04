@@ -70,6 +70,11 @@ public final class SessionController {
     }
     /// How the PIN dialog of the current session ended, if it did not deliver a PIN.
     private var pinOutcome: PINDialogEvent?
+    /// The PIN dialog says it is shown and has not sent a PIN, been cancelled or given up.
+    private var pinDialogOpen = false
+    /// The card went out of the redirected reader while the PIN dialog was open (`cardInReader`), and
+    /// no PIN was sent nor the desktop shown since.
+    private var cardTakenOutForPIN = false
     /// Names the current connection in the messages of its PIN dialog (`PINDialogMessages`).
     private var pinSession: String?
     /// The reader redirected to the computer in the current session (`FreeRDPCommand.smartCardReader`).
@@ -111,6 +116,9 @@ public final class SessionController {
             if event == .shown { platform.closePINDialog(pinSession) }
             return
         }
+        // Also when it asks again while reconnecting.
+        pinDialogOpen = event == .shown
+        if event == .submitted { cardTakenOutForPIN = false }  // the PIN went before the dialog closed
         switch (event, phase) {
         case (.shown, .starting?), (.shown, .authenticatingGateway?):
             parser.pinDialogShown()
@@ -204,6 +212,8 @@ public final class SessionController {
 
         parser = SessionLogParser(gatewayTrustedBySystem: gatewayTrusted, reconnects: command.reconnects)
         pinOutcome = nil
+        pinDialogOpen = false
+        cardTakenOutForPIN = false
         // Addresses and names stay out of the system log (they end up in diagnostics reports); the
         // connection log file gets the full command line.
         logger.info("Starting client (\(command.arguments.count) arguments)")
@@ -282,9 +292,19 @@ public final class SessionController {
 
     /// A card was taken out of a reader or put in (`CardReaderWatcher`): listed while the client
     /// runs, if the reader is the one redirected to the computer.
+    /// Taken out while the PIN dialog waits (also when reconnecting): nobody can sign in with it, so
+    /// the dialog closes and the attempt ends saying so (`SessionFailure.cardTakenOut`) instead of
+    /// waiting until the dialog gives up. Only with the reader redirected: with all of them, the card
+    /// taken out may be another one.
     public func cardInReader(_ reader: String, present: Bool) {
         guard process != nil, ReaderSlots.isRedirected(reader, filter: redirectedReader) else { return }
         changeEvents { $0.cardInReader(present) }
+        if !present, pinDialogOpen, !isStopping, let pinSession {
+            logger.info("The card was taken out while the PIN dialog was open: closing it")
+            pinDialogOpen = false  // once, however many readers or slots report it
+            cardTakenOutForPIN = true
+            platform.closePINDialog(pinSession)
+        }
     }
 
     private func receive(_ line: String) {
@@ -301,6 +321,7 @@ public final class SessionController {
             let restored = phase == .reconnecting
             let appears = next.desktopAppears(after: phase)
             phase = next
+            if next == .connected { cardTakenOutForPIN = false }  // signed in after all
             if appears { onConnected?() }
             if next == .reconnecting {
                 logger.info("Session reconnecting")
@@ -346,6 +367,8 @@ public final class SessionController {
             result = .failed(.other(SessionLogParser.exitDescription(status: status, crashed: crashed)))
         }
         switch (pinOutcome, result) {
+        case (_, .failed) where cardTakenOutForPIN:
+            result = .failed(.cardTakenOut)  // before Cancel: closing the dialog may report it
         case (.cancelled?, .failed):
             result = .closedByUser  // the user cancelled the PIN dialog
         case (.timedOut?, _):

@@ -4316,6 +4316,23 @@
         }
       }
     },
+    "The PIN window closed because the card was taken out of the reader. Insert the card and click Connect.": {
+      "extractionState": "manual",
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Okno PINu se zavřelo, protože jste kartu vytáhli ze čtečky. Vložte kartu a klikněte na Připojit."
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Okno PINu sa zatvorilo, pretože ste kartu vytiahli z čítačky. Vložte kartu a kliknite na Pripojiť."
+          }
+        }
+      }
+    },
     "The application is incomplete. Download and install it again.": {
       "extractionState": "manual",
       "localizations": {
@@ -4448,6 +4465,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Karta bola vybratá z čítačky."
+          }
+        }
+      }
+    },
+    "The card was taken out": {
+      "extractionState": "manual",
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Karta byla vytažena"
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Karta bola vytiahnutá"
           }
         }
       }

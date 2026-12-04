@@ -27,6 +27,8 @@ verze se číslují podle [Semantic Versioning](https://semver.org/lang/cs/). Ak
   certifikátu a stavy se zalamují místo zkrácení a hlášky mají ikonu zarovnanou s textem.
 
 ### Opraveno
+- Když během zadávání PINu vytáhnete kartu ze čtečky, se kterou se připojujete (nebo odpojíte token), okno PINu se
+  hned zavře a Distanto řekne proč; dřív okno dál čekalo na PIN, dokud po čase nezmizelo samo.
 - Linux: okno vzdálené plochy „Automaticky (80 % obrazovky)“ mělo vždy 1024 × 768 bodů; na malé obrazovce se nevešlo,
   GNOME ho roztáhl a přihlašovací obrazovka zabírala jen část okna. Teď má 80 % obrazovky (s více
   obrazovkami té nejmenší, aby se vešlo na kteroukoli).

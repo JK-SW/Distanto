@@ -58,6 +58,8 @@ public enum SessionFailure: Hashable, Sendable {
     case unsupportedCardKey
     /// The PIN was not entered in time.
     case pinTimedOut
+    /// The card was taken out of the reader while the PIN dialog was open: the dialog closed.
+    case cardTakenOut
     case computerUnreachable
     /// The computer answered but refuses the connection security Distanto uses (needs TLS or NLA).
     case securityRefused

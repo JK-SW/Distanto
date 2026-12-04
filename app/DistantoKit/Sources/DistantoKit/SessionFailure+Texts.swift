@@ -58,6 +58,7 @@ extension SessionFailure {
         case .unsupportedCardKey: "The card's key type is not supported"
         case .gatewayCertificateChanged: "The gateway's certificate changed"
         case .pinTimedOut: "The PIN was not entered in time"
+        case .cardTakenOut: "The card was taken out"
         case .computerUnreachable: "The computer cannot be reached"
         case .securityRefused: "The computer requires stronger connection security"
         case .computerOffersOnlyWeakerSecurity: "The computer offers only weaker connection security"
@@ -130,7 +131,8 @@ extension SessionFailure {
         case .cardCertificateRejected: .card
         case .gatewayUnreachable, .connectionLost: .network
         case .pinTimedOut, .idleTimeout: .time
-        case .wrongPIN, .cardLocked, .cardRefusedLogin, .noCertificate, .multipleCertificates, .unsupportedCardKey:
+        case .wrongPIN, .cardLocked, .cardRefusedLogin, .noCertificate, .multipleCertificates, .unsupportedCardKey,
+            .cardTakenOut:
             .card
         case .gatewayDenied, .computerUnreachable, .securityRefused, .kerberosFailed, .sessionTakenOver,
             .disconnectedByServer, .clientCrashed, .other, .domainUnreachable, .computerUnknownToDomain,
@@ -191,6 +193,8 @@ struct FailureAdvice {
             """
         case .pinTimedOut:
             "The gateway does not wait long for the PIN. Click Connect and enter the PIN right away."
+        case .cardTakenOut:
+            "The PIN window closed because the card was taken out of the reader. Insert the card and click Connect."
         case .computerUnreachable where context.computerMayRequireStrongerSecurity:
             """
             The gateway could not reach it. The computer may be turned off, or it now requires stronger \
