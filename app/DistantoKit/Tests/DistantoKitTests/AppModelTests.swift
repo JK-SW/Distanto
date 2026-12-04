@@ -32,16 +32,26 @@ struct AppModelTests {
 
     var store: ProfileStore { ProfileStore(fileURL: directory.appending(path: "profiles.json")) }
 
-    func model(gatewayAnswers: GatewayReachability? = nil) -> AppModel {
+    /// - Parameters:
+    ///   - demoCard: shown instead of the real cards; `modules`: card software found installed.
+    func model(
+        gatewayAnswers: GatewayReachability? = nil, demoCard: DemoCard? = nil,
+        modules: [PKCS11ModuleLocator.Middleware] = []
+    ) -> AppModel {
         let recorder = recorder
         let session = SessionPlatform(
             preventSleep: { nil }, observePINDialogs: { _ in }, closePINDialog: { _ in }, logger: .none,
             logFiles: SessionLogFiles(directory: directory.appending(path: "logs")))
-        let cards = CardPlatform(readCertificates: { [] }, watch: { _ in nil }, checkExecutable: nil, logger: .none)
+        let cards = CardPlatform(
+            readCertificates: { [] }, watch: { _ in nil }, checkExecutable: nil, logger: .none, demoCard: demoCard)
         let platform = AppPlatform(
             session: session, cards: cards, profiles: store, securityMemory: SecurityMemory(defaults: defaults),
             clientConfig: FreeRDPClientConfig(directory: directory.appending(path: "FreeRDP")), defaults: defaults,
-            preferencesDomain: defaultsName, moduleLocator: PKCS11ModuleLocator(candidates: []),
+            preferencesDomain: defaultsName,
+            // The listed card software counts as installed; otherwise a module must be on disk.
+            moduleLocator: modules.isEmpty
+                ? PKCS11ModuleLocator(candidates: [])
+                : PKCS11ModuleLocator(candidates: modules, isUsable: { _ in true }),
             client: directory.appending(path: "no-client"),
             kerberosPlugins: directory.appending(path: "plugins"),
             askPass: { AskPassCommand(executable: URL(filePath: "/bin/false"), arguments: [$0]) }, screen: { nil },

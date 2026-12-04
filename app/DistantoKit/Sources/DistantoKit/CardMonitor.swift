@@ -27,14 +27,14 @@ public struct CardPlatform: Sendable {
     /// How long a check may take before it is stopped (reading the certificates takes longer).
     public var checkTimeout: Duration
     public var logger: AppLogger
-    /// Shows a ready card of this holder instead of the real ones (debug builds only: screenshots of
-    /// the documentation, UI tests).
-    public var demoCardHolder: String?
+    /// Shows a made-up card instead of the real ones (debug builds only: screenshots of the
+    /// documentation, UI tests).
+    public var demoCard: DemoCard?
 
     public init(
         readCertificates: @escaping @MainActor @Sendable () -> [CardCertificate],
         watch: @escaping @MainActor @Sendable (@escaping @MainActor @Sendable (CardEvent) -> Void) -> AnyObject?,
-        checkExecutable: URL?, logger: AppLogger, demoCardHolder: String? = nil,
+        checkExecutable: URL?, logger: AppLogger, demoCard: DemoCard? = nil,
         certificatesFromCheck: (@Sendable (PKCS11CardReading) -> [CardCertificate])? = nil,
         checkTimeout: Duration = PKCS11ProbeResult.checkTimeout
     ) {
@@ -44,7 +44,7 @@ public struct CardPlatform: Sendable {
         self.certificatesFromCheck = certificatesFromCheck
         self.checkTimeout = checkTimeout
         self.logger = logger
-        self.demoCardHolder = demoCardHolder
+        self.demoCard = demoCard
     }
 }
 
@@ -79,7 +79,7 @@ public final class CardMonitor {
     /// PKCS#11 module to check with; set by the app.
     public var module: String? {
         didSet {
-            guard oldValue != module else { return }
+            guard oldValue != module, demoCard == nil else { return }
             cardsGeneration += 1
             forgetCheck()  // it was the other module's
             scheduleCheck()
@@ -96,7 +96,9 @@ public final class CardMonitor {
     private var cardsGeneration = 0
     private var checkGeneration = 0
     private let platform: CardPlatform
-    private var demoCardHolder: String? { platform.demoCardHolder }
+    private var demoCard: DemoCard? { platform.demoCard }
+    /// The demo card is shown without any card software (`DemoCard.State.noMiddleware`).
+    public var demoWithoutMiddleware: Bool { demoCard?.state == .noMiddleware }
     private var logger: AppLogger { platform.logger }
 
     /// A card was just inserted and its software is still reading it (`CardReadingState`).
@@ -108,14 +110,10 @@ public final class CardMonitor {
 
     public init(platform: CardPlatform) {
         self.platform = platform
-        if let demoCardHolder {
-            certificates = [
-                CardCertificate(
-                    tokenID: "demo", holderName: demoCardHolder, sha1: String(repeating: "0", count: 40),
-                    extendedKeyUsages: [CardCertificate.smartCardLogonOID],
-                    notBefore: Date(), notAfter: Date().addingTimeInterval(365 * 24 * 3600))
-            ]
-            pkcs11State = .ready
+        if let demoCard {
+            certificates = demoCard.certificates(at: Date())
+            pkcs11State = [.reinsert, .noCard].contains(demoCard.state) ? .noToken : .ready
+            if demoCard.state == .reading { _ = reading.cardInReader(true, hasCertificates: false) }
             return
         }
         watching = platform.watch { [weak self] event in self?.handle(event) }
@@ -180,7 +178,7 @@ public final class CardMonitor {
     /// - Returns: the cards changed (a check of them is started).
     @discardableResult
     public func refresh() -> Bool {
-        guard demoCardHolder == nil else { return false }
+        guard demoCard == nil else { return false }
         guard platform.certificatesFromCheck == nil else {
             // The cards may have changed: only a new check tells (`certificatesFromCheck`), and the
             // last one may be of other cards.
@@ -220,7 +218,7 @@ public final class CardMonitor {
 
     /// Checks the card through the PKCS#11 module in a separate process (takes about 2–3 s).
     public func scheduleCheck() {
-        guard demoCardHolder == nil else { return }
+        guard demoCard == nil else { return }
         checkDue = false  // this one is of the cards now
         let fromCheck = platform.certificatesFromCheck
         // With the certificates from the check, it runs also without any known yet.

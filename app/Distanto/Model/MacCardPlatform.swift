@@ -10,16 +10,17 @@ extension CardPlatform {
     /// `CardReaderWatcher`, waking from NSWorkspace.
     @MainActor static var mac: CardPlatform {
         #if DEBUG
-            // `DISTANTO_DEMO_CARD=<holder>`: screenshots of the documentation (never in a release).
-            let demoCardHolder = ProcessInfo.processInfo.environment["DISTANTO_DEMO_CARD"]
+            // `DISTANTO_DEMO_CARD=<holder>` (and `DISTANTO_DEMO_CARD_STATE`): screenshots of the
+            // documentation (never in a release).
+            let demoCard = DemoCard(environment: ProcessInfo.processInfo.environment)
         #else
-            let demoCardHolder: String? = nil
+            let demoCard: DemoCard? = nil
         #endif
         let logger = AppLogger.unified(category: "card")
         return CardPlatform(
             readCertificates: MacCardWatch.readCertificates,
             watch: { report in MacCardWatch(logger: logger, report: report) },
-            checkExecutable: Bundle.main.executableURL, logger: logger, demoCardHolder: demoCardHolder)
+            checkExecutable: Bundle.main.executableURL, logger: logger, demoCard: demoCard)
     }
 }
 

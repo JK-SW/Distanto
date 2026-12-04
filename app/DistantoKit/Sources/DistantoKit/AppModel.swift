@@ -365,6 +365,10 @@ public final class AppModel {
     // MARK: - Middleware and connection
 
     public func refreshMiddleware() {
+        if cards.demoWithoutMiddleware {  // a screenshot of the missing card software
+            (moduleProblem, middleware, cards.module) = (nil, nil, nil)
+            return
+        }
         let configured = selectedProfile?.pkcs11Module
         let approvals = moduleApprovals
         // The module is loaded into the client and sees the PIN (`ModuleTrust`).

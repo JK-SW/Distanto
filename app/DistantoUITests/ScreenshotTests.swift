@@ -47,6 +47,7 @@ final class ScreenshotTests: XCTestCase {
         app.launchEnvironment["DISTANTO_DATA_DIR"] = dataDirectory?.path(percentEncoded: false)
         app.launchEnvironment["DISTANTO_APPEARANCE"] = "light"
         app.launchEnvironment["DISTANTO_DEMO_CARD"] = environment["DISTANTO_DEMO_CARD"] ?? "Jane Doe"
+        app.launchEnvironment["DISTANTO_DEMO_CARD_STATE"] = environment["DISTANTO_DEMO_CARD_STATE"]
         app.launchArguments += [
             "-AppleLanguages", "(\(language))",
             "-AppleLocale", ["en": "en_US", "cs": "cs_CZ", "sk": "sk_SK"][language] ?? language,
