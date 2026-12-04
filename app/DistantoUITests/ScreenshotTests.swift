@@ -53,6 +53,9 @@ final class ScreenshotTests: XCTestCase {
             "-AppleLocale", ["en": "en_US", "cs": "cs_CZ", "sk": "sk_SK"][language] ?? language,
             "-SUEnableAutomaticChecks", "NO",
             "-DonationPromptDisabled", "YES",
+            // Not the windows macOS saved for the installed app (the same bundle ID): it may have
+            // quit with none open, and the window would never appear.
+            "-ApplePersistenceIgnoreState", "YES",
         ]
         app.launch()
 

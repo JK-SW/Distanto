@@ -46,6 +46,8 @@ Balíček přidá do systému repozitář Distanta, takže nové verze přicház
 (viz [Aktualizace](#aktualizace)). Repozitář je podepsaný klíčem projektu s otiskem
 `5F63 9D07 057C 0578 B297 7BA3 69A8 0465 D32B 304C`; na Fedoře a RHEL se na něj `dnf` při první aktualizaci zeptá.
 
+<img src="images/cs/linux-main-window.png" width="560" alt="Distanto na Linuxu (GNOME)">
+
 ## Nastavení připojení
 
 1. Spusťte Distanto a klikněte na **Nastavit připojení**
