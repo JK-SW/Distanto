@@ -61,13 +61,17 @@ targets:
         SUScheduledCheckInterval: 86400
         SUAllowsAutomaticUpdates: false
         # Remote Desktop files open in Distanto from Finder (Open With; double-click where no other
-        # app owns them). The type as Windows App declares it; Windows App stays their default app.
-        # Its name is translated in Resources/InfoPlist.xcstrings.
+        # app owns them); Windows App stays their default app. Claimed by the extension, not by the
+        # type: Windows App exports com.microsoft.uti.rdpfile without conforming to public.data, so
+        # macOS gives .rdp files a dynamic type and a claim of the type never matches (Windows App
+        # claims the extension too). The imported type names the files where Windows App is not
+        # installed. Its name is translated in Resources/InfoPlist.xcstrings.
         CFBundleDocumentTypes:
           - CFBundleTypeName: Remote Desktop connection
             CFBundleTypeRole: Viewer
             LSHandlerRank: Alternate
-            LSItemContentTypes: [com.microsoft.uti.rdpfile]
+            CFBundleTypeExtensions: [rdp]
+            CFBundleTypeMIMETypes: [application/x-rdp]
         UTImportedTypeDeclarations:
           - UTTypeIdentifier: com.microsoft.uti.rdpfile
             UTTypeDescription: Remote Desktop connection
