@@ -18,6 +18,16 @@ struct WelcomeTextsTests {
         #expect(step.advice == nil && !step.offersMiddlewareDownload)
     }
 
+    /// While the card is checked: its holder, with a spinner (the step's tone), not a bare number.
+    @Test func checkedCardShowsTheHolder() {
+        let readiness = CardReadiness.checking(Self.certificate, expiresInDays: nil)
+        let step = Welcome.CardStep(readiness, locale: .texts(in: "en"), timeZone: Self.utc)
+        #expect(step.title.key == "Checking the card: %@" && step.title.arguments == [.text("Jan Novák")])
+        #expect(step.detail == nil && step.advice == nil)
+        #expect(readiness.stepTone == .info && readiness.tone == .neutral)
+        #expect(CardReadiness.noCard.stepTone == CardReadiness.noCard.tone)
+    }
+
     @Test func expiringCertificateWarns() {
         let readiness = CardReadiness.ready(Self.certificate, expiresInDays: 3)
         let step = Welcome.CardStep(readiness, locale: .texts(in: "en"), timeZone: Self.utc)

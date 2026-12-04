@@ -243,9 +243,12 @@ public final class AppModel {
 
     /// Everything needed to connect is in place.
     /// Connect is possible while the card check still runs; connecting then waits for its result.
-    /// One rule with what the window shows: Connect works exactly while the card reads as ready.
+    /// One rule with what the window shows: Connect works while the card is ready or being checked.
     public var isReadyToConnect: Bool {
-        guard case .ready = cardReadiness else { return false }
+        switch cardReadiness {
+        case .ready, .checking: break  // Connect waits for the check
+        default: return false
+        }
         return !isBusy && selectedProfile?.gateway != nil
     }
 
@@ -265,7 +268,10 @@ public final class AppModel {
         CardReadiness.evaluate(
             moduleProblem: moduleProblem, hasMiddleware: middleware != nil,
             cards: InsertedCards(
-                certificates: cards.certificates, isReading: cards.isReadingCard, needsReinsert: cardNeedsReinsert),
+                certificates: cards.certificates, isReading: cards.isReadingCard, needsReinsert: cardNeedsReinsert,
+                // Not a check of a card the module confirmed already (after waking up): it stays ready.
+                isChecking: cards.isCheckPending
+                    && !(signInCertificate.map { cards.confirmedSHA1s.contains($0.sha1) } ?? false)),
             signInCertificate: signInCertificate, at: Date())
     }
 

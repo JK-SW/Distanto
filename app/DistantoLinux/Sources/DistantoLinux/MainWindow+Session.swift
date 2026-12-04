@@ -201,7 +201,7 @@ extension MainWindow {
             parts.append(cardSpinner)
         }
         if let mark = row.mark {
-            var status = [icon("media-record-symbolic", size: 8, mark.tone.styleClass)]
+            var status = mark.hasDot ? [icon("media-record-symbolic", size: 8, mark.tone.styleClass)] : []
             if let word = mark.word?.text {
                 status.append(label(word.translated(), "caption-heading", mark.tone.styleClass))
             }

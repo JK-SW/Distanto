@@ -15,12 +15,36 @@ struct CardReadinessTests {
 
     func evaluate(
         moduleProblem: ModuleProblem? = nil, hasMiddleware: Bool = true, needsReinsert: Bool = false,
-        signIn: CardCertificate? = nil, certificates: [CardCertificate] = [], isReading: Bool = false
+        signIn: CardCertificate? = nil, certificates: [CardCertificate] = [], isReading: Bool = false,
+        isChecking: Bool = false
     ) -> CardReadiness {
         CardReadiness.evaluate(
             moduleProblem: moduleProblem, hasMiddleware: hasMiddleware,
-            cards: InsertedCards(certificates: certificates, isReading: isReading, needsReinsert: needsReinsert),
+            cards: InsertedCards(
+                certificates: certificates, isReading: isReading, needsReinsert: needsReinsert, isChecking: isChecking),
             signInCertificate: signIn, at: now)
+    }
+
+    /// The certificates macOS lists at once are shown while the card software checks the card, but
+    /// the card reads ready only once it is checked; problems still come first.
+    @Test func checkedBeforeReady() {
+        let valid = cert("a", expiresIn: 300)
+        let checking = evaluate(signIn: valid, certificates: [valid], isChecking: true)
+        #expect(checking == .checking(valid, expiresInDays: nil) && checking.certificate == valid)
+        #expect(checking.tone == .neutral && !checking.needsNotice)
+        #expect(checking.summary == CardReadiness.checking)
+        #expect(evaluate(needsReinsert: true, signIn: valid, certificates: [valid], isChecking: true) == .needsReinsert)
+        #expect(evaluate(isChecking: true) == .noCard)
+        // A certificate that expires soon is warned about meanwhile too, still "checking".
+        let soon = cert("b", expiresIn: 5)
+        let checkingSoon = evaluate(signIn: soon, certificates: [soon], isChecking: true)
+        #expect(checkingSoon == .checking(soon, expiresInDays: 5) && checkingSoon.tone == .warning)
+        #expect(
+            checkingSoon.needsNotice
+                && checkingSoon.expiryShort == CardReadiness.ready(soon, expiresInDays: 5).expiryShort)
+        #expect(checkingSoon.title == CardReadiness.ready(soon, expiresInDays: 5).title)
+        #expect(evaluate(signIn: valid, certificates: [valid]).certificate == valid)
+        #expect(CardReadiness.noCard.certificate == nil)
     }
 
     @Test func aModuleProblemComesFirst() {

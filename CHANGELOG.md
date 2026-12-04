@@ -20,6 +20,8 @@ verze se číslují podle [Semantic Versioning](https://semver.org/lang/cs/). Ak
   po importu. Během připojení nebo při otevřeném nastavení připojení Distanto řekne, proč soubor teď neotevře.
 
 ### Změněno
+- Dokud ovladač karty kartu po spuštění nebo vložení ověřuje, je u ní „Ověřuji…“ místo „Připravena“ (na Macu se jméno
+  z karty objeví hned, ověření trvá několik sekund). Připojit lze i během ověření.
 - Nabídka měřítka v liště okna vzdálené plochy končí na 300 % jako nabídka v nastavení připojení (dřív až 500 %).
 - Obrázek monitoru s kartou (na uvítací obrazovce a v přehledu připojení) má zvýrazňovací barvu systému, stejně jako
   tlačítka vedle něj (Nastavení systému → Vzhled → Zvýrazňovací barva; dřív vždy modrý).

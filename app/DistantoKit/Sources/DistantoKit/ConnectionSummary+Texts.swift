@@ -33,6 +33,7 @@ extension ConnectionSummary.Mark.Word {
         case .ready: "Ready"
         case .reachable: "Reachable"
         case .unreachable: "Unreachable"
+        case .checking: "Checking…"
         case .expiry(let readiness): readiness.expiryShort
         }
     }

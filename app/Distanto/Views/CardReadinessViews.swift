@@ -62,7 +62,7 @@ struct CardStatusTile: View {
                 )
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 1) {
-                if case .ready(let certificate, _, _) = readiness {
+                if let certificate = readiness.certificate {
                     Text(certificate.holderName)
                         .font(.callout.weight(.semibold))
                         .lineLimit(1)
