@@ -35,6 +35,8 @@ final class MainWindow {
     var menuButtons: (sidebar: Widget?, welcome: Widget?)
     /// Connect, Cancel or Disconnect of the shown connection (it gets the focus back after drawing).
     private var mainButton: Widget?
+    /// The spinner next to the card's state in the overview, shown in place (`showCardActivity`).
+    var cardSpinner: Widget?
     private var editorDialog: ProfileEditorDialog?
     private lazy var logWindow = ConnectionLogWindow(model: model)
 
@@ -144,6 +146,7 @@ final class MainWindow {
             // Drawing anew replaces the button: one a user stands on (Cancel during the steps) keeps the focus.
             let hadFocus = mainButton.map { gtk_widget_has_focus($0) != 0 } ?? false
             mainButton = nil
+            cardSpinner = nil
             let drawn = shown.flatMap { draw($0) }
             if case .welcome = shown {
                 adw_toolbar_view_set_content(welcomePage, drawn)
@@ -158,6 +161,7 @@ final class MainWindow {
             }
             if hadFocus, let mainButton { gtk_widget_grab_focus(mainButton) }
         }
+        showCardActivity()
         for button in lockedWhileBusy + editButtons + noticeButtons {
             gtk_widget_set_sensitive(button, model.isBusy ? 0 : 1)
         }
@@ -325,28 +329,6 @@ final class MainWindow {
     }
 
     // MARK: - The selected connection
-
-    func overviewRow(_ row: ConnectionSummary.Row) -> Widget? {
-        let name = label(row.kind.label.translated(), "dim-label")
-        gtk_widget_set_size_request(name, 110, -1)
-        let value = label(
-            row.value.text(locale: Texts.locale).translated(), row.value.isState ? "dim-label" : "heading")
-        gtk_label_set_ellipsize(cast(value), PANGO_ELLIPSIZE_MIDDLE)
-        gtk_widget_set_hexpand(value, 1)
-        var parts = [name, value]
-        if let mark = row.mark {
-            var status = [icon("media-record-symbolic", size: 8, mark.tone.styleClass)]
-            if let word = mark.word?.text {
-                status.append(label(word.translated(), "caption-heading", mark.tone.styleClass))
-            }
-            parts.append(box(GTK_ORIENTATION_HORIZONTAL, spacing: 6, status))
-        }
-        let line = gtk_list_box_row_new()
-        gtk_list_box_row_set_activatable(cast(line), 0)
-        gtk_list_box_row_set_child(
-            cast(line), margins(box(GTK_ORIENTATION_HORIZONTAL, spacing: 12, parts), vertical: 12, horizontal: 14))
-        return line
-    }
 
     func connectButton(_ kind: SessionButton, enabled: Bool) -> Widget? {
         let button = styled(gtk_button_new_with_label(kind.title.translated()), "pill")

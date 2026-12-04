@@ -55,9 +55,9 @@ extension CardPlatform {
     /// Waking up (logind) checks the cards again.
     @MainActor static func linux(executable: URL) -> CardPlatform {
         #if DEBUG
-            let demoCardHolder = ProcessInfo.processInfo.environment["DISTANTO_DEMO_CARD"]
+            let demoCard = DemoCard(environment: ProcessInfo.processInfo.environment)
         #else
-            let demoCardHolder: String? = nil
+            let demoCard: DemoCard? = nil
         #endif
         let logger = AppLogger.standardError(category: "card")
         return CardPlatform(
@@ -66,7 +66,7 @@ extension CardPlatform {
                 LinuxSleepWatch.watch(report: report, logger: logger)
                 return LinuxCardWatch(logger: logger, report: report)
             },
-            checkExecutable: executable, logger: logger, demoCardHolder: demoCardHolder,
+            checkExecutable: executable, logger: logger, demoCard: demoCard,
             certificatesFromCheck: { $0.cardCertificates(logger: logger) }, checkTimeout: PKCS11CardReading.readTimeout)
     }
 }

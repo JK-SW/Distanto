@@ -21,6 +21,8 @@ verze se číslují podle [Semantic Versioning](https://semver.org/lang/cs/). Ak
 - Nabídka měřítka v liště okna vzdálené plochy končí na 300 % jako nabídka v nastavení připojení (dřív až 500 %).
 - Obrázek monitoru s kartou (na uvítací obrazovce a v přehledu připojení) má zvýrazňovací barvu systému, stejně jako
   tlačítka vedle něj (Nastavení systému → Vzhled → Zvýrazňovací barva; dřív vždy modrý).
+- Linux: u karty v přehledu připojení se při kontrole a načítání karty točí kolečko jako na Macu; datum platnosti
+  certifikátu a stavy se zalamují místo zkrácení a hlášky mají ikonu zarovnanou s textem.
 
 ### Opraveno
 - Linux: okno vzdálené plochy „Automaticky (80 % obrazovky)“ mělo vždy 1024 × 768 bodů; na malé obrazovce se nevešlo,

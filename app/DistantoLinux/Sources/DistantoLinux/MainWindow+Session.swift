@@ -180,3 +180,50 @@ extension FailureSymbol {
         }
     }
 }
+
+extension MainWindow {
+    func overviewRow(_ row: ConnectionSummary.Row) -> Widget? {
+        let name = label(row.kind.label.translated(), "dim-label")
+        gtk_widget_set_size_request(name, 110, -1)
+        let value = label(
+            row.value.text(locale: Texts.locale).translated(), row.value.isState ? "dim-label" : "heading")
+        if case .name = row.value {
+            gtk_label_set_ellipsize(cast(value), PANGO_ELLIPSIZE_MIDDLE)  // an address keeps both ends
+        } else {
+            // A date or a state is read whole ("Valid until 14 December 2026" next to its mark).
+            gtk_label_set_wrap(cast(value), 1)
+        }
+        gtk_widget_set_hexpand(value, 1)
+        var parts = [name, value]
+        if row.kind == .card {
+            // As the macOS app's: next to the card's state (a check of a ready card keeps Connect).
+            cardSpinner = spinner()
+            parts.append(cardSpinner)
+        }
+        if let mark = row.mark {
+            var status = [icon("media-record-symbolic", size: 8, mark.tone.styleClass)]
+            if let word = mark.word?.text {
+                status.append(label(word.translated(), "caption-heading", mark.tone.styleClass))
+            }
+            parts.append(box(GTK_ORIENTATION_HORIZONTAL, spacing: 6, status))
+        }
+        let line = gtk_list_box_row_new()
+        gtk_list_box_row_set_activatable(cast(line), 0)
+        gtk_list_box_row_set_child(
+            cast(line), margins(box(GTK_ORIENTATION_HORIZONTAL, spacing: 12, parts), vertical: 12, horizontal: 14))
+        return line
+    }
+
+    /// The overview's card spinner while the card is read or checked (as the macOS app's
+    /// CardCheckIndicator), shown and hidden in place: drawing the detail anew would take the focus
+    /// and the scroll position at every check.
+    func showCardActivity() {
+        guard let cardSpinner else { return }
+        let active = model.isCardActive
+        gtk_widget_set_visible(cardSpinner, active ? 1 : 0)
+        guard active else { return gtk_spinner_stop(cast(cardSpinner)) }
+        gtk_spinner_start(cast(cardSpinner))
+        let activity = model.cards.isChecking ? CardReadiness.checking : CardReadiness.reading.summary
+        gtk_widget_set_tooltip_text(cardSpinner, activity.translated())
+    }
+}

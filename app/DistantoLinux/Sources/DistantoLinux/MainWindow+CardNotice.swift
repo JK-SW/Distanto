@@ -24,7 +24,10 @@ extension MainWindow {
     /// the browser.
     func middlewareDownloadLink() -> Widget? {
         guard let url = PKCS11ModuleLocator.knownMiddleware.first?.downloadURL else { return nil }
-        let link = gtk_link_button_new_with_label(url.absoluteString, CardReadiness.downloadMiddleware.translated())
+        // Without the button's side padding: in line with the notice's text.
+        let link = styled(
+            gtk_link_button_new_with_label(url.absoluteString, CardReadiness.downloadMiddleware.translated()),
+            "inline-link")
         gtk_widget_set_halign(link, GTK_ALIGN_START)
         return link
     }
@@ -33,8 +36,11 @@ extension MainWindow {
     /// lines, in a framed row.
     func notice(icon name: String?, _ tone: StatusTone, _ lines: [Widget?]) -> Widget? {
         let mark = name.map { icon($0, size: 24, tone.styleClass) } ?? spinner(size: 24)
-        gtk_widget_set_valign(mark, GTK_ALIGN_START)
         let text = box(GTK_ORIENTATION_VERTICAL, spacing: 4, lines)
+        // One text (a heading alone, even wrapped) beside the icon's middle; more texts start at its top.
+        let alignment = lines.compactMap { $0 }.count == 1 ? GTK_ALIGN_CENTER : GTK_ALIGN_START
+        gtk_widget_set_valign(mark, alignment)
+        gtk_widget_set_valign(text, alignment)
         gtk_widget_set_hexpand(text, 1)
         let row = gtk_list_box_row_new()
         gtk_list_box_row_set_activatable(cast(row), 0)

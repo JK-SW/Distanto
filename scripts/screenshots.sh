@@ -3,6 +3,7 @@
 # card and example addresses, so no real name or address appears. Drives the debug build with
 # the ScreenshotTests UI test and scripts/screenshot-server.swift; needs an unlocked desktop session and Screen Recording permission
 # for the terminal. Usage: scripts/screenshots.sh [language…]   (default: cs sk en)
+# DISTANTO_DEMO_CARD_STATE=<state> shows the demo card in another state (DemoCard.State; ready by default).
 source "$(dirname "$0")/common.sh"
 cd "$ROOT"
 "$ROOT/scripts/generate-project.sh" >/dev/null
@@ -35,6 +36,7 @@ for lang in "${LANGUAGES[@]}"; do
   until grep -q ready "$work/server.log" 2>/dev/null; do sleep 0.5; done
   TEST_RUNNER_DISTANTO_SCREENSHOTS_LANGUAGE="$lang" \
   TEST_RUNNER_DISTANTO_DEMO_CARD="$holder" TEST_RUNNER_DISTANTO_SCREENSHOTS_CONNECTION="$connection" \
+  TEST_RUNNER_DISTANTO_DEMO_CARD_STATE="${DISTANTO_DEMO_CARD_STATE:-}" \
     xcodebuild -project app/Distanto.xcodeproj -scheme Distanto -configuration Debug \
       -destination "platform=macOS,arch=arm64" -derivedDataPath "$BUILD/DerivedData" \
       -resultBundlePath "$work/result.xcresult" -only-testing:DistantoUITests/ScreenshotTests -quiet test \

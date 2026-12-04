@@ -47,7 +47,7 @@ struct CardMonitorTests {
     ///   - checkTakes: how long the card check runs, in seconds.
     ///   - fromCheck: the certificates come from the check (Linux): each one's DER is its holder's name.
     func monitor(
-        checkOutput: PKCS11ProbeResult? = nil, checkTakes: String = "0", demoCardHolder: String? = nil,
+        checkOutput: PKCS11ProbeResult? = nil, checkTakes: String = "0", demoCard: DemoCard? = nil,
         fromCheck: Bool = false, checkTimeout: Duration = PKCS11ProbeResult.checkTimeout
     ) throws -> CardMonitor {
         let script = directory.appending(path: "check.sh")
@@ -74,7 +74,7 @@ struct CardMonitorTests {
                 fake.report = report
                 return nil
             },
-            checkExecutable: script, logger: .none, demoCardHolder: demoCardHolder,
+            checkExecutable: script, logger: .none, demoCard: demoCard,
             certificatesFromCheck: fromCheck ? Self.describe : nil, checkTimeout: checkTimeout)
         return CardMonitor(platform: platform)
     }
@@ -220,7 +220,7 @@ struct CardMonitorTests {
 
     @Test func aDemoCardNeedsNoPlatform() throws {
         defer { try? FileManager.default.removeItem(at: directory) }
-        let monitor = try monitor(demoCardHolder: "Jan Novák")
+        let monitor = try monitor(demoCard: DemoCard(holder: "Jan Novák"))
         #expect(monitor.certificates.map(\.holderName) == ["Jan Novák"] && monitor.pkcs11State == .ready)
         #expect(fake.report == nil && fake.reads == 0)
     }
