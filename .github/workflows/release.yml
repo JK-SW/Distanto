@@ -5,6 +5,13 @@ name: Release
 # Two jobs: `build` runs the build tools from Homebrew and never sees the signing key or a token
 # that can write; `publish` installs nothing, signs the archive `build` made for Sparkle (and checks
 # the signature with the public key in the app) and creates the release.
+#
+# Linux, only with the repository variable RELEASE_LINUX = true (Settings → Secrets and variables →
+# Actions → Variables): `linux` builds, tests and packages without secrets (linux.yml);
+# `publish-linux` signs the .rpm and writes the APT and DNF repositories with the key in the secret
+# LINUX_REPO_GPG_KEY (tools only from Ubuntu's signed archive); `publish` attaches the packages to
+# the release; then `deploy-pages` puts the repositories on the repository's GitHub Pages
+# (Settings → Pages → Source: GitHub Actions) – the packages add them (scripts/package-deb.sh).
 on:
   push:
     branches: [main]
@@ -71,8 +78,65 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
+  linux:
+    if: vars.RELEASE_LINUX == 'true'
+    uses: ./.github/workflows/linux.yml
+
+  publish-linux:
+    needs: [build, linux]  # build fails on any branch but main
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Download packages
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: linux-packages
+          path: dist
+
+      - name: Install the repository tools
+        # From Ubuntu's signed archive only: this job holds the signing key.
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends rpm createrepo-c apt-utils
+
+      - name: Sign the packages and write the repositories
+        env:
+          LINUX_REPO_GPG_KEY: ${{ secrets.LINUX_REPO_GPG_KEY }}
+        run: |
+          [[ -n "$LINUX_REPO_GPG_KEY" ]] || { echo "::error::secret LINUX_REPO_GPG_KEY is not set"; exit 1; }
+          export GNUPGHOME="$RUNNER_TEMP/gnupg"
+          install -d -m 700 "$GNUPGHOME"
+          trap 'gpgconf --kill all; rm -rf "$GNUPGHOME"' EXIT
+          printf '%s\n' "$LINUX_REPO_GPG_KEY" | gpg --batch --quiet --import
+          scripts/make-linux-repo.sh "$RUNNER_TEMP/site" dist/distanto_*.deb dist/distanto-*.rpm
+          # The release attaches the files the repositories hold (the signed .rpm).
+          mkdir release
+          cp "$RUNNER_TEMP"/site/deb/pool/main/d/distanto/*.deb "$RUNNER_TEMP"/site/rpm/*/*.rpm release/
+          echo "SITE=$RUNNER_TEMP/site" >> "$GITHUB_ENV"
+
+      - name: Upload the repositories
+        uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
+        with:
+          path: ${{ env.SITE }}
+
+      - name: Upload the signed packages
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: linux-release
+          path: release/*
+          if-no-files-found: error
+          retention-days: 7
+
   publish:
-    needs: build  # fails on any branch but main
+    needs: [build, publish-linux]  # build fails on any branch but main
+    # Without Linux, publish-linux is skipped; with it, a failure stops the whole release (one version
+    # for both platforms). An urgent macOS release while Linux fails: RELEASE_LINUX = false, run again.
+    if: >-
+      !cancelled() && needs.build.result == 'success'
+      && (needs.publish-linux.result == 'success' || vars.RELEASE_LINUX != 'true')
     runs-on: macos-26
     permissions:
       contents: write
@@ -88,6 +152,13 @@ jobs:
         with:
           name: release
           path: dist
+
+      - name: Download Linux packages
+        if: vars.RELEASE_LINUX == 'true'
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: linux-release
+          path: dist/linux
 
       - name: Unpack the app
         run: |
@@ -125,6 +196,11 @@ jobs:
         run: |
           scripts/release-notes.sh > "$RUNNER_TEMP/release-notes.md"
           cd dist
+          linux=()
+          if [[ -d linux ]]; then
+            linux=(linux/*.deb linux/*.rpm)
+            [[ -f ${linux[0]} && -f ${linux[1]} ]] || { echo "::error::the Linux packages are missing"; exit 1; }
+          fi
           {
             cat "$RUNNER_TEMP/release-notes.md"
             printf '\n### Instalace\n'
@@ -132,9 +208,36 @@ jobs:
             printf 'Postup při prvním spuštění je v [návodu](https://github.com/JK-SW/Distanto/blob/main/docs/navod.cs.md).\n'
             # The transitional update is only for Sparkle in installations under the former name.
             printf '`Distanto-from-CardGate-%s.zip` je jen pro automatickou aktualizaci z CardGate – ručně ho nestahujte.\n' "$VERSION"
+            if [[ ${#linux[@]} -gt 0 ]]; then
+              deb="$(basename "${linux[0]}")" rpm="$(basename "${linux[1]}")"
+              printf '\n### Instalace na Linuxu\n'
+              printf -- '- Ubuntu 24.04 a novější, Linux Mint 22: stáhněte `%s` a nainstalujte ho příkazem `sudo apt install ./%s`.\n' "$deb" "$deb"
+              printf -- '- Fedora, RHEL / AlmaLinux / Rocky Linux 10: stáhněte `%s` a nainstalujte ho příkazem `sudo dnf install ./%s`.\n' "$rpm" "$rpm"
+              printf 'Balíček přidá repozitář Distanta – další verze pak přijdou s aktualizacemi systému.\n'
+            fi
             # The checksum only in the notes: GitHub shows each file's SHA-256 too.
-            printf '\n### Kontrolní součet SHA-256\n```\n'; shasum -a 256 "Distanto-$VERSION.zip"; printf '```\n'
+            printf '\n### Kontrolní součet SHA-256\n```\n'
+            shasum -a 256 "Distanto-$VERSION.zip"
+            for file in "${linux[@]}"; do (cd linux && shasum -a 256 "$(basename "$file")"); done
+            printf '```\n'
           } > notes.md
           gh release create "v$VERSION" "Distanto-$VERSION.zip" distanto-appcast.xml \
-            "Distanto-from-CardGate-$VERSION.zip" appcast.xml \
+            "Distanto-from-CardGate-$VERSION.zip" appcast.xml "${linux[@]}" \
             --repo "$GITHUB_REPOSITORY" --title "Distanto $VERSION" --notes-file notes.md --target "$GITHUB_SHA"
+
+  # After the release: the repositories never offer a version that has no release. If this fails,
+  # they keep offering the previous one until the job is run again.
+  deploy-pages:
+    needs: publish
+    if: vars.RELEASE_LINUX == 'true'
+    runs-on: ubuntu-24.04
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - name: Publish the repositories
+        id: deploy
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1

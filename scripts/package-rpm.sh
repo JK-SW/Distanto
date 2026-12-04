@@ -1,12 +1,15 @@
 #!/usr/bin/env bash
 # Linux: the .rpm package (Fedora, RHEL/AlmaLinux/Rocky 10) from the installed tree of
-# scripts/stage-linux.sh, into $BUILD/dist/distanto-VERSION-1.ARCH.rpm, then checks it. Built where
+# scripts/stage-linux.sh, into $DIST (build/dist)/distanto-VERSION-1.ARCH.rpm, then checks it. Built where
 # the .deb is (Ubuntu 24.04: glibc 2.39, as RHEL 10), with rpmbuild from Ubuntu's `rpm` package.
 # Requires: rpm finds the system libraries the programs are linked to by their names (sonames, the
 # same in every distribution); those SDL loads only when it runs (RUNTIME below) and the smart card
 # service are named here. The libraries the client brings along (usr/lib/distanto/lib) neither
 # provide nor require anything: the system's own OpenSSL or Kerberos stay the system's. The card's
 # PKCS#11 module (e.g. ProID+) comes from its maker, not from the package.
+# It adds Distanto's DNF repository (common.sh, LINUX_REPO_URL) and its key, so updates come with the
+# system's (configuration files; dnf asks once whether to trust the key). The release workflow signs
+# the package (scripts/make-linux-repo.sh).
 # The texts of the description are the software centre's (the metainfo stage-linux.sh wrote from
 # the catalog), so they are written in one place.
 source "$(dirname "$0")/common.sh"
@@ -39,6 +42,22 @@ tree="$work/root"
 cp -a "$STAGE" "$tree"
 # Readable and runnable by everyone, written by root only, whatever the umask was.
 chmod -R go+rX,go-w "$tree"
+check_repository_key
+repo_files=(/etc/yum.repos.d/distanto.repo /etc/pki/rpm-gpg/RPM-GPG-KEY-distanto)
+install -d -m 755 "$tree/etc/yum.repos.d" "$tree/etc/pki/rpm-gpg"
+install -m 644 "$LINUX_REPO_KEY" "$tree/etc/pki/rpm-gpg/RPM-GPG-KEY-distanto"
+# $basearch is dnf's (x86_64).
+cat >"$tree/etc/yum.repos.d/distanto.repo" <<EOF
+# Updates of Distanto, added by its package (removed with it).
+[distanto]
+name=Distanto
+baseurl=$LINUX_REPO_URL/rpm/\$basearch
+enabled=1
+gpgcheck=1
+repo_gpgcheck=1
+gpgkey=file:///etc/pki/rpm-gpg/RPM-GPG-KEY-distanto
+EOF
+chmod 644 "$tree/etc/yum.repos.d/distanto.repo"
 bundled="$tree/usr/lib/distanto/lib"
 [[ -d $bundled ]] || die "$bundled is missing"
 
@@ -106,17 +125,18 @@ cp -a "${tree//%/%%}/." "%{buildroot}/"
 /usr/share/distanto
 /usr/share/doc/distanto
 $files
+$(printf '%%config(noreplace) %s\n' "${repo_files[@]}")
 EOF
 
 log "Building the package"
-mkdir -p "$BUILD/dist"
+mkdir -p "$DIST"
 rpmbuild -bb --quiet --define "_topdir $work/rpmbuild" --define "_rpmdir $work/out" \
   --define "_build_name_fmt %%{NAME}-%%{VERSION}-%%{RELEASE}.%%{ARCH}.rpm" "$work/distanto.spec" \
   >"$work/rpmbuild.log" 2>&1 || { cat "$work/rpmbuild.log" >&2; die "rpmbuild failed"; }
 built=("$work"/out/distanto-*.rpm)
 [[ -f ${built[0]} ]] || die "rpmbuild made no package"
-rpm_file="$BUILD/dist/$(basename "${built[0]}")"
-rm -f "$BUILD"/dist/distanto-*.rpm
+rpm_file="$DIST/$(basename "${built[0]}")"
+rm -f "$DIST"/distanto-*.rpm
 mv "${built[0]}" "$rpm_file"
 
 log "Checking the package"
@@ -128,9 +148,13 @@ for file in /usr/bin/distanto /usr/lib/distanto/bin/sdl-freerdp "/usr/share/appl
   grep -qxF "$file" <<<"$contents" || die "$file is missing from the package"
 done
 # It owns no directory of the system (/usr/share/applications…).
-for directory in /usr /usr/bin /usr/lib /usr/share /usr/share/applications /usr/share/icons /usr/share/mime; do
+for directory in /usr /usr/bin /usr/lib /usr/share /usr/share/applications /usr/share/icons /usr/share/mime \
+  /etc /etc/yum.repos.d /etc/pki /etc/pki/rpm-gpg; do
   if grep -qxF "$directory" <<<"$contents"; then die "the package owns $directory"; fi
 done
+# The repository's files are its configuration files.
+[[ "$(rpm -qp --configfiles "$rpm_file" 2>/dev/null | sort)" == "$(printf '%s\n' "${repo_files[@]}" | sort)" ]] \
+  || die "the repository's files are not configuration files of the package"
 # Every file belongs to root.
 if rpm -qp --qf '[%{FILEUSERNAME}:%{FILEGROUPNAME}\n]' "$rpm_file" 2>/dev/null | grep -qv '^root:root$'; then
   die "files not owned by root"

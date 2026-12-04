@@ -1,0 +1,128 @@
+name: Linux
+
+# The Linux client and app: built, tested and packaged (.deb, .rpm) with the packages' repositories
+# checked end to end; the packages are the artifact `linux-packages`. Called by CI on every push and
+# pull request and by the release workflow (which signs and publishes them).
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build, test and package
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install build tools
+        # The list in README.en.md (Building, Linux).
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends build-essential clang cmake ninja-build \
+            pkg-config patchelf curl rsync libpcsclite-dev \
+            libx11-dev libxext-dev libxrandr-dev libxcursor-dev libxi-dev libxss-dev libxtst-dev \
+            libxkbcommon-dev libwayland-dev wayland-protocols libdecor-0-dev libegl-dev libgl-dev \
+            libdrm-dev libgbm-dev libpulse-dev libdbus-1-dev libudev-dev libcurl4-openssl-dev \
+            libadwaita-1-dev desktop-file-utils appstream shared-mime-info rpm createrepo-c apt-utils
+
+      - name: Show toolchain
+        run: clang --version && cmake --version
+
+      - name: Restore dependency build
+        id: cache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: build/prefix
+          key: deps-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('scripts/deps.lock', 'scripts/common.sh', 'scripts/build-deps.sh', 'patches/**/*.patch') }}
+
+      - name: Build dependencies
+        if: steps.cache.outputs.cache-hit != 'true'
+        run: scripts/build-deps.sh
+
+      - name: Assemble and check FreeRDP client
+        run: scripts/assemble-helper.sh
+
+      - name: Linux checks
+        run: scripts/test-linux.sh
+
+      - name: Restore Swift toolchain
+        id: swift-cache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.local/share/swiftly
+          key: swift-${{ runner.os }}-${{ runner.arch }}-6.4.3-swiftly-1.2.0
+
+      - name: Install Swift
+        # swiftly (pinned, SHA-256 checked here) checks the toolchain's signature itself. The
+        # toolchain is the one the Linux port is tested with; change it together with the cache key.
+        env:
+          SWIFT_VERSION: 6.4.3
+          SWIFTLY_VERSION: 1.2.0
+          SWIFTLY_SHA256: 0b26b568811404374c7d7f07276b6aad4145db5d1893a45f307de6a94ca8d9c3
+          CACHED: ${{ steps.swift-cache.outputs.cache-hit }}
+        run: |
+          # swiftly's own directories, set explicitly (it does not read them from $HOME).
+          home="$HOME/.local/share/swiftly"
+          export SWIFTLY_HOME_DIR="$home" SWIFTLY_BIN_DIR="$home/bin" SWIFTLY_TOOLCHAINS_DIR="$home/toolchains"
+          if [[ $CACHED != true ]]; then
+            # Outside the checkout: `install --use` would write a .swift-version file into it.
+            cd "$RUNNER_TEMP"
+            archive="swiftly-$SWIFTLY_VERSION-x86_64.tar.gz"
+            curl -fsSLO "https://download.swift.org/swiftly/linux/$archive"
+            echo "$SWIFTLY_SHA256  $archive" | sha256sum -c -
+            tar zxf "$archive"
+            ./swiftly init --quiet-shell-followup --assume-yes --skip-install
+            . "$home/env.sh"
+            swiftly install --use "$SWIFT_VERSION"
+          fi
+          {
+            echo "SWIFTLY_HOME_DIR=$SWIFTLY_HOME_DIR"
+            echo "SWIFTLY_BIN_DIR=$SWIFTLY_BIN_DIR"
+            echo "SWIFTLY_TOOLCHAINS_DIR=$SWIFTLY_TOOLCHAINS_DIR"
+          } >> "$GITHUB_ENV"
+          echo "$SWIFTLY_BIN_DIR" >> "$GITHUB_PATH"
+          "$SWIFTLY_BIN_DIR/swift" --version
+
+      - name: Unit tests (DistantoKit)
+        run: swift test --package-path app/DistantoKit
+
+      - name: Build and test the Linux app
+        run: swift test --package-path app/DistantoLinux
+
+      - name: Installed layout (release build)
+        run: scripts/stage-linux.sh
+
+      - name: Debian package (installs with its dependencies, then runs)
+        run: |
+          scripts/package-deb.sh
+          sudo apt-get install -y --no-install-recommends ./build/dist/distanto_*.deb
+          distanto --version
+          test -f /usr/share/applications/io.github.jk_sw.Distanto.desktop
+          # The packages' triggers registered the type of .rdp files.
+          grep -q ':application/x-rdp:\*\.rdp$' /usr/share/mime/globs2
+
+      - name: RPM package (the released one installs in AlmaLinux 10 with its dependencies, then runs)
+        run: |
+          scripts/package-rpm.sh
+          docker run --rm -v "$PWD/build/dist:/dist:ro" almalinux:10 bash -euc '
+            dnf install -y -q --setopt=install_weak_deps=False /dist/distanto-*.rpm
+            distanto --version
+            grep -qx "baseurl=https://jk-sw.github.io/Distanto/rpm/\$basearch" /etc/yum.repos.d/distanto.repo'
+
+      - name: Package repositories (a throwaway key; installs through apt and dnf in Ubuntu, Fedora, AlmaLinux 10)
+        # Released versions, changed on purpose (a new Fedora: bump it here).
+        run: scripts/test-linux-repo.sh ubuntu:24.04 fedora:45 almalinux:10
+
+      - name: Upload packages
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: linux-packages
+          path: |
+            build/dist/distanto_*.deb
+            build/dist/distanto-*.rpm
+          if-no-files-found: error
+          retention-days: 7

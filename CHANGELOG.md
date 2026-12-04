@@ -6,6 +6,8 @@ verze se číslují podle [Semantic Versioning](https://semver.org/lang/cs/). Ak
 ## [Unreleased]
 
 ### Přidáno
+- Linux: balíčky .deb (Ubuntu, Linux Mint) a .rpm (Fedora, RHEL / AlmaLinux / Rocky Linux 10) přidají do systému
+  repozitář Distanta podepsaný klíčem projektu – další verze pak přicházejí s aktualizacemi systému (apt, dnf).
 - Linux: lišta připojení nahoře v okně vzdálené plochy (najetím myší k hornímu okraji, po přechodu na celou obrazovku se na
   chvíli ukáže sama; špendlíkem zůstane): měřítko plochy (⊖, nabídka procent, ⊕), záznam připojení, celá obrazovka /
   okno, minimalizovat, odpojit.
