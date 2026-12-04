@@ -79,6 +79,18 @@ struct LinuxPathsTests {
 }
 
 struct LinuxLookTests {
+    @MainActor @Test func thePINDialogIsShownAsTheApp() {
+        let program = g_get_prgname().map { String(cString: $0) }
+        let name = g_get_application_name().map { String(cString: $0) }
+        defer {  // as they were for the other tests
+            if let program { g_set_prgname(program) }
+            if let name { g_set_application_name(name) }
+        }
+        PINWindow.nameAsTheApp()
+        #expect(g_get_prgname().map { String(cString: $0) } == LinuxPaths.applicationID)
+        #expect(g_get_application_name().map { String(cString: $0) } == "Distanto")
+    }
+
     @Test func tonesUseLibadwaitasStyles() {
         let tones: [StatusTone] = [.success, .warning, .error, .info, .neutral]
         #expect(tones.map(\.styleClass) == ["success", "warning", "error", "accent", "dim-label"])

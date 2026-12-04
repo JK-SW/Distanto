@@ -34,6 +34,7 @@ verze se číslují podle [Semantic Versioning](https://semver.org/lang/cs/). Ak
 - Linux: bez běžícího zvukového serveru se Distanto připojí bez zvuku (dřív připojení po přihlášení selhalo).
 - Linux: název připojení v záhlaví okna vzdálené plochy se s diakritikou a pomlčkou už nezobrazuje rozsypaně
   (např. „krÃ¡snÃ©“ místo „krásné“) a okno vzdálené plochy patří v panelu pod ikonu Distanta (dřív mělo vlastní).
+- Linux: okno PINu patří v panelu pod ikonu Distanta (dřív se ukázalo jako neznámá aplikace s vlastní ikonou).
 - Když připojení selže až při zapínání kanálů (schránka, zvuk, displej), klient vzdálené plochy už při ukončení nespadne
   a Distanto ukáže skutečnou chybu připojení.
 - Záznam prvního připojení k počítači už nehlásí, že se jeho certifikát změnil a že vás může někdo odposlouchávat:

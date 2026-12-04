@@ -61,6 +61,7 @@ final class PINWindow {
         let prompt = arguments.prefix { !$0.hasPrefix("-") }.joined(separator: " ")
         MainLoop.attachMainQueue()
         // Its own instance: the app's (with the same ID) is running and would take the activation.
+        nameAsTheApp()
         let application = adw_application_new(LinuxPaths.applicationID, G_APPLICATION_NON_UNIQUE)
         g_signal_connect_data(
             application, "activate", unsafeBitCast(activatePIN, to: GCallback.self),
@@ -72,6 +73,15 @@ final class PINWindow {
             nil, GConnectFlags(rawValue: 0))
         g_application_run(cast(application), 0, nil)
         quit(1)
+    }
+
+    /// Its instance is not registered on D-Bus, so GTK names its window by the program (Wayland
+    /// app_id, X11 class): with the app's ID the desktop shows it as Distanto, with its icon (else
+    /// as an unknown app, "distanto"). The application's name (screen readers) is then "Distanto",
+    /// not that ID GLib would take from the program. Before GTK starts.
+    static func nameAsTheApp() {
+        g_set_prgname(LinuxPaths.applicationID)
+        g_set_application_name("Distanto")
     }
 
     /// Ends the dialog process at once (`_exit`): the cleanup of the libraries while the card's PIN
