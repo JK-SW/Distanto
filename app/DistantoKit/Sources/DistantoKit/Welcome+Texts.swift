@@ -17,14 +17,11 @@ public enum Welcome {
         /// The detail says the certificate expires soon (shown in orange).
         public let detailIsWarning: Bool
         public let advice: LocalizedText?
-        /// Instead of the advice: the link to the card software (`CardReadiness.downloadMiddleware`).
-        public let offersMiddlewareDownload: Bool
 
         /// `locale`: of the language the texts are shown in (`Locale.texts(in:)`), for the date.
         public init(_ readiness: CardReadiness, locale: Locale, timeZone: TimeZone = .current) {
             var detail: LocalizedText?
             var warning = false
-            var advice = readiness.advice
             switch readiness {
             case .ready(let certificate, let days, _):
                 title = "Card ready: \(certificate.holderName)"
@@ -43,12 +40,10 @@ public enum Welcome {
                 }
             default:
                 title = readiness.title
-                if readiness == .noMiddleware { advice = nil }
             }
             self.detail = detail
             detailIsWarning = warning
-            self.advice = advice
-            offersMiddlewareDownload = readiness == .noMiddleware
+            advice = readiness.advice
         }
     }
 }

@@ -271,7 +271,8 @@ public final class AppModel {
                 certificates: cards.certificates, isReading: cards.isReadingCard, needsReinsert: cardNeedsReinsert,
                 // Not a check of a card the module confirmed already (after waking up): it stays ready.
                 isChecking: cards.isCheckPending
-                    && !(signInCertificate.map { cards.confirmedSHA1s.contains($0.sha1) } ?? false)),
+                    && !(signInCertificate.map { cards.confirmedSHA1s.contains($0.sha1) } ?? false),
+                isUnreadable: cardUnreadable),
             signInCertificate: signInCertificate, at: Date())
     }
 
@@ -384,7 +385,7 @@ public final class AppModel {
         moduleProblem = problem
         middleware =
             locator.installed.first { $0.modulePath == module }
-            ?? module.map { .init(name: URL(filePath: $0).lastPathComponent, modulePath: $0, downloadURL: nil) }
+            ?? module.map { .init(name: URL(filePath: $0).lastPathComponent, modulePath: $0) }
         cards.module = middleware?.modulePath
     }
 
@@ -470,4 +471,7 @@ extension AppModel {
     public var cardNeedsReinsert: Bool {
         cards.pkcs11State == .noToken && !cards.certificates.isEmpty
     }
+
+    /// A card is in a reader, but the card software found nothing on it (`CardMonitor.foundNothingOnCard`).
+    public var cardUnreadable: Bool { cards.foundNothingOnCard }
 }

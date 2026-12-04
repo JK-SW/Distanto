@@ -20,6 +20,10 @@ verze se číslují podle [Semantic Versioning](https://semver.org/lang/cs/). Ak
   po importu. Během připojení nebo při otevřeném nastavení připojení Distanto řekne, proč soubor teď neotevře.
 
 ### Změněno
+- Když je karta ve čtečce, ale nainstalovaný software ke kartě ji nepřečte (např. předinstalovaný OpenSC místo software
+  od vydavatele karty), Distanto řekne „Vloženou kartu nelze přečíst“ a poradí, co dělat (dřív „Vložte kartu
+  nebo token“). Hlášky o chybějícím software ke kartě už neodkazují na konkrétní software, jen radí nainstalovat ten ke
+  své kartě.
 - Dokud ovladač karty kartu po spuštění nebo vložení ověřuje, je u ní „Ověřuji…“ místo „Připravena“ (na Macu se jméno
   z karty objeví hned, ověření trvá několik sekund). Připojit lze i během ověření.
 - Nabídka měřítka v liště okna vzdálené plochy končí na 300 % jako nabídka v nastavení připojení (dřív až 500 %).
@@ -29,6 +33,8 @@ verze se číslují podle [Semantic Versioning](https://semver.org/lang/cs/). Ak
   certifikátu a stavy se zalamují místo zkrácení a hlášky mají ikonu zarovnanou s textem.
 
 ### Opraveno
+- Linux: na Fedoře 45 a dalších systémech s novou sadou ikon chyběly fajfky u hotových kroků připojení a u „Připojeno“
+  a srdce v nabídce příspěvku; Distanto je teď má vlastní.
 - Když během zadávání PINu vytáhnete kartu ze čtečky, se kterou se připojujete (nebo odpojíte token), okno PINu se
   hned zavře a Distanto řekne proč; dřív okno dál čekalo na PIN, dokud po čase nezmizelo samo.
 - Linux: okno vzdálené plochy „Automaticky (80 % obrazovky)“ mělo vždy 1024 × 768 bodů; na malé obrazovce se nevešlo,

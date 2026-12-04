@@ -16,16 +16,6 @@ extension CardReadiness {
     }
 }
 
-/// The link to the card software a user most likely needs.
-struct MiddlewareDownloadLink: View {
-    var body: some View {
-        if let url = PKCS11ModuleLocator.knownMiddleware.first?.downloadURL {
-            Link(destination: url) { Text(shared: CardReadiness.downloadMiddleware) }
-                .font(.callout.weight(.semibold))
-        }
-    }
-}
-
 /// What to do about the card.
 struct CardNoticeView: View {
     let readiness: CardReadiness
@@ -34,12 +24,6 @@ struct CardNoticeView: View {
         switch readiness {
         case .moduleProblem(let problem):
             ModuleProblemView(problem: problem)
-        case .noMiddleware:
-            NoticeView(
-                tone: readiness.tone, systemImage: "exclamationmark.triangle.fill", title: Text(shared: readiness.title)
-            ) {
-                MiddlewareDownloadLink()
-            }
         default:
             if readiness.needsNotice {
                 readiness.notice

@@ -50,7 +50,6 @@ enum AppStyle {
         .status-badge.warning { color: @warning_fg_color; background-color: @warning_bg_color; }
         .status-badge.error { color: @error_fg_color; background-color: @error_bg_color; }
         .welcome-subtitle { font-size: 1.15em; }
-        .inline-link { padding-left: 0; padding-right: 0; }
         .illustration { color: @accent_bg_color; }
         .key-combination { font-family: monospace; font-weight: 500; padding: 3px 8px; border-radius: 6px;
             background-color: alpha(currentColor, 0.1); }

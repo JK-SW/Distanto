@@ -218,6 +218,49 @@ struct CardMonitorTests {
         #expect(!monitor.isReadingCard)
     }
 
+    /// macOS reads the tokens again (e.g. after waking up) while the card stays in the reader: its
+    /// certificates go for a moment, the card is being read meanwhile, not found empty.
+    @Test func certificatesGoneWhileTheCardStaysAreBeingRead() throws {
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let monitor = try monitor()
+        let report = try #require(fake.report)
+        fake.certificates = [Self.certificate]
+        report(.cardInSomeReader(true))
+        report(.tokensChanged)
+        #expect(!monitor.isReadingCard && !monitor.foundNothingOnCard)
+
+        fake.certificates = []
+        report(.tokensChanged)
+        #expect(monitor.isReadingCard && !monitor.foundNothingOnCard)
+        fake.certificates = [Self.certificate]
+        report(.tokensChanged)
+        #expect(!monitor.isReadingCard && monitor.certificates.count == 1)
+
+        // Taken out: the certificates go, nothing is being read.
+        fake.certificates = []
+        report(.tokensChanged)
+        report(.reader("Reader 1", cardIn: false))
+        report(.cardInSomeReader(false))
+        #expect(!monitor.isReadingCard && !monitor.foundNothingOnCard)
+    }
+
+    /// Two readers: the sign-in card taken out while another card stays in the other reader. Its
+    /// certificates went with it: nothing is being read (whichever the system reports first).
+    @Test(arguments: [true, false])
+    func aCardTakenOutBesideAnotherIsNotReadAgain(readerFirst: Bool) throws {
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let monitor = try monitor()
+        let report = try #require(fake.report)
+        fake.certificates = [Self.certificate]
+        report(.cardInSomeReader(true))
+        report(.tokensChanged)
+        fake.certificates = []
+        if readerFirst { report(.reader("Reader 1", cardIn: false)) }
+        report(.tokensChanged)
+        if !readerFirst { report(.reader("Reader 1", cardIn: false)) }
+        #expect(!monitor.isReadingCard && monitor.isCardInReader && monitor.foundNothingOnCard)
+    }
+
     @Test func aDemoCardNeedsNoPlatform() throws {
         defer { try? FileManager.default.removeItem(at: directory) }
         let monitor = try monitor(demoCard: DemoCard(holder: "Jan Novák"))

@@ -2,8 +2,8 @@ import DistantoKit
 import Testing
 
 struct PKCS11ModuleLocatorTests {
-    let first = PKCS11ModuleLocator.Middleware(name: "First", modulePath: "/a/first.dylib", downloadURL: nil)
-    let second = PKCS11ModuleLocator.Middleware(name: "Second", modulePath: "/b/second.so", downloadURL: nil)
+    let first = PKCS11ModuleLocator.Middleware(name: "First", modulePath: "/a/first.dylib")
+    let second = PKCS11ModuleLocator.Middleware(name: "Second", modulePath: "/b/second.so")
 
     func locator(existing: Set<String>) -> PKCS11ModuleLocator {
         PKCS11ModuleLocator(candidates: [first, second], isUsable: { existing.contains($0) })

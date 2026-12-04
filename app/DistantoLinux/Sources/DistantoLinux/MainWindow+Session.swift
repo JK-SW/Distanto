@@ -57,7 +57,7 @@ extension MainWindow {
         case .steps(let current):
             return connectionSteps(current)
         case .connected:
-            let mark = icon("emblem-ok-symbolic", size: 20, "success")
+            let mark = icon("distanto-check-symbolic", size: 20, "success")
             let title = label(SessionStatus.connectedTitle.translated(), "title-4")
             let line = box(GTK_ORIENTATION_HORIZONTAL, spacing: 8, [mark, title])
             gtk_widget_set_halign(line, GTK_ALIGN_CENTER)
@@ -76,7 +76,7 @@ extension MainWindow {
             let state = step.state(current: current)
             let mark: Widget? =
                 switch state {
-                case .done: icon("emblem-ok-symbolic", "success")
+                case .done: icon("distanto-check-symbolic", "success")
                 case .inProgress: spinner()
                 case .waiting: icon("radio-symbolic", "dim-label")
                 }
@@ -148,7 +148,7 @@ extension MainWindow {
 
     /// The one-time, unobtrusive offer to support the author (`DonationPrompt`).
     func donationOffer() -> Widget? {
-        let heart = icon("emblem-favorite-symbolic", size: 24, "error")
+        let heart = icon("distanto-heart-symbolic", size: 24, "error")
         gtk_widget_set_valign(heart, GTK_ALIGN_CENTER)
         let support = styled(gtk_button_new_with_label(DonationOffer.support.translated()), "flat")
         gtk_widget_set_halign(support, GTK_ALIGN_START)

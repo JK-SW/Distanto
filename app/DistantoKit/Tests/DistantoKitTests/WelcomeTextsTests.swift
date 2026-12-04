@@ -15,7 +15,7 @@ struct WelcomeTextsTests {
             timeZone: Self.utc)
         #expect(step.title.key == "Card ready: %@" && step.title.arguments == [.text("Jan Novák")])
         #expect(step.detail?.arguments == [.text("15. ledna 2027")] && !step.detailIsWarning)
-        #expect(step.advice == nil && !step.offersMiddlewareDownload)
+        #expect(step.advice == nil)
     }
 
     /// While the card is checked: its holder, with a spinner (the step's tone), not a bare number.
@@ -47,12 +47,15 @@ struct WelcomeTextsTests {
         #expect(step.advice?.key.hasPrefix("A renewed certificate is on the card") == true)
     }
 
-    @Test func missingSoftwareOffersTheDownload() {
-        let step = Welcome.CardStep(.noMiddleware, locale: .texts(in: "en"))
-        #expect(step.title == CardReadiness.noMiddleware.title && step.detail == nil)
-        #expect(step.offersMiddlewareDownload && step.advice == nil)
+    /// Missing or not reading the card, the software to install is named by no maker (any card).
+    @Test func missingOrUnknowingSoftwareIsToBeInstalled() {
+        for readiness in [CardReadiness.noMiddleware, .unreadableCard] {
+            let step = Welcome.CardStep(readiness, locale: .texts(in: "en"))
+            #expect(step.title == readiness.title && step.detail == nil && step.advice == readiness.advice)
+            #expect(step.advice?.key.lowercased().contains("install the software for") == true)
+        }
         let reinsert = Welcome.CardStep(.needsReinsert, locale: .texts(in: "en"))
-        #expect(reinsert.advice == CardReadiness.needsReinsert.advice && !reinsert.offersMiddlewareDownload)
+        #expect(reinsert.advice == CardReadiness.needsReinsert.advice)
     }
 
     @Test func approvalNamesTheModuleFile() {
@@ -87,7 +90,7 @@ extension AppCatalogTests {
                 ModuleProblem.Approval.question(reason), ModuleProblem.Approval.message(path: "/m", reason: reason),
             ]
         }
-        texts += [CardReadiness.tileTitle, CardReadiness.checking, CardReadiness.downloadMiddleware]
+        texts += [CardReadiness.tileTitle, CardReadiness.checking]
         texts += [Welcome.title, Welcome.subtitle, Welcome.setUpStep, Welcome.setUpStepDetail, Welcome.setUp]
         let step = Welcome.CardStep(.ready(WelcomeTextsTests.certificate, expiresInDays: nil), locale: .texts(in: "en"))
         texts += [step.title] + [step.detail].compactMap { $0 }

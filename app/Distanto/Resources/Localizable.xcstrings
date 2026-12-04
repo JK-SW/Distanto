@@ -511,6 +511,23 @@
         }
       }
     },
+    "Card cannot be read": {
+      "extractionState": "manual",
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kartu nelze přečíst"
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kartu nemožno prečítať"
+          }
+        }
+      }
+    },
     "Card module cannot be used": {
       "extractionState": "manual",
       "localizations": {
@@ -1923,23 +1940,6 @@
         }
       }
     },
-    "Download ProID+": {
-      "extractionState": "manual",
-      "localizations": {
-        "cs": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Stáhnout ProID+"
-          }
-        },
-        "sk": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Stiahnuť ProID+"
-          }
-        }
-      }
-    },
     "Edit Connection": {
       "extractionState": "manual",
       "localizations": {
@@ -2312,6 +2312,23 @@
         }
       }
     },
+    "If it is your sign-in card, install the software for it – your IT department can help you with it. Or remove the card and insert it again.": {
+      "extractionState": "manual",
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pokud je to vaše přihlašovací karta, nainstalujte software určený pro ni – poradí vám s ním IT oddělení. Případně kartu vytáhněte a znovu zasuňte."
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ak je to vaša prihlasovacia karta, nainštalujte softvér určený pre ňu – poradí vám s ním IT oddelenie. Prípadne kartu vytiahnite a znova zasuňte."
+          }
+        }
+      }
+    },
     "If you kept CardGate in the Dock, add Distanto there again.": {
       "localizations": {
         "cs": {
@@ -2498,19 +2515,36 @@
         }
       }
     },
-    "Install the software for your smart card (for example ProID+) and try again.": {
+    "Install the software for your card – your IT department can help you with it.": {
       "extractionState": "manual",
       "localizations": {
         "cs": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nainstalujte software pro svou čipovou kartu (například ProID+) a zkuste to znovu."
+            "value": "Nainstalujte software určený pro vaši kartu – poradí vám s ním IT oddělení."
           }
         },
         "sk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nainštalujte softvér pre svoju čipovú kartu (napríklad ProID+) a skúste to znova."
+            "value": "Nainštalujte softvér určený pre vašu kartu – poradí vám s ním IT oddelenie."
+          }
+        }
+      }
+    },
+    "Install the software for your smart card and try again.": {
+      "extractionState": "manual",
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nainstalujte software pro svou čipovou kartu a zkuste to znovu."
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nainštalujte softvér pre svoju čipovú kartu a skúste to znova."
           }
         }
       }
@@ -5400,6 +5434,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Certifikát brány nie je dôveryhodný"
+          }
+        }
+      }
+    },
+    "The inserted card cannot be read.": {
+      "extractionState": "manual",
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vloženou kartu nelze přečíst."
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vloženú kartu nemožno prečítať."
           }
         }
       }
