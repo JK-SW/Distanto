@@ -240,12 +240,13 @@ struct ConnectionSecurityTests {
 
     /// The result when it comes in time, the fallback when it does not.
     @Test func timeout() async {
-        #expect(await withTimeout(.seconds(5), fallback: 0) { 1 } == 1)
-        // The work ends only after the result is in, so a late timer (a busy machine) cannot let it
-        // win; its own deadline makes a broken withTimeout fail the test instead of hanging it.
+        #expect(await withTimeout(.seconds(30), fallback: 0) { 1 } == 1)  // ends once the result is in
+        // The work waits until it is released after the result is in (or 30 s), so a late timer (a
+        // busy machine) cannot let it win; its own deadline makes a broken withTimeout fail the test
+        // instead of hanging it.
         let release = DispatchSemaphore(value: 0)
         let result = await withTimeout(.milliseconds(50), fallback: 0) {
-            _ = release.wait(timeout: .now() + 5)
+            _ = release.wait(timeout: .now() + 30)
             return 1
         }
         release.signal()

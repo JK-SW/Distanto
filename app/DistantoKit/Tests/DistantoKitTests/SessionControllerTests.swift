@@ -67,8 +67,7 @@ struct SessionControllerTests {
 
     func client(_ script: String) throws -> FreeRDPCommand {
         let url = directory.appending(path: "client.sh")
-        try ("#!/bin/sh\n" + script).write(to: url, atomically: true, encoding: .utf8)
-        try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: url.path)
+        try writeScript(script, to: url)
         let profile = ConnectionProfile(
             name: "Office", computer: try HostAddress(parsing: "pc01.example.com"),
             gateway: try HostAddress(parsing: "rdg.example.com"))
