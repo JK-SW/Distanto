@@ -6,10 +6,10 @@ body:
     attributes:
       value: |
         **Bezpečnostní problém nehlaste tady**, ale neveřejně (SECURITY.md). Podporovaná je jen poslední verze:
-        nejdřív aktualizujte (**Distanto → Zkontrolovat aktualizace…**) a ověřte, že problém trvá. Nikdy nepřikládejte PIN
+        nejdřív aktualizujte (Mac: **Distanto → Zkontrolovat aktualizace…**, Linux: aktualizace systému) a ověřte, že problém trvá. Nikdy nepřikládejte PIN
         ani certifikát; skutečné adresy brány a počítače v popisu a na snímcích nahraďte např. `gateway.example.com`.
         **Do not report security problems here** (see SECURITY.md). Only the latest version is supported: update first
-        (**Distanto → Check for Updates…**). Never include a PIN or a certificate; replace real addresses in the description
+        (Mac: **Distanto → Check for Updates…**, Linux: the system's updates). Never include a PIN or a certificate; replace real addresses in the description
         and screenshots, e.g. with `gateway.example.com`.
   - type: textarea
     id: what
@@ -18,12 +18,32 @@ body:
       description: Co jste dělali, co jste čekali a co se stalo (případně text hlášky). What you did, expected and got.
     validations:
       required: true
+  - type: dropdown
+    id: platform
+    attributes:
+      label: Systém / System
+      options:
+        - macOS
+        - Ubuntu / Linux Mint
+        - Fedora
+        - RHEL / AlmaLinux / Rocky Linux
+        - Jiný Linux / Other Linux
+    validations:
+      required: true
+  - type: input
+    id: desktop
+    attributes:
+      label: Linux – prostředí / desktop
+      description: |
+        Jen na Linuxu: verze systému, prostředí a sezení, např. „Ubuntu 24.04, GNOME, Wayland“ (sezení ukáže
+        `echo $XDG_SESSION_TYPE`). Linux only: system version, desktop and session, e.g. "Fedora 45, KDE Plasma, X11".
   - type: textarea
     id: log
     attributes:
       label: Log připojení / Connection log
       description: |
-        Přetáhněte sem archiv ZIP z **Okno → Log připojení → Uložit log…** – obsahuje verze aplikace a macOS, software karty
-        a log; jména počítače a brány, název připojení a účet Windows jsou v něm nahrazená `***`. Drag here the ZIP from
-        **Window → Connection Log → Save Log…** (versions, card software and the log; the names of the computer and gateway,
-        the connection name and the Windows account are replaced with `***`).
+        Přetáhněte sem archiv ZIP z **Log připojení → Uložit log…** (Mac: menu **Okno**, Linux: tlačítko v záhlaví okna) –
+        obsahuje verze aplikace a systému, software karty a log; jména počítače a brány, název připojení a účet Windows jsou
+        v něm nahrazená `***`. Drag here the ZIP from **Connection Log → Save Log…** (Mac: the **Window** menu, Linux: the
+        button in the window's title bar) with the versions, card software and the log; the names of the computer and gateway,
+        the connection name and the Windows account are replaced with `***`.

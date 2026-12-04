@@ -1,17 +1,23 @@
 # Distanto – user guide
 
-Distanto connects your Mac to the remote desktop of your work computer through a Remote Desktop
-Gateway that requires smart card (or token) sign-in.
-You can also open this guide from the app: **Help → Distanto User Guide**.
+Distanto connects your Mac or Linux computer to the remote desktop of your work computer through a Remote
+Desktop Gateway that requires smart card (or token) sign-in.
+You can also open this guide from the app: **Help → Distanto User Guide**, on Linux in the main menu (☰) or with F1.
 
 ## Requirements
 
-- Mac with Apple silicon (M1 or later), macOS 15 or later.
+- A **Mac** with Apple silicon (M1 or later), macOS 15 or later, **or a Linux computer** (64-bit Intel or AMD
+  processor) with Ubuntu 24.04 or later, Linux Mint 22, Fedora 45, or RHEL / AlmaLinux / Rocky Linux 10.
+  On Linux Distanto is tested on GNOME; it works on KDE Plasma, where opening on a chosen display and the
+  hotkeys are less tested.
 - Smart card with a reader, or a USB token.
-- Smart card software with a PKCS#11 module, e.g. **ProID+** for macOS.
+- Smart card software with a PKCS#11 module for your system, e.g. **ProID+** (for macOS and Linux). On Linux
+  Distanto also uses OpenSC if it knows your card.
 - Address of your work computer and of the gateway (from your IT department, or in an `.rdp` file).
 
 ## Installation
+
+### Mac
 
 1. Download `Distanto-X.Y.Z.zip` from the Releases page and unzip it (double-click).
 2. Move **Distanto** to the **Applications** folder.
@@ -19,15 +25,35 @@ You can also open this guide from the app: **Help → Distanto User Guide**.
    **System Settings → Privacy & Security**, scroll down to the message about Distanto and click
    **Open Anyway**. Confirm with your password and click **Open**. This is needed only once.
 
+### Linux
+
+1. From the Releases page download the package for your system: `distanto_X.Y.Z_amd64.deb` (Ubuntu,
+   Linux Mint) or `distanto-X.Y.Z-1.x86_64.rpm` (Fedora, RHEL, AlmaLinux, Rocky Linux).
+2. Install it in a terminal, in the folder with the downloaded file:
+
+   ```sh
+   sudo apt install ./distanto_X.Y.Z_amd64.deb       # Ubuntu, Linux Mint
+   sudo dnf install ./distanto-X.Y.Z-1.x86_64.rpm    # Fedora, RHEL, AlmaLinux, Rocky Linux
+   ```
+
+   The smart card reader service (pcscd) is installed with it.
+3. Install the card software for Linux (from the card's issuer or your IT department).
+4. Start Distanto from the applications menu. Open an `.rdp` file in the file manager with
+   **Open With → Distanto**.
+
+The package adds Distanto's repository to the system, so new versions come with the system's updates
+(see [Updates](#updates)). The repository is signed with the project's key with the fingerprint
+`5F63 9D07 057C 0578 B297 7BA3 69A8 0465 D32B 304C`; on Fedora and RHEL `dnf` asks about it at the first update.
+
 ## Setting up a connection
 
 1. Start Distanto and click **Set Up Connection** (or **Import .rdp File…**). Connect only to
    addresses from your IT department: while connected, the remote computer can use your card.
 2. Enter the **Computer** (e.g. `pc01.example.com`) and the **Gateway**.
 3. Optionally choose the display mode (full screen by default, or a window), for full screen with several
-   displays also the display (**Main display** = the one with the menu bar; if the chosen display is not
+   displays also the display (**Main display** = the system's main display, on the Mac the one with the menu bar; if the chosen display is not
    connected, it opens on the main one), initial window size (**Automatic** = 80 % of the screen), scale (size
-   of text and apps in Windows; **Automatic** = 200 % on a Retina display, otherwise 100 %), clipboard, sound
+   of text and apps in Windows; **Automatic** = the scale the system sets for the display, e.g. 200 % on a Retina display), clipboard, sound
    and scroll direction.
    Click **Save**.
 
@@ -57,33 +83,46 @@ available in Windows (e.g. for signing).
 3. Enter the **PIN** of your card. Several wrong attempts lock the card.
    With NLA this PIN signs you in to Windows too. Without NLA, Windows asks for the PIN once more on its
    sign-in screen (if it offers a password, choose the smart card sign-in).
-4. The remote desktop opens and the Distanto window hides. The Dock still shows only Distanto:
-   click it (or use ⌘Tab) to return to the remote desktop. The green button in the window's title
-   bar switches full screen. Right-click the Dock icon for **Disconnect**.
-   On the right of the title bar is the scale of the remote desktop (e.g. 150%): the magnifiers make it
-   smaller or larger, a click on the number offers a list (including the scale when connected). Windows
-   resizes text and apps at once, without disconnecting; the next connection uses the scale of the
-   connection settings again. The button next to it opens the connection log. In full screen, move the
-   pointer to the top edge to show the title bar.
-5. When you disconnect or close the remote desktop, the Distanto window comes back.
+4. The remote desktop opens.
+   - **Mac:** the Distanto window hides. The Dock still shows only Distanto: click it (or use ⌘Tab) to return
+     to the remote desktop. The green button in the window's title bar switches full screen. Right-click
+     the Dock icon for **Disconnect**. On the right of the title bar is the scale of the remote desktop
+     (e.g. 150%): the magnifiers make it smaller or larger, a click on the number offers a list (including
+     the scale when connected). The button next to it opens the connection log. In full screen, move the
+     pointer to the top edge to show the title bar.
+   - **Linux:** the Distanto window stays open (with **Disconnect**), the panel shows one Distanto icon.
+     At the top of the remote desktop is the connection bar: it shows when you move the pointer to the top
+     edge (and for a moment on its own after switching to full screen); its pin keeps it shown. It has the
+     scale of the remote desktop (⊖, the percentage with a list, ⊕), the connection log, switching between
+     window and full screen, minimize and **Disconnect**.
 
-**Distanto → Settings…** (⌘,) has three options, all on by default:
+   Windows resizes text and apps at once, without disconnecting; the next connection uses the scale of
+   the connection settings again.
+5. On the Mac the Distanto window comes back when you disconnect or close the remote desktop.
+
+**Distanto → Settings…** (⌘,), on Linux the main menu (☰) → **Settings…** (Ctrl+,), has three options, all on
+by default:
 - **Keep the connection alive and restore it after an outage** – after a short network outage
   Distanto connects again on its own, without a new PIN. Meanwhile the desktop shows its last picture
   and does not respond; a small window over it says "The connection was interrupted. Reconnecting…"
   and has a Disconnect button. It gives up after 2.5–5 minutes. The card must be in the reader: without
   it reconnecting fails (Distanto says no certificate was found on the card).
-- **Keep the Mac awake while connected** – the Mac does not sleep when idle and the connection stays
-  up; the display may turn off as set in macOS. Closing the lid or choosing Sleep still puts it to sleep.
-- **Ask before disconnecting** – closing the remote desktop window (or ⌘Q in it) asks first.
-  **Disconnect** in Distanto or in the Dock does not ask.
+- **Keep the Mac awake while connected** (on Linux **the computer**) – the computer does not sleep when
+  idle and the connection stays up; the display may turn off as set in the system. Closing the lid or
+  choosing Sleep still puts it to sleep.
+- **Ask before disconnecting** – closing the remote desktop window (on the Mac also ⌘Q in it) asks first.
+  **Disconnect** in Distanto, in the Dock or in the connection bar does not ask.
 
 <img src="images/en/main-window.png" width="560" alt="Main window with a ready card">
 <img src="images/en/pin.png" width="290" alt="PIN dialog">
 
-Client hotkeys use **left Control + left Option + left Shift** plus a key (e.g. **Return** = full screen).
+Client hotkeys (full screen, disconnect…) use **left Control + left Option + left Shift** (on Linux
+**Ctrl + Alt + Shift**) plus a key (e.g. **Return** = full screen). The button with a keyboard in the
+Distanto window's title bar lists them all.
 
 ## Updates
+
+### Mac
 
 On its second launch Distanto asks whether to look for new versions automatically (once a day).
 Change it in **Distanto → Settings…** (⌘,).
@@ -92,6 +131,23 @@ accepts updates signed with the author's key. A check only downloads the list of
 GitHub and sends nothing about you.
 
 <img src="images/en/settings.png" width="420" alt="App settings">
+
+### Linux
+
+New versions come with the system's updates (Software Updater, or `sudo apt update && sudo apt upgrade`,
+`sudo dnf upgrade`) from Distanto's repository. It holds only the newest version; older ones are on the
+Releases page.
+
+To uninstall:
+
+```sh
+sudo apt remove distanto     # Ubuntu, Linux Mint: the repository stays set up
+sudo apt purge distanto      # … with the repository and its key
+sudo dnf remove distanto     # Fedora, RHEL: with the repository
+```
+
+Your connections and settings stay in the folders `~/.config/distanto`, `~/.local/state/distanto` and in the
+file `~/.config/io.github.jk_sw.Distanto.plist`; delete them if you no longer need them.
 
 ## Security
 
@@ -104,7 +160,7 @@ GitHub and sends nothing about you.
   done, or remove the card.
 - The app connects only to a gateway with a trusted certificate. If it reports an untrusted
   certificate, do not continue and contact your IT department.
-- The gateway's certificate must be issued by a publicly trusted certificate authority. The app
+- On the Mac the gateway's certificate must be issued by a publicly trusted certificate authority. The app
   does not accept a certificate of an internal (company) authority, even if the Mac trusts it (for
   example in Keychain or through device management): it reports that the gateway's certificate is
   not publicly trusted.
@@ -140,7 +196,7 @@ GitHub and sends nothing about you.
 | The computer offers only weaker connection security | If the computer's administrator changed this on purpose, click **Connect with Weaker Security**. Otherwise do not connect and contact your IT department. |
 | The computer's certificate changed | Trust the new certificate only when the administrator confirms its renewal and fingerprint (see Security). |
 | Your account may not connect to this computer | Ask the computer's administrator to add you to the Remote Desktop Users. |
-| This Mac's time differs from the domain's | Check the date and time in System Settings → General → Date & Time, then connect again. |
+| This Mac's (This computer's) time differs from the domain's | Check the date and time (on the Mac in System Settings → General → Date & Time, on Linux in the system's date and time settings), then connect again. |
 | The domain does not know this computer | Enter the computer's full name with its domain (e.g. `pc01.example.com`) in the connection settings. |
 | The gateway does not allow connecting to this computer | Check the computer's full name; if it is correct, contact your IT department. |
 | The gateway is temporarily unavailable | The gateway is overloaded or in maintenance. Try again in a while. |
@@ -150,18 +206,21 @@ GitHub and sends nothing about you.
 | Windows shows an error when signing in with the card (e.g. "Hash generation … is not enabled on the server") | Windows on this computer does not accept the card. In the connection settings choose **Sign in to Windows: With user name and password**. |
 | Signing in to the computer with the card failed | Connect again; Distanto then connects without NLA. If the computer requires NLA, contact your IT department (the gateway needs a KDC proxy). |
 | NLA cannot be used for this connection | Enter the computer's full name with its domain (e.g. `pc01.example.com`) and check your internet connection, or the connection to your organization's network (the card's certification authority is downloaded). |
+| Linux: Distanto sees no reader or card | Check that the smart card reader service runs: `systemctl status pcscd.socket` (if needed `sudo systemctl enable --now pcscd.socket`), and plug the reader in again. |
 
-Details are in **Window → Connection Log**. By default (**Important**) it shows the course of the
+Details are in the connection log: the button with a document in the Distanto window's title bar opens it
+(on the Mac also **Window → Connection Log**). By default (**Important**) it shows the course of the
 connection in words: warnings in orange (e.g. weaker RDP Security, a network outage or the card
 removed from the reader), errors in red.
 **Details** shows every line of the log; known harmless messages are gray. **Copy Log** copies what the
 window shows (the important messages, or the whole log). **Save Log…** saves a ZIP archive with three
 files – the important messages (`important.txt`), the whole log with every detail (`connection.log`) and
-anonymous diagnostic information (`diagnostics.txt`: app and macOS versions, Mac model, displays, the
+anonymous diagnostic information (`diagnostics.txt`: app and system versions, computer model, displays, the
 card's software and type, connection settings without addresses) – to send it to your IT department. The
 computer's and gateway's names, the connection's name and the Windows account are replaced with `***` in
 the archive, so it can be sent as it is. The log never contains the PIN.
-The logs of the last five connections are also in the folder `~/Library/Logs/Distanto`.
+The logs of the last five connections are also in the folder `~/Library/Logs/Distanto` (on Linux
+`~/.local/state/distanto/logs`).
 
 Report a bug or an idea in [Issues](https://github.com/JK-SW/Distanto/issues) and attach the archive from
 **Save Log…** (a copied log contains the computer's and gateway's names). Report a security problem privately
@@ -170,13 +229,15 @@ Report a bug or an idea in [Issues](https://github.com/JK-SW/Distanto/issues) an
 ## For IT administrators
 
 After a while (20 successful connections, at the earliest after a week) the app once shows an
-unobtrusive offer to support the author; once closed it never appears again. To turn it off:
+unobtrusive offer to support the author; once closed it never appears again. To turn it off on the Mac:
 
 ```sh
 defaults write io.github.jk-sw.distanto DonationPromptDisabled -bool true
 ```
 
-(or with a configuration profile for the `io.github.jk-sw.distanto` domain).
+(or with a configuration profile for the `io.github.jk-sw.distanto` domain). On Linux quit Distanto and add the
+lines `<key>DonationPromptDisabled</key>` and `<true/>` inside the `<dict>` of the user's file
+`~/.config/io.github.jk_sw.Distanto.plist`.
 
 **Security of the connection to the computer.** Distanto supports NLA, TLS and RDP Security; Automatic
 uses the strongest one the computer accepts. NLA is recommended (one PIN, the computer verifies the card
@@ -189,10 +250,15 @@ before the sign-in). NLA with the card needs:
 - domain controller certificates issued under the same root certification authority as the card
   certificates (Distanto downloads it from the addresses in the card certificate and keeps it),
 - users allowed to sign in through Remote Desktop,
-- the Mac's clock in step with the domain's (Kerberos; otherwise Distanto reports the time difference and
+- the clock of the Mac or Linux computer in step with the domain's (Kerberos; otherwise Distanto reports the time difference and
   connects without NLA).
 
 On the computer, security is set by Group Policy in **Computer Configuration → Administrative Templates →
 Windows Components → Remote Desktop Services → Remote Desktop Session Host → Security**: "Require use of
 specific security layer for remote (RDP) connections" = **SSL** and "Require user authentication for remote
 connections by using Network Level Authentication" = **Enabled**.
+
+**Linux:** the packages install from the repositories `https://jk-sw.github.io/Distanto/deb` (APT, `stable main`)
+and `https://jk-sw.github.io/Distanto/rpm` (DNF), which the package sets up itself
+(`/etc/apt/sources.list.d/distanto.sources`, `/etc/yum.repos.d/distanto.repo`). The repository's public key is in
+the project's repository (`app/linux-repository-key.asc`, fingerprint above).

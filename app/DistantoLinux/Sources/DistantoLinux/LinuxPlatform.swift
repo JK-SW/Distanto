@@ -33,7 +33,7 @@ extension AppPlatform {
             titleBarControls: { TitleBarControls(locale: Texts.locale) { $0.translated() } },
             disconnectQuestion: { DisconnectQuestion { $0.translated() } },
             probeGateway: { await GatewayReachability.probe($0) }, findRootCA: { await PKINITAnchor.root(of: $0) },
-            open: { url in g_app_info_launch_default_for_uri(url.absoluteString, nil, nil) },
+            open: { WebLink.open($0) },
             watchNetwork: { LinuxNetworkWatch(report: $0) }, skipsGatewayCheck: skipsGatewayCheck,
             logger: .standardError(category: "app"))
     }

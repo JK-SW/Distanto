@@ -5,19 +5,23 @@
 #   deb/  APT: dists/stable/{InRelease,Release,Release.gpg,main/binary-ARCH/Packages*}, pool/…/*.deb
 #   rpm/  DNF: ARCH/*.rpm and ARCH/repodata/ (repomd.xml signed: repomd.xml.asc)
 #   distanto.asc  the public key
+#   index.html    a page for people: the version, the download and setting the repositories up by hand
+#                 (deb/distanto.sources and rpm/distanto.repo: the packages' own files, taken from them;
+#                 Ubuntu's desktop has wget, not curl; Fedora and RHEL have curl). verify-linux-repo.sh
+#                 runs the page's commands.
 # Only the given (newest) version: the repositories offer updates, older versions stay in GitHub
 # Releases. The .rpm is signed in place (dnf checks the package's signature too) – the release
 # attaches that signed file. The key is the only secret key in GNUPGHOME (without a passphrase) and
 # must be the one the packages trust ($LINUX_REPO_KEY, app/linux-repository-key.asc); everything is
 # checked with that public key before it is published.
-# Needs gpg, gpgv, apt-ftparchive (apt-utils), rpmsign and rpmkeys (rpm), createrepo_c.
+# Needs gpg, gpgv, apt-ftparchive (apt-utils), rpmsign, rpmkeys and rpm2cpio (rpm), cpio, createrepo_c.
 source "$(dirname "$0")/common.sh"
 
 [[ $# -eq 3 ]] || die "usage: $0 <site directory> <package.deb> <package.rpm>"
 site="$1" deb="$2" rpm_package="$3"
 [[ -f $deb && $deb == *.deb ]] || die "$deb is not a .deb package"
 [[ -f $rpm_package && $rpm_package == *.rpm ]] || die "$rpm_package is not an .rpm package"
-for tool in gpg gpgv apt-ftparchive rpm rpmsign rpmkeys createrepo_c dpkg-deb xz; do
+for tool in gpg gpgv apt-ftparchive rpm rpmsign rpmkeys rpm2cpio cpio createrepo_c dpkg-deb xz; do
   command -v "$tool" >/dev/null || die "$tool not found"
 done
 check_repository_key
@@ -105,4 +109,56 @@ gpgv --keyring "$work/trusted.gpg" "$rpm_root/repodata/repomd.xml.asc" "$rpm_roo
   || die "repomd.xml.asc does not verify with $LINUX_REPO_KEY"
 
 install -m 644 "$LINUX_REPO_KEY" "$site/distanto.asc"
+
+log "Page and the repositories' files for setting them up by hand"
+# The very files the packages install: set up by hand first, the package later finds them unchanged
+# (no question about a changed configuration file).
+dpkg-deb --fsys-tarfile "$deb" | tar -xO ./etc/apt/sources.list.d/distanto.sources >"$site/deb/distanto.sources" \
+  || die "$deb has no /etc/apt/sources.list.d/distanto.sources"
+rpm2cpio "$rpm_package" | cpio --quiet -i --to-stdout ./etc/yum.repos.d/distanto.repo >"$site/rpm/distanto.repo" \
+  || die "$rpm_package has no /etc/yum.repos.d/distanto.repo"
+[[ -s "$site/deb/distanto.sources" && -s "$site/rpm/distanto.repo" ]] || die "the repositories' files are empty"
+version="$(dpkg-deb --field "$deb" Version)"
+# The fingerprint in groups of four, as gpg shows it.
+spaced="$(printf '%s' "$fingerprint" | sed 's/..../& /g; s/ $//')"
+[[ $spaced == *[!\ ] ]] || die "cannot format the fingerprint"
+cat >"$site/index.html" <<EOF
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Distanto for Linux</title>
+<style>
+  :root { color-scheme: light dark; }
+  body { font: 16px/1.5 system-ui, sans-serif; max-width: 46rem; margin: 2rem auto; padding: 0 1rem; }
+  pre { background: color-mix(in srgb, currentColor 8%, transparent); padding: .75rem 1rem; border-radius: 8px;
+        overflow-x: auto; }
+  code { font-size: .9em; }
+</style>
+</head>
+<body>
+<h1>Distanto for Linux</h1>
+<p>Windows Remote Desktop through an RD Gateway with smart card sign-in. These are its package
+repositories; the version here is <strong>$version</strong>.</p>
+<p><strong>Install:</strong> download the <code>.deb</code> (Ubuntu, Linux Mint) or <code>.rpm</code> (Fedora,
+RHEL, AlmaLinux, Rocky Linux) from <a href="https://github.com/JK-SW/Distanto/releases/latest">the latest
+release</a> and install it with <code>sudo apt install ./distanto_…_amd64.deb</code> or
+<code>sudo dnf install ./distanto-…x86_64.rpm</code>. The package sets these repositories up itself, so later
+versions come with the system's updates. The <a href="https://github.com/JK-SW/Distanto#readme">project</a>
+has the user guide.</p>
+<p>Or set the repositories up by hand first (the same files the package installs):</p>
+<h2>Ubuntu, Linux Mint (APT)</h2>
+<pre><code>sudo wget -qO /etc/apt/keyrings/distanto.asc $LINUX_REPO_URL/distanto.asc
+sudo wget -qO /etc/apt/sources.list.d/distanto.sources $LINUX_REPO_URL/deb/distanto.sources
+sudo apt update &amp;&amp; sudo apt install distanto</code></pre>
+<h2>Fedora, RHEL, AlmaLinux, Rocky Linux (DNF)</h2>
+<pre><code>sudo curl -fsSLo /etc/pki/rpm-gpg/RPM-GPG-KEY-distanto $LINUX_REPO_URL/distanto.asc
+sudo curl -fsSLo /etc/yum.repos.d/distanto.repo $LINUX_REPO_URL/rpm/distanto.repo
+sudo dnf install distanto</code></pre>
+<p>The repositories are signed with the key <a href="distanto.asc">distanto.asc</a>, fingerprint
+<code>$spaced</code>.</p>
+</body>
+</html>
+EOF
 log "Repositories ready in $site (signed by $fingerprint)"

@@ -1,17 +1,23 @@
 # Distanto – návod
 
-Distanto připojí váš Mac ke vzdálené ploše pracovního počítače přes bránu (RD Gateway),
-která vyžaduje přihlášení čipovou kartou nebo tokenem.
-Tento návod otevřete i z aplikace: **Nápověda → Návod k Distanto**.
+Distanto připojí váš Mac nebo počítač s Linuxem ke vzdálené ploše pracovního počítače přes bránu
+(RD Gateway), která vyžaduje přihlášení čipovou kartou nebo tokenem.
+Tento návod otevřete i z aplikace: **Nápověda → Návod k Distanto**, na Linuxu v hlavní nabídce (☰) nebo klávesou F1.
 
 ## Co budete potřebovat
 
-- Mac s procesorem Apple (M1 a novější), macOS 15 nebo novější.
+- **Mac** s procesorem Apple (M1 a novější), macOS 15 nebo novější, **nebo počítač s Linuxem** (64bitový procesor
+  Intel či AMD) s Ubuntu 24.04 nebo novějším, Linux Mint 22, Fedorou 45, nebo RHEL / AlmaLinux / Rocky Linux 10.
+  Na Linuxu je Distanto vyzkoušené v prostředí GNOME; v KDE Plasma funguje, méně ověřené je tam zobrazení na
+  zvoleném displeji a klávesové zkratky.
 - Čipovou kartu se čtečkou nebo USB token.
-- Software ke kartě s modulem PKCS#11, např. **ProID+** pro macOS.
+- Software ke kartě s modulem PKCS#11 pro váš systém, např. **ProID+** (pro macOS i Linux). Na Linuxu Distanto
+  použije i OpenSC, pokud vaši kartu zná.
 - Adresu svého pracovního počítače a brány (dostanete od IT oddělení, případně jako soubor `.rdp`).
 
 ## Instalace
+
+### Mac
 
 1. Stáhněte `Distanto-X.Y.Z.zip` ze stránky Releases a rozbalte ho (dvojklik).
 2. Přetáhněte **Distanto** do složky **Aplikace**.
@@ -20,6 +26,26 @@ Tento návod otevřete i z aplikace: **Nápověda → Návod k Distanto**.
    k hlášce o aplikaci Distanto a klikněte na **Přesto otevřít**. Potvrďte heslem a znovu **Otevřít**.
    Tento krok je potřeba jen jednou.
 
+### Linux
+
+1. Ze stránky Releases stáhněte balíček pro svůj systém: `distanto_X.Y.Z_amd64.deb` (Ubuntu, Linux Mint)
+   nebo `distanto-X.Y.Z-1.x86_64.rpm` (Fedora, RHEL, AlmaLinux, Rocky Linux).
+2. V terminálu ve složce se staženým souborem ho nainstalujte:
+
+   ```sh
+   sudo apt install ./distanto_X.Y.Z_amd64.deb       # Ubuntu, Linux Mint
+   sudo dnf install ./distanto-X.Y.Z-1.x86_64.rpm    # Fedora, RHEL, AlmaLinux, Rocky Linux
+   ```
+
+   Spolu s Distantem se nainstaluje i služba pro čtečky karet (pcscd).
+3. Nainstalujte software ke kartě pro Linux (od vydavatele karty nebo od IT oddělení).
+4. Distanto spustíte z nabídky aplikací. Soubor `.rdp` otevřete ve správci souborů přes
+   **Otevřít v aplikaci → Distanto**.
+
+Balíček přidá do systému repozitář Distanta, takže nové verze přicházejí s aktualizacemi systému
+(viz [Aktualizace](#aktualizace)). Repozitář je podepsaný klíčem projektu s otiskem
+`5F63 9D07 057C 0578 B297 7BA3 69A8 0465 D32B 304C`; na Fedoře a RHEL se na něj `dnf` při první aktualizaci zeptá.
+
 ## Nastavení připojení
 
 1. Spusťte Distanto a klikněte na **Nastavit připojení**
@@ -27,10 +53,10 @@ Tento návod otevřete i z aplikace: **Nápověda → Návod k Distanto**.
    od IT oddělení: po dobu připojení může vzdálený počítač používat vaši kartu.
 2. Vyplňte **Počítač** (např. `pc01.example.com`) a **Bránu**.
 3. Volitelně zvolte zobrazení (výchozí je celá obrazovka, nebo okno), u celé obrazovky s více displeji také
-   displej (**Hlavní displej** = ten s řádkem nabídek; když zvolený displej není připojený, otevře se na hlavním),
-   počáteční velikost okna
-   (**Automaticky** = 80 % obrazovky), měřítko (velikost textu a aplikací ve Windows; **Automaticky** = 200 %
-   na displeji Retina, jinak 100 %), schránku, zvuk a směr posouvání myší. Klikněte na **Uložit**.
+   displej (**Hlavní displej** = hlavní displej systému, na Macu ten s řádkem nabídek; když zvolený displej není připojený, otevře se na
+   hlavním), počáteční velikost okna
+   (**Automaticky** = 80 % obrazovky), měřítko (velikost textu a aplikací ve Windows; **Automaticky** = měřítko,
+   které pro displej nastavuje systém, např. 200 % na displeji Retina), schránku, zvuk a směr posouvání myší. Klikněte na **Uložit**.
 
 Připojení můžete mít i více: jsou v seznamu vlevo. Každé upravíte tlačítkem vedle jeho názvu, nové
 přidáte tlačítkem **Nové připojení…** pod seznamem.
@@ -57,32 +83,43 @@ rovnou heslo. Karta zůstane ve Windows k dispozici (např. pro podpisy).
 3. Zadejte **PIN** ke kartě. Pozor: po několika chybných pokusech se karta zablokuje.
    S NLA vás tento PIN přihlásí i do Windows. Bez NLA si Windows na přihlašovací obrazovce řekne o PIN
    ještě jednou (pokud nabídne heslo, zvolte přihlášení čipovou kartou).
-4. Otevře se okno se vzdálenou plochou a okno Distanto se schová. V Docku je stále jen ikona
-   Distanto: kliknutím na ni (nebo přes ⌘Tab) se vrátíte ke vzdálené ploše. Zelené tlačítko
-   v záhlaví okna přepíná celou obrazovku. Pravým tlačítkem na ikoně v Docku zvolíte **Odpojit**.
-   Vpravo v záhlaví je měřítko vzdálené plochy (např. 150 %): lupami ho zmenšíte nebo zvětšíte,
-   kliknutím na číslo vyberete ze seznamu (i měřítko při připojení). Windows změní velikost textu
-   a aplikací hned, bez odpojení; při dalším připojení platí zase měřítko z nastavení připojení.
-   Tlačítko vedle otevře log připojení. Na celé obrazovce se záhlaví ukáže po najetí myší k hornímu okraji.
-5. Po odpojení nebo zavření vzdálené plochy se okno Distanto zase zobrazí.
+4. Otevře se okno se vzdálenou plochou.
+   - **Mac:** okno Distanto se schová. V Docku je stále jen ikona Distanto: kliknutím na ni (nebo přes ⌘Tab)
+     se vrátíte ke vzdálené ploše. Zelené tlačítko v záhlaví okna přepíná celou obrazovku. Pravým tlačítkem
+     na ikoně v Docku zvolíte **Odpojit**. Vpravo v záhlaví je měřítko vzdálené plochy (např. 150 %):
+     lupami ho zmenšíte nebo zvětšíte, kliknutím na číslo vyberete ze seznamu (i měřítko při připojení).
+     Tlačítko vedle otevře log připojení. Na celé obrazovce se záhlaví ukáže po najetí myší k hornímu okraji.
+   - **Linux:** okno Distanto zůstává otevřené (s tlačítkem **Odpojit**), v panelu je jedna ikona Distanto.
+     Nahoře ve vzdálené ploše je lišta připojení: ukáže se po najetí myší k hornímu okraji (po přechodu na
+     celou obrazovku na chvíli sama) a špendlíkem ji necháte zobrazenou. Je na ní měřítko vzdálené plochy
+     (⊖, procenta se seznamem, ⊕), log připojení, přepnutí mezi oknem a celou obrazovkou, minimalizace a
+     **Odpojit**.
 
-V **Distanto → Nastavení…** (⌘,) jsou tři volby, všechny výchozí zapnuté:
+   Windows změní velikost textu a aplikací hned, bez odpojení; při dalším připojení platí zase měřítko
+   z nastavení připojení.
+5. Na Macu se po odpojení nebo zavření vzdálené plochy okno Distanto zase zobrazí.
+
+V **Distanto → Nastavení…** (⌘,), na Linuxu v hlavní nabídce (☰) → **Nastavení…** (Ctrl+,), jsou tři volby,
+všechny výchozí zapnuté:
 - **Udržovat připojení a po výpadku ho obnovit** – při krátkém výpadku sítě se Distanto připojí
   znovu sám, bez nového PINu. Plocha mezitím ukazuje poslední obraz a nereaguje; nad ní je okénko
   „Připojení se přerušilo. Obnovuji…“ s tlačítkem Odpojit. Po 2,5–5 minutách to vzdá. Karta musí být
   ve čtečce: bez ní se obnova nepovede (Distanto ukáže, že na kartě nenašel certifikát).
-- **Během připojení nenechat Mac usnout** – Mac při nečinnosti neusne a připojení vydrží; displej může
-  zhasnout podle nastavení macOS. Zavření víka nebo ruční uspání Mac uspí i tak.
-- **Ptát se před odpojením** – zavření okna vzdálené plochy (nebo ⌘Q v něm) se nejdřív zeptá.
-  **Odpojit** v Distanto nebo v Docku se neptá.
+- **Během připojení nenechat Mac usnout** (na Linuxu **počítač**) – počítač při nečinnosti neusne a připojení
+  vydrží; displej může zhasnout podle nastavení systému. Zavření víka nebo ruční uspání počítač uspí i tak.
+- **Ptát se před odpojením** – zavření okna vzdálené plochy (na Macu i ⌘Q v něm) se nejdřív zeptá.
+  **Odpojit** v Distanto, v Docku nebo v liště připojení se neptá.
 
 <img src="images/cs/main-window.png" width="560" alt="Hlavní okno s připravenou kartou">
 <img src="images/cs/pin.png" width="290" alt="Okno pro zadání PINu">
 
 Klávesové zkratky klienta (celá obrazovka, odpojení…) se používají s klávesami
-**levý Control + levý Option + levý Shift** a písmenem (např. **Enter** = celá obrazovka).
+**levý Control + levý Option + levý Shift** (na Linuxu **Ctrl + Alt + Shift**) a písmenem (např. **Enter** =
+celá obrazovka). Všechny ukáže tlačítko s klávesnicí v záhlaví okna Distanto.
 
 ## Aktualizace
+
+### Mac
 
 Při druhém spuštění se Distanto zeptá, zda má nové verze hledat automaticky (jednou denně).
 Volbu změníte v **Distanto → Nastavení…** (⌘,).
@@ -91,6 +128,23 @@ aplikace přijme jen aktualizaci podepsanou klíčem autora. Kontrola jen stáhn
 z GitHubu a nic o vás neodesílá.
 
 <img src="images/cs/settings.png" width="420" alt="Nastavení aplikace">
+
+### Linux
+
+Nové verze přicházejí s aktualizacemi systému (Aktualizace softwaru, nebo `sudo apt update && sudo apt upgrade`,
+`sudo dnf upgrade`) z repozitáře Distanta. Ten obsahuje jen nejnovější verzi; starší jsou ke stažení na
+stránce Releases.
+
+Odinstalace:
+
+```sh
+sudo apt remove distanto     # Ubuntu, Linux Mint: repozitář zůstane nastavený
+sudo apt purge distanto      # … i s repozitářem a jeho klíčem
+sudo dnf remove distanto     # Fedora, RHEL: i s repozitářem
+```
+
+Vaše připojení a nastavení zůstanou ve složkách `~/.config/distanto`, `~/.local/state/distanto`
+a v souboru `~/.config/io.github.jk_sw.Distanto.plist`; smažte je, pokud je už nepotřebujete.
 
 ## Bezpečnost
 
@@ -103,7 +157,7 @@ z GitHubu a nic o vás neodesílá.
   Po skončení práce se odpojte, případně kartu vytáhněte.
 - Aplikace se připojí jen k bráně s důvěryhodným certifikátem. Pokud ohlásí nedůvěryhodný
   certifikát, nepokračujte a kontaktujte IT oddělení.
-- Certifikát brány musí vydat veřejně důvěryhodná certifikační autorita. Certifikát vnitřní
+- Na Macu musí certifikát brány vydat veřejně důvěryhodná certifikační autorita. Certifikát vnitřní
   (firemní) autority aplikace nepřijme, i když mu Mac důvěřuje (např. v Klíčence nebo přes
   správu zařízení) – ohlásí, že certifikát brány není veřejně důvěryhodný.
 - Spojení mezi bránou a počítačem je u NLA a TLS šifrované protokolem TLS. Zabezpečení RDP používá
@@ -137,7 +191,7 @@ z GitHubu a nic o vás neodesílá.
 | Počítač nabízí jen slabší zabezpečení připojení | Pokud to správce počítače změnil záměrně, klikněte na **Připojit se slabším zabezpečením**. Jinak se nepřipojujte a kontaktujte IT oddělení. |
 | Certifikát počítače se změnil | Novému certifikátu důvěřujte, jen když správce potvrdí jeho obnovení a otisk (viz Bezpečnost). |
 | Váš účet se k tomuto počítači nesmí připojit | Požádejte správce počítače o přidání do skupiny Uživatelé vzdálené plochy. |
-| Čas na Macu se liší od času v doméně | Zkontrolujte datum a čas v Nastavení systému → Obecné → Datum a čas a připojte se znovu. |
+| Čas na Macu (na tomto počítači) se liší od času v doméně | Zkontrolujte datum a čas (na Macu Nastavení systému → Obecné → Datum a čas, na Linuxu nastavení data a času v systému) a připojte se znovu. |
 | Doména tento počítač nezná | V nastavení připojení zadejte celé jméno počítače s doménou (např. `pc01.example.com`). |
 | Brána nepovoluje připojení k tomuto počítači | Zkontrolujte celé jméno počítače; pokud je správné, kontaktujte IT oddělení. |
 | Brána je dočasně nedostupná | Brána je přetížená nebo v údržbě. Zkuste to za chvíli znovu. |
@@ -147,18 +201,21 @@ z GitHubu a nic o vás neodesílá.
 | Windows při přihlášení kartou ukáže chybu (např. „Hash generation … is not enabled on the server“) | Windows na tomto počítači přihlášení kartou nepřijímá. V nastavení připojení zvolte **Přihlášení do Windows: Jménem a heslem**. |
 | Přihlášení k počítači kartou se nepovedlo | Připojte se znovu, Distanto se pak připojí bez NLA. Pokud počítač NLA vyžaduje, kontaktujte IT oddělení (brána potřebuje KDC proxy). |
 | U tohoto připojení nelze použít NLA | Zadejte celé jméno počítače s doménou (např. `pc01.example.com`) a zkontrolujte připojení k internetu, případně k síti organizace (kvůli stažení certifikační autority karty). |
+| Linux: Distanto nevidí čtečku ani kartu | Zkontrolujte, že běží služba čteček karet: `systemctl status pcscd.socket` (případně `sudo systemctl enable --now pcscd.socket`), a čtečku připojte znovu. |
 
-Podrobnosti najdete v menu **Okno → Log připojení**. Ve výchozím zobrazení **Důležité** ukazuje
+Podrobnosti najdete v logu připojení: otevře ho tlačítko s dokumentem v záhlaví okna Distanto (na Macu také
+menu **Okno → Log připojení**). Ve výchozím zobrazení **Důležité** ukazuje
 srozumitelně průběh připojení: varování oranžově (např. slabší zabezpečení RDP, výpadek sítě nebo
 vyjmutí karty ze čtečky), chyby červeně. V zobrazení **Podrobnosti** uvidíte všechny řádky logu;
 známé neškodné zprávy jsou šedé.
 Tlačítko **Kopírovat log** zkopíruje to, co okno právě ukazuje (důležité zprávy, nebo celý log).
 **Uložit log…** uloží archiv ZIP se třemi soubory – důležité zprávy (`important.txt`), celý log se všemi
-podrobnostmi (`connection.log`) a anonymní diagnostické údaje (`diagnostics.txt`: verze aplikace a macOS,
-model Macu, displeje, software a typ karty, nastavení připojení bez adres) – abyste ho mohli poslat IT
+podrobnostmi (`connection.log`) a anonymní diagnostické údaje (`diagnostics.txt`: verze aplikace a systému,
+model počítače, displeje, software a typ karty, nastavení připojení bez adres) – abyste ho mohli poslat IT
 oddělení. Jména počítače a brány, název připojení a účet Windows jsou v archivu nahrazené `***`, takže ho
 můžete poslat bez úprav. Log nikdy neobsahuje PIN.
-Logy posledních pěti připojení jsou také ve složce `~/Library/Logs/Distanto`.
+Logy posledních pěti připojení jsou také ve složce `~/Library/Logs/Distanto` (na Linuxu
+`~/.local/state/distanto/logs`).
 
 Chybu aplikace nebo námět nahlaste v [Issues](https://github.com/JK-SW/Distanto/issues) a přiložte archiv
 z **Uložit log…** (zkopírovaný log jména počítače a brány obsahuje). Bezpečnostní problém hlaste neveřejně
@@ -167,13 +224,15 @@ z **Uložit log…** (zkopírovaný log jména počítače a brány obsahuje). B
 ## Pro správce IT
 
 Po delším používání (20 úspěšných připojení, nejdřív za týden) aplikace jednou nenápadně nabídne
-podporu autora; po zavření se už nikdy neukáže. Nabídku lze plošně vypnout:
+podporu autora; po zavření se už nikdy neukáže. Nabídku lze na Macu plošně vypnout:
 
 ```sh
 defaults write io.github.jk-sw.distanto DonationPromptDisabled -bool true
 ```
 
-(nebo konfiguračním profilem pro doménu `io.github.jk-sw.distanto`).
+(nebo konfiguračním profilem pro doménu `io.github.jk-sw.distanto`). Na Linuxu ukončete Distanto a v souboru
+`~/.config/io.github.jk_sw.Distanto.plist` daného uživatele doplňte dovnitř `<dict>` řádky
+`<key>DonationPromptDisabled</key>` a `<true/>`.
 
 **Zabezpečení připojení k počítači.** Distanto umí NLA, TLS i Zabezpečení RDP; automatika použije
 nejsilnější, které počítač přijme. Doporučujeme NLA (jeden PIN, počítač ověří kartu před přihlášením).
@@ -185,9 +244,15 @@ NLA s kartou potřebuje:
 - certifikáty řadičů domény vydané pod stejnou kořenovou certifikační autoritou jako certifikáty karet
   (Distanto ji stáhne podle adres v certifikátu karty a uloží),
 - uživatele s oprávněním přihlásit se přes Vzdálenou plochu,
-- čas na Macu shodný s časem v doméně (Kerberos; jinak Distanto ohlásí rozdíl času a připojí se bez NLA).
+- čas na Macu či počítači s Linuxem shodný s časem v doméně (Kerberos; jinak Distanto ohlásí rozdíl času
+  a připojí se bez NLA).
 
 Na počítači se zabezpečení nastavuje zásadami skupiny v **Konfigurace počítače → Šablony pro správu →
 Součásti systému Windows → Služba Vzdálená plocha → Hostitel relace vzdálené plochy → Zabezpečení**:
 „Require use of specific security layer for remote (RDP) connections“ = **SSL** a „Require user
 authentication for remote connections by using Network Level Authentication“ = **Povoleno**.
+
+**Linux:** balíčky se instalují z repozitáře `https://jk-sw.github.io/Distanto/deb` (APT, `stable main`) a
+`https://jk-sw.github.io/Distanto/rpm` (DNF), které balíček nastaví sám (`/etc/apt/sources.list.d/distanto.sources`,
+`/etc/yum.repos.d/distanto.repo`). Veřejný klíč repozitáře je v repozitáři projektu
+(`app/linux-repository-key.asc`, otisk výše).
