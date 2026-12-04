@@ -1,9 +1,11 @@
 #!/usr/bin/env bash
 # Linux: the package repositories end to end, with a throwaway key and a local repository (CI, VM).
 # From the staged tree (scripts/stage-linux.sh): packages that trust the throwaway key and point to
-# file:///repo, the repositories (scripts/make-linux-repo.sh), then what a user does, in containers
-# (scripts/verify-linux-repo.sh: installed from the repository, reinstalled through the repository
-# the package added, every signature checked). Also: a key other than the one the packages trust is
+# another address than the local site, as in the release (verify-linux checks the repositories before
+# they are on GitHub Pages, editing the address in the files to the local site), the repositories
+# (scripts/make-linux-repo.sh), then what a user does, in containers (scripts/verify-linux-repo.sh:
+# installed from the repository, reinstalled through the repository the package added, every
+# signature checked). Also: a key other than the one the packages trust is
 # refused.
 #   scripts/test-linux-repo.sh [image…]   (default: verify-linux-repo.sh's)
 source "$(dirname "$0")/common.sh"
@@ -33,7 +35,7 @@ new_key() {
 
 log "Packages that trust a throwaway key"
 new_key "$work/gnupg"
-export GNUPGHOME="$work/gnupg" DISTANTO_REPO_KEY="$work/gnupg/public.asc" DISTANTO_REPO_URL="file:///repo" \
+export GNUPGHOME="$work/gnupg" DISTANTO_REPO_KEY="$work/gnupg/public.asc" DISTANTO_REPO_URL="https://repo.example.com/distanto" \
   DISTANTO_DIST_DIR="$work/dist"
 "$ROOT/scripts/package-deb.sh" >/dev/null
 "$ROOT/scripts/package-rpm.sh" >/dev/null

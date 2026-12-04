@@ -10,13 +10,14 @@
 #   ubuntu:*              apt install ./distanto.deb; apt update; apt install --reinstall distanto
 #   fedora:*, almalinux:* dnf install ./distanto.rpm; dnf reinstall --repo distanto (key imported)
 # Without --site: the published repositories ($LINUX_REPO_URL). With --site: a site
-# scripts/make-linux-repo.sh wrote (before the release); the packages' address is then pointed to it,
-# nothing else changes. Distanto must be the version in VERSION, run, have its menu entry and the type
-# of .rdp files registered (the packages' triggers); dnf goes on when the repository is unreachable.
+# scripts/make-linux-repo.sh wrote (before the release); the packages' address is then pointed to it.
+# Distanto must be the version in VERSION, run, have its menu entry and the type of .rdp files registered (the packages' triggers); dnf goes on when the repository is unreachable.
 # Then, in another clean container, the repositories are set up by hand with the commands of the site's
 # page (index.html; sudo left out, wget of file:// done by curl) and Distanto installed from them: from the
-# repository, and (when the packages point to this site) without a question about a changed configuration
-# file, since the page's files are the packages' own.
+# repository, with the page's files being the packages' own: when the packages point to this site, without
+# a question about a changed configuration file (or .rpmnew); otherwise (--site) the address in the files
+# is edited, dpkg keeps the edited file (--force-confold) and the copy the package puts aside
+# (.dpkg-dist, .rpmnew) must be the page's file as downloaded, the only one put aside.
 # (grep in a pipeline reads everything: with -q, pipefail would take the writer's SIGPIPE for a failure.)
 source "$(dirname "$0")/common.sh"
 
@@ -155,7 +156,13 @@ for image in "${images[@]}"; do
         || { cat /tmp/tools.log; exit 1; }
       echo "APT::Get::Assume-Yes \"true\";" >/etc/apt/apt.conf.d/90yes
       files=(/etc/apt/sources.list.d/distanto.sources)
-      edit() { sed -i "s#^URIs: $URL/deb\$#URIs: $BASE/deb#" /etc/apt/sources.list.d/distanto.sources; }
+      aside=.dpkg-dist dirs=(/etc/apt/sources.list.d /etc/apt/keyrings)
+      # The edited file is no longer the one from the package: dpkg would ask about it (and fail with
+      # no terminal), so it keeps the edited one, as a user answering the question would.
+      edit() {
+        sed -i "s#^URIs: $URL/deb\$#URIs: $BASE/deb#" /etc/apt/sources.list.d/distanto.sources
+        echo "Dpkg::Options { \"--force-confold\"; };" >/etc/apt/apt.conf.d/90keep
+      }
       check() {
         grep "${BASE#file://}/deb stable/main" /tmp/manual.log >/dev/null \
           || { echo "not installed from the repository"; return 1; }
@@ -166,6 +173,7 @@ for image in "${images[@]}"; do
     *) commands="$dnf_commands" script='
       echo "assumeyes=True" >>/etc/dnf/dnf.conf
       files=(/etc/yum.repos.d/distanto.repo)
+      aside=.rpmnew dirs=(/etc/yum.repos.d /etc/pki/rpm-gpg)
       edit() { sed -i "s#^baseurl=$URL/rpm/#baseurl=$BASE/rpm/#" /etc/yum.repos.d/distanto.repo; }
       check() {
         awk "\$1 == \"distanto\" && \$4 == \"distanto\" { found = 1 } END { exit !found }" /tmp/manual.log \
@@ -182,9 +190,20 @@ for image in "${images[@]}"; do
     # The downloads, then (the site is not where the packages point) the address in the files, then the install.
     for line in "${lines[@]:0:${#lines[@]}-1}"; do eval "$line"; done
     test -s "${files[0]}"
+    cp "${files[0]}" /tmp/page-file
     [[ $BASE == "$URL" ]] || edit
     eval "${lines[-1]}" >/tmp/manual.log 2>&1 || { cat /tmp/manual.log; exit 1; }
     check || { cat /tmp/manual.log; exit 1; }
+    # (Edited) the package put its own file aside: the page'"'"'s, and nothing else.
+    if [[ $BASE != "$URL" ]]; then
+      shopt -s nullglob
+      put_aside=("${dirs[@]/%//*$aside}")
+      put_aside=(${put_aside[@]})
+      [[ "${put_aside[*]}" == "${files[0]}$aside" ]] \
+        || { echo "the package put aside: ${put_aside[*]:-nothing}, expected ${files[0]}$aside"; exit 1; }
+      [[ "$(sha256sum <"${files[0]}$aside")" == "$(sha256sum </tmp/page-file)" ]] \
+        || { cat /tmp/page-file "${files[0]}$aside"; echo "the page'"'"'s ${files[0]##*/} is not the package'"'"'s own"; exit 1; }
+    fi
     distanto --version 2>/dev/null >/tmp/version
     grep -x "Distanto $VERSION" /tmp/version >/dev/null || { cat /tmp/version; echo "not version $VERSION"; exit 1; }'
   "$engine" run --rm -e BASE="$base" -e URL="$LINUX_REPO_URL" -e VERSION="$version" -e COMMANDS="$commands" \
