@@ -5,16 +5,15 @@ verze se číslují podle [Semantic Versioning](https://semver.org/lang/cs/). Ak
 
 ## [Unreleased]
 
+## [0.8.0] - 2026-12-04
+
+Distanto je nově i pro Linux – se stejným připojením přes bránu s kartou jako na Macu a s aktualizacemi
+přes systém. Na Macu jdou soubory .rdp otevřít přímo z Finderu a stav karty je srozumitelnější.
+
 ### Přidáno
-- Linux: balíčky .deb (Ubuntu, Linux Mint) a .rpm (Fedora, RHEL / AlmaLinux / Rocky Linux 10) přidají do systému
-  repozitář Distanta podepsaný klíčem projektu – další verze pak přicházejí s aktualizacemi systému (apt, dnf).
-- Linux: lišta připojení nahoře v okně vzdálené plochy (najetím myší k hornímu okraji, po přechodu na celou obrazovku se na
-  chvíli ukáže sama; špendlíkem zůstane): měřítko plochy (⊖, nabídka procent, ⊕), záznam připojení, celá obrazovka /
-  okno, minimalizovat, odpojit.
-- Linux: v nastavení připojení lze u celé obrazovky zvolit displej, na kterém se vzdálená plocha otevře (Zobrazit na),
-  stejně jako na Macu; nabízí se při více připojených displejích.
-- Linux: hlavní nabídka v záhlaví okna s položkami Nastavení… (Ctrl+,), Návod k Distanto (F1) a O aplikaci Distanto. V Nastavení jsou stejné
-  volby připojení jako na Macu (udržovat připojení, nenechat počítač usnout, ptát se před odpojením).
+- **Verze pro Linux** (Ubuntu 24.04 a novější, Linux Mint 22, Fedora 45, RHEL / AlmaLinux / Rocky Linux 10;
+  64bitový procesor Intel či AMD) se stejnými funkcemi jako na Macu. Balíčky .deb a .rpm přidají do systému repozitář
+  Distanta podepsaný klíčem projektu – další verze pak přicházejí s aktualizacemi systému (apt, dnf).
 - Soubor `.rdp` jde otevřít přímo z Finderu (Otevřít v aplikaci → Distanto, nebo dvojklikem, pokud Distanto
   je pro soubory .rdp nastavené jako výchozí aplikace): otevře se nastavení připojení vyplněné ze souboru, stejně jako
   po importu. Během připojení nebo při otevřeném nastavení připojení Distanto řekne, proč soubor teď neotevře.
@@ -29,23 +28,10 @@ verze se číslují podle [Semantic Versioning](https://semver.org/lang/cs/). Ak
 - Nabídka měřítka v liště okna vzdálené plochy končí na 300 % jako nabídka v nastavení připojení (dřív až 500 %).
 - Obrázek monitoru s kartou (na uvítací obrazovce a v přehledu připojení) má zvýrazňovací barvu systému, stejně jako
   tlačítka vedle něj (Nastavení systému → Vzhled → Zvýrazňovací barva; dřív vždy modrý).
-- Linux: u karty v přehledu připojení se při kontrole a načítání karty točí kolečko jako na Macu; datum platnosti
-  certifikátu a stavy se zalamují místo zkrácení a hlášky mají ikonu zarovnanou s textem.
 
 ### Opraveno
-- Linux: na Fedoře 45 a dalších systémech s novou sadou ikon chyběly fajfky u hotových kroků připojení a u „Připojeno“
-  a srdce v nabídce příspěvku; Distanto je teď má vlastní. Ostatní ikony, které Distanto bere ze systému, má navíc
-  přibalené jako zálohu pro sady ikon, ve kterých chybí.
 - Když během zadávání PINu vytáhnete kartu ze čtečky, se kterou se připojujete (nebo odpojíte token), okno PINu se
   hned zavře a Distanto řekne proč; dřív okno dál čekalo na PIN, dokud po čase nezmizelo samo.
-- Linux: okno vzdálené plochy „Automaticky (80 % obrazovky)“ mělo vždy 1024 × 768 bodů; na malé obrazovce se nevešlo,
-  GNOME ho roztáhl a přihlašovací obrazovka zabírala jen část okna. Teď má 80 % obrazovky (s více
-  obrazovkami té nejmenší, aby se vešlo na kteroukoli).
-- Linux: okno Nastavení je dost vysoké, aby se vše vešlo bez posouvání.
-- Linux: bez běžícího zvukového serveru se Distanto připojí bez zvuku (dřív připojení po přihlášení selhalo).
-- Linux: název připojení v záhlaví okna vzdálené plochy se s diakritikou a pomlčkou už nezobrazuje rozsypaně
-  (např. „krÃ¡snÃ©“ místo „krásné“) a okno vzdálené plochy patří v panelu pod ikonu Distanta (dřív mělo vlastní).
-- Linux: okno PINu patří v panelu pod ikonu Distanta (dřív se ukázalo jako neznámá aplikace s vlastní ikonou).
 - Když připojení selže až při zapínání kanálů (schránka, zvuk, displej), klient vzdálené plochy už při ukončení nespadne
   a Distanto ukáže skutečnou chybu připojení.
 - Záznam prvního připojení k počítači už nehlásí, že se jeho certifikát změnil a že vás může někdo odposlouchávat:

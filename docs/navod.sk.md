@@ -46,6 +46,8 @@ Balík pridá do systému repozitár Distanta, takže nové verzie prichádzajú
 (pozri [Aktualizácie](#aktualizácie)). Repozitár je podpísaný kľúčom projektu s odtlačkom
 `5F63 9D07 057C 0578 B297 7BA3 69A8 0465 D32B 304C`; na Fedore a RHEL sa naň `dnf` pri prvej aktualizácii opýta.
 
+<img src="images/sk/linux-main-window.png" width="560" alt="Distanto na Linuxe (GNOME)">
+
 ## Nastavenie pripojenia
 
 1. Spustite Distanto a kliknite na **Nastaviť pripojenie**

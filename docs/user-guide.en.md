@@ -45,6 +45,8 @@ The package adds Distanto's repository to the system, so new versions come with 
 (see [Updates](#updates)). The repository is signed with the project's key with the fingerprint
 `5F63 9D07 057C 0578 B297 7BA3 69A8 0465 D32B 304C`; on Fedora and RHEL `dnf` asks about it at the first update.
 
+<img src="images/en/linux-main-window.png" width="560" alt="Distanto on Linux (GNOME)">
+
 ## Setting up a connection
 
 1. Start Distanto and click **Set Up Connection** (or **Import .rdp File…**). Connect only to

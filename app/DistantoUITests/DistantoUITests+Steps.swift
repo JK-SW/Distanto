@@ -15,6 +15,9 @@ extension DistantoUITests {
             // No update check prompt and no support offer during tests.
             "-SUEnableAutomaticChecks", "NO",
             "-DonationPromptDisabled", "YES",
+            // Not the windows macOS saved for the installed app (the same bundle ID): it may have
+            // quit with none open, and the window would never appear.
+            "-ApplePersistenceIgnoreState", "YES",
         ]
         app.launch()
         return app
