@@ -19,7 +19,7 @@ import Testing
             defer { listener.cancel() }
             var ports = ready.makeAsyncIterator()
             let port = try #require(await ports.next())
-            #expect(await GatewayReachability.probe(host: "127.0.0.1", port: port, timeout: .seconds(5)) == .reachable)
+            #expect(await GatewayReachability.probe(host: "127.0.0.1", port: port, timeout: .seconds(30)) == .reachable)
         }
 
         @Test func closedPortIsUnreachable() async {

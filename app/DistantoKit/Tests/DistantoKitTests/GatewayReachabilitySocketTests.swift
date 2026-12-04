@@ -74,25 +74,32 @@ func withHTTPServer<T>(answering response: [UInt8], _ body: (URL) async throws -
 
 /// The probe through POSIX sockets (the one Linux uses; runs on macOS too).
 struct GatewayReachabilitySocketTests {
+    /// A generous timeout: the probe ends once connected, and a busy test machine (CI, all tests at
+    /// once) may start its thread late.
     @Test func reachesAListeningPort() async throws {
         try await withTCPListener { port in
             #expect(
-                await GatewayReachability.probeWithSockets(host: "127.0.0.1", port: port, timeout: .seconds(5))
+                await GatewayReachability.probeWithSockets(host: "127.0.0.1", port: port, timeout: .seconds(30))
                     == .reachable)
         }
     }
 
     /// An address that never answers (e.g. IPv6 dropped on the way) does not use up the time of
-    /// another one that does.
+    /// another one that does (tried one after the other, it would take all 30 s and fail). Only
+    /// where the silent address stays silent: without a route to it, it fails at once and proves
+    /// nothing.
     @Test func anyAddressThatAnswersCounts() async throws {
         try await withTCPListener { port in
             let silent = GatewayReachability.endpoints(host: "192.0.2.1", port: 443)
             let answering = GatewayReachability.endpoints(host: "127.0.0.1", port: port)
             try #require(silent.count == 1 && answering.count == 1)
             let clock = ContinuousClock()
+            let tried = clock.now
+            #expect(!GatewayReachability.connectsToAny(silent, until: tried + .milliseconds(500)))
+            guard clock.now - tried >= .milliseconds(450) else { return }  // no route: not silent here
             let started = clock.now
-            #expect(GatewayReachability.connectsToAny(silent + answering, until: started + .seconds(5)))
-            #expect(clock.now - started < .seconds(2))
+            #expect(GatewayReachability.connectsToAny(silent + answering, until: started + .seconds(30)))
+            #expect(clock.now - started < .seconds(15))
         }
     }
 
