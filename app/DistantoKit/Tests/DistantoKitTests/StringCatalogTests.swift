@@ -130,7 +130,8 @@ struct AppCatalogTests {
     static let failures: [SessionFailure] = [
         .noCertificate, .wrongPIN, .cardLocked, .cardRefusedLogin, .gatewayUnreachable, .gatewayDenied,
         .untrustedCertificate, .gatewayCertificateNotPublic, .multipleCertificates, .gatewayCertificateChanged,
-        .unsupportedCardKey, .pinTimedOut, .computerUnreachable, .securityRefused, .computerOffersOnlyWeakerSecurity,
+        .unsupportedCardKey, .pinTimedOut, .cardTakenOut, .computerUnreachable, .securityRefused,
+        .computerOffersOnlyWeakerSecurity,
         .computerCertificateChanged, .notAllowedOnComputer, .kerberosFailed, .clockSkew, .domainUnreachable,
         .computerUnknownToDomain, .accountUnknownToDomain, .accountRevoked, .domainNotTrusted,
         .cardCertificateRejected, .accountDisabled, .accountLockedOut, .accountExpired, .accountRestricted,
@@ -144,7 +145,7 @@ struct AppCatalogTests {
         switch failure {
         case .noCertificate, .wrongPIN, .cardLocked, .cardRefusedLogin, .gatewayUnreachable, .gatewayDenied,
             .untrustedCertificate, .gatewayCertificateNotPublic, .multipleCertificates, .gatewayCertificateChanged,
-            .unsupportedCardKey, .pinTimedOut, .computerUnreachable, .securityRefused,
+            .unsupportedCardKey, .pinTimedOut, .cardTakenOut, .computerUnreachable, .securityRefused,
             .computerOffersOnlyWeakerSecurity, .computerCertificateChanged, .notAllowedOnComputer, .kerberosFailed,
             .clockSkew, .domainUnreachable, .computerUnknownToDomain, .accountUnknownToDomain, .accountRevoked,
             .domainNotTrusted, .cardCertificateRejected, .accountDisabled, .accountLockedOut, .accountExpired,

@@ -135,4 +135,61 @@ struct SessionControllerTests {
         #expect(recorder.closedDialogs == [own])
         await waitUntilEnded(session)
     }
+
+    @Test func takingTheCardOutClosesThePINDialog() async throws {
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let session = session()
+        // As FreeRDP when its PIN dialog closes without a PIN: the attempt fails.
+        let closed = directory.appending(path: "closed").path
+        var command = try client(
+            "echo \"$\(PINDialogMessages.sessionVariable)\"\nwhile [ ! -f '\(closed)' ]; do sleep 0.05; done\n"
+                + "echo 'ERROR: freerdp_connect failed'\nexit 1\n")
+        command.arguments.append("/smartcard:Reader A")
+        session.connect(command, gateway: nil)
+        for _ in 0..<200 where session.log.lines.isEmpty {
+            try? await Task.sleep(for: .milliseconds(25))
+        }
+        let own = try #require(session.log.lines.first?.text)
+        let report = try #require(recorder.pinDialogs)
+        // Before the dialog, another reader, a card put in: nothing closes.
+        session.cardInReader("Reader A 01", present: false)
+        report(.shown, own)
+        session.cardInReader("Reader B 01", present: false)
+        session.cardInReader("Reader A 01", present: true)
+        #expect(recorder.closedDialogs.isEmpty && session.phase == .waitingForPIN)
+        session.cardInReader("Reader A 01", present: false)
+        #expect(recorder.closedDialogs == [own])
+        // Once, however many readers or slots report it.
+        session.cardInReader("Reader A 01", present: false)
+        #expect(recorder.closedDialogs == [own])
+        // Closing the dialog reports a cancelled dialog: the end still says why.
+        report(.cancelled, own)
+        #expect(FileManager.default.createFile(atPath: closed, contents: nil))
+        await waitUntilEnded(session)
+        #expect(recorder.ends == [.failed(.cardTakenOut)])
+    }
+
+    @Test func aPINSentBeforeTheCardWentOutIsNotUndone() async throws {
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let session = session()
+        let done = directory.appending(path: "done").path
+        var command = try client(
+            "echo \"$\(PINDialogMessages.sessionVariable)\"\nwhile [ ! -f '\(done)' ]; do sleep 0.05; done\n"
+                + "echo 'ERROR: freerdp_connect failed'\nexit 1\n")
+        command.arguments.append("/smartcard:Reader A")
+        session.connect(command, gateway: nil)
+        for _ in 0..<200 where session.log.lines.isEmpty {
+            try? await Task.sleep(for: .milliseconds(25))
+        }
+        let own = try #require(session.log.lines.first?.text)
+        let report = try #require(recorder.pinDialogs)
+        report(.shown, own)
+        report(.submitted, own)
+        // After the PIN went: the dialog is gone, the failure is the client's own.
+        session.cardInReader("Reader A 01", present: false)
+        #expect(recorder.closedDialogs.isEmpty)
+        #expect(FileManager.default.createFile(atPath: done, contents: nil))
+        await waitUntilEnded(session)
+        #expect(recorder.ends.count == 1 && recorder.ends != [.failed(.cardTakenOut)])
+    }
 }
