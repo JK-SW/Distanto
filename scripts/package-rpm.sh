@@ -46,7 +46,11 @@ check_repository_key
 repo_files=(/etc/yum.repos.d/distanto.repo /etc/pki/rpm-gpg/RPM-GPG-KEY-distanto)
 install -d -m 755 "$tree/etc/yum.repos.d" "$tree/etc/pki/rpm-gpg"
 install -m 644 "$LINUX_REPO_KEY" "$tree/etc/pki/rpm-gpg/RPM-GPG-KEY-distanto"
-# $basearch is dnf's (x86_64).
+# $basearch is dnf's (x86_64). skip_if_unavailable, set explicitly (dnf 4 in RHEL 10 and its rebuilds
+# defaults to False and then stops every update of the system when the repository cannot be reached:
+# GitHub Pages down, no release for Linux yet): like apt, dnf then goes on without it, with a warning.
+# The trade-off: a repository whose metadata signature fails is skipped with a warning too (updates of
+# Distanto stop, nothing else); the signature of every package (gpgcheck) still refuses a bad one.
 cat >"$tree/etc/yum.repos.d/distanto.repo" <<EOF
 # Updates of Distanto, added by its package (removed with it).
 [distanto]
@@ -56,6 +60,7 @@ enabled=1
 gpgcheck=1
 repo_gpgcheck=1
 gpgkey=file:///etc/pki/rpm-gpg/RPM-GPG-KEY-distanto
+skip_if_unavailable=True
 EOF
 chmod 644 "$tree/etc/yum.repos.d/distanto.repo"
 bundled="$tree/usr/lib/distanto/lib"

@@ -9,7 +9,8 @@
 #   fedora:45, almalinux:10 dnf install ./distanto.rpm; dnf reinstall distanto (key imported once)
 # and it runs, with its menu entry and the type of .rdp files registered (the packages' triggers).
 # (grep in a pipeline reads everything: with -q, pipefail would take the writer's SIGPIPE for a failure.)
-# Also: a key other than the one the packages trust is refused.
+# Also: a key other than the one the packages trust is refused; dnf goes on without the repository
+# when it cannot be reached.
 #   scripts/test-linux-repo.sh [image…]   (default: all three)
 source "$(dirname "$0")/common.sh"
 
@@ -81,6 +82,10 @@ for image in "${images[@]}"; do
       dnf install -y --setopt=install_weak_deps=False "/download/$RPM" >/tmp/install.log 2>&1 \
         || { cat /tmp/install.log; exit 1; }
       test -f /etc/yum.repos.d/distanto.repo
+      # Its repository out of reach: dnf goes on (skip_if_unavailable), having tried it.
+      dnf makecache --repo distanto --setopt=distanto.baseurl=file:///missing >/tmp/missing.log 2>&1 \
+        || { cat /tmp/missing.log; echo "an unreachable repository stops dnf"; exit 1; }
+      grep "file:///missing" /tmp/missing.log >/dev/null || { cat /tmp/missing.log; echo "dnf did not try file:///missing"; exit 1; }
       dnf reinstall -y --repo distanto distanto >/tmp/reinstall.log 2>&1 || { cat /tmp/reinstall.log; exit 1; }
       grep -qi "imported" /tmp/reinstall.log
       rpm -q --qf "%{SIGPGP:pgpsig}%{RSAHEADER:pgpsig}\n" distanto | grep "Key ID" >/dev/null
