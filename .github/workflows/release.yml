@@ -10,19 +10,30 @@ name: Release
 # Actions → Variables): `linux` builds, tests and packages without secrets (linux.yml);
 # `publish-linux` signs the .rpm and writes the APT and DNF repositories with the key in the secret
 # LINUX_REPO_GPG_KEY (tools only from Ubuntu's signed archive); `publish` attaches the packages to
-# the release; then `deploy-pages` puts the repositories on the repository's GitHub Pages
-# (Settings → Pages → Source: GitHub Actions) – the packages add them (scripts/package-deb.sh).
+# the release once `verify-linux` installed Distanto from those repositories in containers (signed
+# with the real key, scripts/verify-linux-repo.sh); then `deploy-pages` puts the repositories on the
+# repository's GitHub Pages (Settings → Pages → Source: GitHub Actions) – the packages add them
+# (scripts/package-deb.sh) – and `verify-pages` checks them there.
+#
+# Run by hand with "dry run" (Actions → Release → Run workflow, from main): only the Linux part up to
+# `verify-linux` – the secret, the tools, the signed repositories – with no release and no Pages.
 on:
   push:
     branches: [main]
     paths: [VERSION]
   workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Dry run: sign and check the Linux repositories, release nothing"
+        type: boolean
+        default: false
 
 permissions:
   contents: read
 
 jobs:
   build:
+    if: ${{ !inputs.dry_run }}
     runs-on: macos-26
     outputs:
       version: ${{ steps.version.outputs.version }}
@@ -79,13 +90,22 @@ jobs:
           retention-days: 7
 
   linux:
-    if: vars.RELEASE_LINUX == 'true'
+    if: vars.RELEASE_LINUX == 'true' || inputs.dry_run
     uses: ./.github/workflows/linux.yml
 
   publish-linux:
-    needs: [build, linux]  # build fails on any branch but main
+    needs: [build, linux]  # build fails on any branch but main (skipped in a dry run)
+    if: >-
+      !cancelled() && needs.linux.result == 'success'
+      && (needs.build.result == 'success' || inputs.dry_run)
     runs-on: ubuntu-24.04
     steps:
+      - name: Only from main
+        run: |
+          if [[ "$GITHUB_REF" != refs/heads/main ]]; then
+            echo "::error::The signing key is used only from main, not from $GITHUB_REF"; exit 1
+          fi
+
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
@@ -130,13 +150,36 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
+  # The repositories as a user meets them, before anything is published.
+  verify-linux:
+    needs: publish-linux
+    # Its own condition: in a dry run `build` is skipped, which would skip this job too.
+    if: ${{ !cancelled() && needs.publish-linux.result == 'success' }}
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Download the repositories
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: github-pages
+          path: ${{ runner.temp }}/pages
+
+      - name: Install Distanto from them
+        run: |
+          mkdir "$RUNNER_TEMP/site"
+          tar -xf "$RUNNER_TEMP/pages/artifact.tar" -C "$RUNNER_TEMP/site"
+          scripts/verify-linux-repo.sh --site "$RUNNER_TEMP/site"
+
   publish:
-    needs: [build, publish-linux]  # build fails on any branch but main
-    # Without Linux, publish-linux is skipped; with it, a failure stops the whole release (one version
+    needs: [build, publish-linux, verify-linux]  # build fails on any branch but main
+    # Without Linux, the Linux jobs are skipped; with it, a failure stops the whole release (one version
     # for both platforms). An urgent macOS release while Linux fails: RELEASE_LINUX = false, run again.
     if: >-
-      !cancelled() && needs.build.result == 'success'
-      && (needs.publish-linux.result == 'success' || vars.RELEASE_LINUX != 'true')
+      !cancelled() && !inputs.dry_run && needs.build.result == 'success'
+      && (needs.verify-linux.result == 'success' || vars.RELEASE_LINUX != 'true')
     runs-on: macos-26
     permissions:
       contents: write
@@ -241,3 +284,23 @@ jobs:
       - name: Publish the repositories
         id: deploy
         uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
+
+  # The published repositories (GitHub Pages may serve the previous ones for up to 10 minutes). A
+  # failure publishes nothing more: it says users do not get this version – look at it.
+  verify-pages:
+    needs: deploy-pages
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install Distanto from GitHub Pages
+        run: |
+          for attempt in 1 2 3 4; do
+            scripts/verify-linux-repo.sh && exit 0
+            [[ $attempt -lt 4 ]] || break
+            echo "::warning::attempt $attempt: GitHub Pages may still serve the previous repositories"
+            sleep 300
+          done
+          exit 1
