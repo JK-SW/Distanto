@@ -109,7 +109,8 @@ func label(_ text: String, _ classes: String..., xalign: Float = 0, wraps: Bool 
 @MainActor
 func box(_ orientation: GtkOrientation, spacing: Int32, _ children: [Widget?]) -> Widget? {
     let widget = gtk_box_new(orientation, spacing)
-    for child in children { gtk_box_append(cast(widget), child) }
+    // A missing child (an optional part left out) is skipped: GTK would complain about it.
+    for child in children where child != nil { gtk_box_append(cast(widget), child) }
     return widget
 }
 

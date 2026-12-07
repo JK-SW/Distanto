@@ -5,6 +5,9 @@ verze se číslují podle [Semantic Versioning](https://semver.org/lang/cs/). Ak
 
 ## [Unreleased]
 
+### Opraveno
+- Linux: nabídka podpory autora má okraje a tlačítko jako ostatní upozornění (text byl nalepený na okraj rámečku).
+
 ## [0.8.0] - 2026-12-04
 
 Distanto je nově i pro Linux – se stejným připojením přes bránu s kartou jako na Macu a s aktualizacemi
