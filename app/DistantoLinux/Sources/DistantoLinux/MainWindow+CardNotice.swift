@@ -19,8 +19,8 @@ extension MainWindow {
     }
 
     /// A notice: an icon in the tone's color (`nil`: a spinner, something is in progress) beside its
-    /// lines, in a framed row.
-    func notice(icon name: String?, _ tone: StatusTone, _ lines: [Widget?]) -> Widget? {
+    /// lines, in a framed row; `accessory` at the row's top right (a close button).
+    func notice(icon name: String?, _ tone: StatusTone, _ lines: [Widget?], accessory: Widget? = nil) -> Widget? {
         let mark = name.map { icon($0, size: 24, tone.styleClass) } ?? spinner(size: 24)
         let text = box(GTK_ORIENTATION_VERTICAL, spacing: 4, lines)
         // One text (a heading alone, even wrapped) beside the icon's middle; more texts start at its top.
@@ -30,9 +30,8 @@ extension MainWindow {
         gtk_widget_set_hexpand(text, 1)
         let row = gtk_list_box_row_new()
         gtk_list_box_row_set_activatable(cast(row), 0)
-        gtk_list_box_row_set_child(
-            cast(row),
-            margins(box(GTK_ORIENTATION_HORIZONTAL, spacing: 12, [mark, text]), vertical: 12, horizontal: 14))
+        let content = box(GTK_ORIENTATION_HORIZONTAL, spacing: 12, [mark, text, accessory])
+        gtk_list_box_row_set_child(cast(row), margins(content, vertical: 12, horizontal: 14))
         let notice = styled(gtk_list_box_new(), "boxed-list")
         gtk_list_box_set_selection_mode(cast(notice), GTK_SELECTION_NONE)
         gtk_list_box_append(cast(notice), row)

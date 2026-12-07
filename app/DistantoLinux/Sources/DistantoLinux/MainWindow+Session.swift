@@ -146,23 +146,20 @@ extension MainWindow {
             icon: "network-offline-symbolic", notice.tone, [label(notice.title.translated(), "heading", wraps: true)])
     }
 
-    /// The one-time, unobtrusive offer to support the author (`DonationPrompt`).
+    /// The one-time, unobtrusive offer to support the author (`DonationPrompt`): a notice as the others,
+    /// with a close button.
     func donationOffer() -> Widget? {
-        let heart = icon("distanto-heart-symbolic", size: 24, "error")
-        gtk_widget_set_valign(heart, GTK_ALIGN_CENTER)
-        let support = styled(gtk_button_new_with_label(DonationOffer.support.translated()), "flat")
+        let support = gtk_button_new_with_label(DonationOffer.support.translated())
         gtk_widget_set_halign(support, GTK_ALIGN_START)
         on(support, "clicked") { [weak self] in self?.model.finishDonationOffer(openingPage: true) }
-        let text = box(
-            GTK_ORIENTATION_VERTICAL, spacing: 4, [label(DonationOffer.message.translated(), wraps: true), support])
-        gtk_widget_set_hexpand(text, 1)
         let close = styled(gtk_button_new_from_icon_name("window-close-symbolic"), "flat", "circular")
         gtk_widget_set_tooltip_text(close, DonationOffer.close.translated())
+        setAccessibleLabel(close, DonationOffer.close.translated())
         gtk_widget_set_valign(close, GTK_ALIGN_START)
         on(close, "clicked") { [weak self] in self?.model.finishDonationOffer(openingPage: false) }
-        let offer = margins(
-            box(GTK_ORIENTATION_HORIZONTAL, spacing: 12, [heart, text, close]), vertical: 10, horizontal: 12)
-        return styled(offer, "card")
+        return notice(
+            icon: "distanto-heart-symbolic", .error, [label(DonationOffer.message.translated(), wraps: true), support],
+            accessory: close)
     }
 }
 
