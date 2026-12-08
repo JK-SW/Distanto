@@ -23,6 +23,10 @@ xcodebuild -project app/Distanto.xcodeproj -scheme Distanto -configuration Debug
   -destination "platform=macOS,arch=arm64" -derivedDataPath "$BUILD/DerivedData" -quiet build
 # The helper embedded by the build phase must be inside the app's signature (UI tests use this app).
 codesign --verify --deep --strict "$BUILD/DerivedData/Build/Products/Debug/Distanto.app"
+# Automatic update checks are on without Sparkle asking (the UI tests always turn them off).
+checks="$(/usr/libexec/PlistBuddy -c 'Print :SUEnableAutomaticChecks' \
+  "$BUILD/DerivedData/Build/Products/Debug/Distanto.app/Contents/Info.plist" 2>/dev/null || true)"
+[[ "$checks" == true ]] || die "Info.plist: SUEnableAutomaticChecks is '$checks', not true"
 
 log "Transitional update build (RenameBridge)"
 xcodebuild -project app/Distanto.xcodeproj -scheme RenameBridge -configuration Debug \

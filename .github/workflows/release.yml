@@ -225,7 +225,10 @@ jobs:
           key="$RUNNER_TEMP/sparkle-ed25519.key"
           (umask 077; printf '%s' "$SPARKLE_ED_PRIVATE_KEY" > "$key")
           trap 'rm -f "$key"' EXIT
-          SPARKLE_KEY_FILE="$key" scripts/make-appcast.sh "dist/Distanto-$VERSION.zip" "$RUNNER_TEMP/app/Distanto.app" \
+          # Sparkle downloads the same archive under its own name, so the download counts tell new
+          # installations (Distanto-X.zip) from updates (Distanto-update-X.zip).
+          cp "dist/Distanto-$VERSION.zip" "dist/Distanto-update-$VERSION.zip"
+          SPARKLE_KEY_FILE="$key" scripts/make-appcast.sh "dist/Distanto-update-$VERSION.zip" "$RUNNER_TEMP/app/Distanto.app" \
             > dist/distanto-appcast.xml
           # The former name's feed (RenameMigration): installations of CardGate get the transitional
           # update that carries this Distanto.
@@ -249,8 +252,8 @@ jobs:
             if [[ ${#linux[@]} -gt 0 ]]; then printf '\n### Instalace na Macu\n'; else printf '\n### Instalace\n'; fi
             printf 'Stáhněte `Distanto-%s.zip`, poklepáním ho rozbalte a přetáhněte Distanto do složky Aplikace. ' "$VERSION"
             printf 'Postup při prvním spuštění je v [návodu](https://github.com/JK-SW/Distanto/blob/main/docs/navod.cs.md).\n'
-            # The transitional update is only for Sparkle in installations under the former name.
-            printf '`Distanto-from-CardGate-%s.zip` je jen pro automatickou aktualizaci z CardGate – ručně ho nestahujte.\n' "$VERSION"
+            # The update archives are only for Sparkle (the transitional one for installations of CardGate).
+            printf '`Distanto-update-%s.zip` (stejný soubor) a `Distanto-from-CardGate-%s.zip` jsou jen pro automatickou aktualizaci – ručně je nestahujte.\n' "$VERSION" "$VERSION"
             if [[ ${#linux[@]} -gt 0 ]]; then
               deb="$(basename "${linux[0]}")" rpm="$(basename "${linux[1]}")"
               printf '\n### Instalace na Linuxu\n'
@@ -265,7 +268,7 @@ jobs:
             for file in "${linux[@]}"; do (cd linux && shasum -a 256 "$(basename "$file")"); done
             printf '```\n'
           } > notes.md
-          gh release create "v$VERSION" "Distanto-$VERSION.zip" distanto-appcast.xml \
+          gh release create "v$VERSION" "Distanto-$VERSION.zip" "Distanto-update-$VERSION.zip" distanto-appcast.xml \
             "Distanto-from-CardGate-$VERSION.zip" appcast.xml "${linux[@]}" \
             --repo "$GITHUB_REPOSITORY" --title "Distanto $VERSION" --notes-file notes.md --target "$GITHUB_SHA"
 

@@ -126,8 +126,7 @@ Distanto window's title bar lists them all.
 
 ### Mac
 
-On its second launch Distanto asks whether to look for new versions automatically (once a day).
-Change it in **Distanto → Settings…** (⌘,).
+Distanto looks for new versions automatically once a day; turn it off in **Distanto → Settings…** (⌘,).
 Manually: **Distanto → Check for Updates…**. A new version installs with one click; the app only
 accepts updates signed with the author's key. A check only downloads the list of versions from
 GitHub and sends nothing about you.

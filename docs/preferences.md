@@ -19,6 +19,7 @@ The switches in **Distanto → Settings…**. All are on unless set to `NO`.
 | `KeepConnection` | Bool | Keep-alive packets to the gateway and automatic reconnection after an outage. |
 | `PreventSleepWhileConnected` | Bool | The Mac does not go to sleep when idle while connected. |
 | `ConfirmDisconnect` | Bool | Closing the remote desktop window (or ⌘Q in it) asks first. |
+| `SUEnableAutomaticChecks` | Bool | A check for updates once a day (Sparkle; on without asking unless the user turned it off). **Check for Updates…** works either way. |
 
 ```sh
 defaults write io.github.jk-sw.distanto ConfirmDisconnect -bool NO
@@ -29,7 +30,6 @@ defaults write io.github.jk-sw.distanto ConfirmDisconnect -bool NO
 | Key | Type | Effect |
 |---|---|---|
 | `DonationPromptDisabled` | Bool | `YES`: Distanto never offers to support the project. |
-| `SUEnableAutomaticChecks` | Bool | `NO`: no automatic check for updates (Sparkle). **Check for Updates…** still works. |
 | `AllowKeepSessionActive` | Bool | `YES`: the connection settings offer **Keep the session active when idle** (see below). |
 | `LogImportantMessagesOnly` | Bool | `NO`: the connection log opens with **Details** (the window remembers the last choice). |
 

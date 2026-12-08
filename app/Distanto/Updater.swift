@@ -7,9 +7,9 @@ import Sparkle
 ///
 /// The feed is published with every GitHub Release and each archive is signed with the project's
 /// EdDSA key (the public half is `SUPublicEDKey` in Info.plist), so only genuine updates are
-/// installed. Sparkle asks the user once whether to check automatically; a check only downloads
-/// the feed and sends nothing about the user. Builds without a public key (local development)
-/// never check.
+/// installed. Automatic checks are on from the start (`SUEnableAutomaticChecks`, the switch in
+/// Settings turns them off); a check only downloads the feed and sends nothing about the user.
+/// Builds without a public key (local development) never check.
 @MainActor
 @Observable
 final class Updater {
@@ -17,7 +17,7 @@ final class Updater {
     private var observation: NSKeyValueObservation?
     private(set) var canCheckForUpdates = false
     private var automaticChecksObservation: NSKeyValueObservation?
-    /// The setting in Distanto → Settings (Sparkle also asks once, on the second launch).
+    /// The setting in Distanto → Settings.
     var automaticallyChecksForUpdates = false {
         didSet {
             guard let updater = controller?.updater,
