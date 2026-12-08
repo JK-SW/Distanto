@@ -84,7 +84,7 @@ jobs:
         with:
           name: release
           path: |
-            build/dist/Distanto-${{ steps.version.outputs.version }}.zip
+            build/dist/Distanto-${{ steps.version.outputs.version }}-macOS-arm64.zip
             build/dist/Distanto-from-CardGate-${{ steps.version.outputs.version }}.zip
           if-no-files-found: error
           retention-days: 7
@@ -205,7 +205,7 @@ jobs:
 
       - name: Unpack the app
         run: |
-          ditto -x -k "dist/Distanto-$VERSION.zip" "$RUNNER_TEMP/app"
+          ditto -x -k "dist/Distanto-$VERSION-macOS-arm64.zip" "$RUNNER_TEMP/app"
           test -d "$RUNNER_TEMP/app/Distanto.app"
           ditto -x -k "dist/Distanto-from-CardGate-$VERSION.zip" "$RUNNER_TEMP/bridge"
           test -d "$RUNNER_TEMP/bridge/CardGate.app"
@@ -226,9 +226,10 @@ jobs:
           (umask 077; printf '%s' "$SPARKLE_ED_PRIVATE_KEY" > "$key")
           trap 'rm -f "$key"' EXIT
           # Sparkle downloads the same archive under its own name, so the download counts tell new
-          # installations (Distanto-X.zip) from updates (Distanto-update-X.zip).
-          cp "dist/Distanto-$VERSION.zip" "dist/Distanto-update-$VERSION.zip"
-          SPARKLE_KEY_FILE="$key" scripts/make-appcast.sh "dist/Distanto-update-$VERSION.zip" "$RUNNER_TEMP/app/Distanto.app" \
+          # installations (Distanto-X-macOS-arm64.zip) from updates (Distanto-update-X-macOS-arm64.zip;
+          # "update" first, so it never looks like the installer next to it).
+          cp "dist/Distanto-$VERSION-macOS-arm64.zip" "dist/Distanto-update-$VERSION-macOS-arm64.zip"
+          SPARKLE_KEY_FILE="$key" scripts/make-appcast.sh "dist/Distanto-update-$VERSION-macOS-arm64.zip" "$RUNNER_TEMP/app/Distanto.app" \
             > dist/distanto-appcast.xml
           # The former name's feed (RenameMigration): installations of CardGate get the transitional
           # update that carries this Distanto.
@@ -250,10 +251,10 @@ jobs:
           {
             cat "$RUNNER_TEMP/release-notes.md"
             if [[ ${#linux[@]} -gt 0 ]]; then printf '\n### Instalace na Macu\n'; else printf '\n### Instalace\n'; fi
-            printf 'Stáhněte `Distanto-%s.zip`, poklepáním ho rozbalte a přetáhněte Distanto do složky Aplikace. ' "$VERSION"
+            printf 'Stáhněte `Distanto-%s-macOS-arm64.zip`, poklepáním ho rozbalte a přetáhněte Distanto do složky Aplikace. ' "$VERSION"
             printf 'Postup při prvním spuštění je v [návodu](https://github.com/JK-SW/Distanto/blob/main/docs/navod.cs.md).\n'
             # The update archives are only for Sparkle (the transitional one for installations of CardGate).
-            printf '`Distanto-update-%s.zip` (stejný soubor) a `Distanto-from-CardGate-%s.zip` jsou jen pro automatickou aktualizaci – ručně je nestahujte.\n' "$VERSION" "$VERSION"
+            printf '`Distanto-update-%s-macOS-arm64.zip` (stejný soubor) a `Distanto-from-CardGate-%s.zip` jsou jen pro automatickou aktualizaci – ručně je nestahujte.\n' "$VERSION" "$VERSION"
             if [[ ${#linux[@]} -gt 0 ]]; then
               deb="$(basename "${linux[0]}")" rpm="$(basename "${linux[1]}")"
               printf '\n### Instalace na Linuxu\n'
@@ -264,11 +265,11 @@ jobs:
             fi
             # The checksum only in the notes: GitHub shows each file's SHA-256 too.
             printf '\n### Kontrolní součet SHA-256\n```\n'
-            shasum -a 256 "Distanto-$VERSION.zip"
+            shasum -a 256 "Distanto-$VERSION-macOS-arm64.zip"
             for file in "${linux[@]}"; do (cd linux && shasum -a 256 "$(basename "$file")"); done
             printf '```\n'
           } > notes.md
-          gh release create "v$VERSION" "Distanto-$VERSION.zip" "Distanto-update-$VERSION.zip" distanto-appcast.xml \
+          gh release create "v$VERSION" "Distanto-$VERSION-macOS-arm64.zip" "Distanto-update-$VERSION-macOS-arm64.zip" distanto-appcast.xml \
             "Distanto-from-CardGate-$VERSION.zip" appcast.xml "${linux[@]}" \
             --repo "$GITHUB_REPOSITORY" --title "Distanto $VERSION" --notes-file notes.md --target "$GITHUB_SHA"
 

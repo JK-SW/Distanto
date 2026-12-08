@@ -19,7 +19,7 @@ Tento návod otvoríte aj z aplikácie: **Pomocník → Návod na Distanto**, na
 
 ### Mac
 
-1. Stiahnite `Distanto-X.Y.Z.zip` zo stránky Releases a rozbaľte ho (dvojklik).
+1. Stiahnite `Distanto-X.Y.Z-macOS-arm64.zip` zo stránky Releases a rozbaľte ho (dvojklik).
 2. Presuňte **Distanto** do priečinka **Aplikácie**.
 3. Pri prvom spustení macOS aplikáciu zablokuje, pretože nie je notarizovaná u Apple.
    Kliknite na **Hotovo**, otvorte **Nastavenia systému → Súkromie a bezpečnosť**, posuňte sa nadol

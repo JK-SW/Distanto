@@ -19,7 +19,7 @@ You can also open this guide from the app: **Help → Distanto User Guide**, on 
 
 ### Mac
 
-1. Download `Distanto-X.Y.Z.zip` from the Releases page and unzip it (double-click).
+1. Download `Distanto-X.Y.Z-macOS-arm64.zip` from the Releases page and unzip it (double-click).
 2. Move **Distanto** to the **Applications** folder.
 3. On first launch macOS blocks the app because it is not notarized by Apple. Click **Done**, open
    **System Settings → Privacy & Security**, scroll down to the message about Distanto and click
