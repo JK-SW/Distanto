@@ -43,6 +43,9 @@ public struct AppPlatform {
     /// Debug builds: added to the client's environment (e.g. a Kerberos trace).
     public var clientDebugEnvironment: [String: String]
     public var logger: AppLogger
+    /// Linux: the running version and how the newest released one is downloaded (`NewVersionCheck`);
+    /// `nil` never checks (macOS has Sparkle).
+    public var newVersions: (current: String, download: () async -> String?)?
 
     public init(
         session: SessionPlatform, cards: CardPlatform, profiles: ProfileStore?, securityMemory: SecurityMemory,
@@ -112,6 +115,13 @@ public final class AppModel {
     /// The one-time offer to support the author is shown (after a disconnect, see `DonationPrompt`).
     public private(set) var showsDonationOffer = false
     private var sessionReachedDesktop = false
+    /// A newer released version to tell the user about (Linux, `NewVersionCheck`).
+    public internal(set) var newVersion: String?
+    let versionCheck: NewVersionCheck?
+    var versionChecks: Task<Void, Never>?
+    /// The download of the newest version (`AppPlatform.newVersions`), also for a check right after
+    /// the setting is turned on.
+    @ObservationIgnored var versionDownload: (() async -> String?)?
     /// The last check of the selected connection's gateway while idle (`nil`: none or not done).
     public private(set) var gatewayStatus: GatewayReachability?
     private var gatewayCheck: Task<Void, Never>?
@@ -149,6 +159,9 @@ public final class AppModel {
         session = SessionController(platform: platform.session)
         cards = CardMonitor(platform: platform.cards)
         donation = DonationPrompt(defaults: platform.defaults)
+        versionCheck = platform.newVersions.map {
+            NewVersionCheck(defaults: platform.defaults, currentVersion: $0.current)
+        }
         locator = platform.moduleLocator
         moduleChecker = platform.moduleChecker
         store = platform.profiles
@@ -190,6 +203,8 @@ public final class AppModel {
         // Network changes (Wi-Fi off, cable plugged in, VPN, another Wi-Fi network – its router
         // differs) may change whether the gateway is reachable.
         networkWatch = platform.watchNetwork { [weak self] signature in self?.networkChanged(signature) }
+        newVersion = versionCheck?.newVersion
+        if let download = platform.newVersions?.download { checkForNewVersions(download: download) }
     }
 
     /// Re-checks the gateway when the network really changed (a network came or went, another

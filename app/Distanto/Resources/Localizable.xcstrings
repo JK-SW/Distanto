@@ -1754,6 +1754,23 @@
     "Distanto": {
       "shouldTranslate": false
     },
+    "Distanto %@ is available.": {
+      "extractionState": "manual",
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Je k dispozici Distanto %@."
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "K dispozícii je Distanto %@."
+          }
+        }
+      }
+    },
     "Distanto User Guide": {
       "extractionState": "manual",
       "localizations": {
@@ -2579,6 +2596,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Dostane váš PIN a prístup ku karte. Použite ho, len ak ho máte od IT oddelenia."
+          }
+        }
+      }
+    },
+    "It installs with the system's updates (Software Updater, apt or dnf).": {
+      "extractionState": "manual",
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nainstaluje se s aktualizacemi systému (Aktualizace softwaru, apt nebo dnf)."
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nainštaluje sa s aktualizáciami systému (Aktualizácia softvéru, apt alebo dnf)."
           }
         }
       }
@@ -6230,6 +6264,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Vitajte v Distanto"
+          }
+        }
+      }
+    },
+    "What's New": {
+      "extractionState": "manual",
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Co je nového"
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Čo je nové"
           }
         }
       }

@@ -27,7 +27,11 @@ struct AppCommandTextsTests {
         let question = DisconnectQuestion(title: "", detail: "", disconnect: "", cancel: "")
         let options = SessionOptions(defaults: defaults, question: question)
         #expect(!options.keepConnection && !options.preventSleep && options.disconnectQuestion == nil)
-        #expect(AppSettings.Option.automaticUpdates.defaultsKey == nil)
+        #if os(macOS)
+            #expect(AppSettings.Option.automaticUpdates.defaultsKey == nil)  // Sparkle keeps its own
+        #else
+            #expect(AppSettings.Option.automaticUpdates.defaultsKey == NewVersionCheck.enabledKey)
+        #endif
         let updates = AppSettings.Option.automaticUpdates
         #expect(updates.explanation(updatesAvailable: true) != updates.explanation(updatesAvailable: false))
     }

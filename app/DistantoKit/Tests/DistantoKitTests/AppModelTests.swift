@@ -36,7 +36,8 @@ struct AppModelTests {
     ///   - demoCard: shown instead of the real cards; `modules`: card software found installed.
     func model(
         gatewayAnswers: GatewayReachability? = nil, demoCard: DemoCard? = nil,
-        modules: [PKCS11ModuleLocator.Middleware] = []
+        modules: [PKCS11ModuleLocator.Middleware] = [],
+        newVersions: (current: String, download: () async -> String?)? = nil
     ) -> AppModel {
         let recorder = recorder
         let session = SessionPlatform(
@@ -66,7 +67,9 @@ struct AppModelTests {
                 return nil
             },
             skipsGatewayCheck: gatewayAnswers == nil, logger: .none)
-        return AppModel(platform: platform)
+        var withVersions = platform
+        withVersions.newVersions = newVersions
+        return AppModel(platform: withVersions)
     }
 
     @Test(.usesPreferences) func savesTheConnectionsAndReadsThemAgain() throws {
@@ -182,5 +185,49 @@ struct AppModelTests {
         #expect(recorder.opened == [ProjectLinks.donation] && !model.showsDonationOffer)
         // Never offered again: saved in the platform's preferences, not the user's.
         #expect(defaults.bool(forKey: DonationPrompt.finishedKey))
+    }
+
+    @Test(.usesPreferences) func tellsAboutANewerVersionUntilClosed() async throws {
+        defer { cleanUp() }
+        let model = model(newVersions: ("0.8.1", { "0.9.0\n" }))
+        let profile = ConnectionProfile(
+            name: "Office", computer: try HostAddress(parsing: "pc01.example.com"),
+            gateway: try HostAddress(parsing: "rdg.example.com"))
+        model.save(profile)
+        var waited = 0
+        while model.newVersion == nil, waited < 200 {
+            try await Task.sleep(for: .milliseconds(10))
+            waited += 1
+        }
+        #expect(model.newVersion == "0.9.0" && model.connectionDetail?.newVersion == "0.9.0")
+        model.finishNewVersionNotice(openingPage: true)
+        #expect(model.newVersion == nil && recorder.opened == [NewVersionCheck.releasePage])
+        // A new start does not tell about the closed version again.
+        #expect(self.model(newVersions: ("0.8.1", { nil })).newVersion == nil)
+    }
+
+    @Test(.usesPreferences) func turningTheCheckOnChecksAtOnce() async throws {
+        defer { cleanUp() }
+        defaults.set(false, forKey: NewVersionCheck.enabledKey)
+        let model = model(newVersions: ("0.8.1", { "0.9.0" }))
+        try await Task.sleep(for: .milliseconds(50))
+        #expect(model.newVersion == nil)  // off: no check
+        defaults.set(true, forKey: NewVersionCheck.enabledKey)
+        model.newVersionSettingChanged()
+        var waited = 0
+        while model.newVersion == nil, waited < 200 {
+            try await Task.sleep(for: .milliseconds(10))
+            waited += 1
+        }
+        #expect(model.newVersion == "0.9.0")
+        defaults.set(false, forKey: NewVersionCheck.enabledKey)
+        model.newVersionSettingChanged()
+        #expect(model.newVersion == nil)  // off: the notice goes at once
+    }
+
+    @Test(.usesPreferences) func macNeverChecksForVersions() {
+        defer { cleanUp() }
+        #expect(model().newVersion == nil)
+        #expect(defaults.object(forKey: NewVersionCheck.lastCheckKey) == nil)
     }
 }

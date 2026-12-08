@@ -5,6 +5,10 @@ verze se číslují podle [Semantic Versioning](https://semver.org/lang/cs/). Ak
 
 ## [Unreleased]
 
+### Přidáno
+- Linux: Distanto se jednou denně podívá na GitHub, zda vyšla nová verze, a jednou na ni upozorní (nainstaluje se
+  s aktualizacemi systému). Nic o vás neodesílá; vypnout to jde v Nastavení.
+
 ### Změněno
 - Mac: automatická kontrola aktualizací (jednou denně) je zapnutá od začátku – Distanto se už při druhém spuštění
   neptá. Vypnout jde v Nastavení; kdo ji dřív odmítl, tomu zůstane vypnutá.

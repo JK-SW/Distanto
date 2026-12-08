@@ -3,24 +3,30 @@ import DistantoKit
 import Foundation
 
 /// The app's settings, as the macOS app's: the connection options (`AppSettings`), stored in the
-/// preferences the connections read them from (`SessionOptions(defaults:question:)`). No updates:
-/// on Linux the package manager updates the app.
+/// preferences the connections read them from (`SessionOptions(defaults:question:)`), and the daily
+/// check for a newer version (`NewVersionCheck`; the package manager installs it).
 @MainActor
 enum SettingsDialog {
     /// The open one: another is not opened over it (Ctrl+, again, the menu again).
     private static var isOpen = false
 
-    static func present(over window: Widget?) {
+    /// - Parameter changed: a setting was switched (the main window follows the version check's).
+    static func present(over window: Widget?, changed: @escaping @MainActor () -> Void = {}) {
         guard !isOpen else { return }
         let group = adw_preferences_group_new()
         adw_preferences_group_set_title(cast(group), AppSettings.connectionSection.translated())
         adw_preferences_group_set_description(cast(group), AppSettings.connectionFooter.translated())
         for option in AppSettings.connectionOptions {
             guard let key = option.defaultsKey else { continue }
-            adw_preferences_group_add(cast(group), row(option, key: key))
+            adw_preferences_group_add(cast(group), row(option, key: key, changed: changed))
+        }
+        let updates = adw_preferences_group_new()
+        if let key = AppSettings.Option.automaticUpdates.defaultsKey {
+            adw_preferences_group_add(cast(updates), row(.automaticUpdates, key: key, changed: changed))
         }
         let page = adw_preferences_page_new()
         adw_preferences_page_add(cast(page), cast(group))
+        adw_preferences_page_add(cast(page), cast(updates))
         let dialog = adw_preferences_dialog_new()
         adw_dialog_set_title(dialog, AppSettings.title.translated())
         adw_preferences_dialog_add(cast(dialog), cast(page))
@@ -55,7 +61,9 @@ enum SettingsDialog {
     }
 
     /// A switch with the option's title and explanation, on until turned off.
-    private static func row(_ option: AppSettings.Option, key: String) -> Widget? {
+    private static func row(
+        _ option: AppSettings.Option, key: String, changed: @escaping @MainActor () -> Void
+    ) -> Widget? {
         let row = adw_switch_row_new()
         adw_preferences_row_set_use_markup(cast(row), 0)
         adw_preferences_row_set_title(cast(row), option.title.translated())
@@ -67,6 +75,7 @@ enum SettingsDialog {
             with: { _ in
                 LinuxPaths.preferences.set(adw_switch_row_get_active(cast(row)) != 0, forKey: key)
                 LinuxPaths.savePreferences()
+                changed()
             })
         return row
     }

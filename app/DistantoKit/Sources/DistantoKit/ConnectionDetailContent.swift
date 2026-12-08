@@ -2,7 +2,7 @@ import Foundation
 
 /// What the selected connection's page shows between its name and its button, in this order: its
 /// overview, then the notices – a connection without a gateway, the session, the gateway not
-/// answering, the card, the offer to support the author. Both apps only draw it.
+/// answering, the card, a newer version (Linux), the offer to support the author. Both apps only draw it.
 public struct ConnectionDetailContent: Equatable, Sendable {
     /// The connection's overview; not while connecting (the steps take its place).
     public var showsOverview: Bool
@@ -14,6 +14,8 @@ public struct ConnectionDetailContent: Equatable, Sendable {
     public var gatewayUnreachable: Bool
     /// the card's notice (its module's problem or what keeps it from being used),
     public var card: CardReadiness?
+    /// a newer released version (Linux, `NewVersionCheck`),
+    public var newVersion: String?
     /// the one-time offer to support the author.
     public var donationOffer: Bool
 
@@ -22,7 +24,7 @@ public struct ConnectionDetailContent: Equatable, Sendable {
     ///   - gateway: the gateway check to show (`GatewayReachability.shown`).
     public init(
         profile: ConnectionProfile, phase: SessionPhase?, running: Bool, stopping: Bool, isLastAttempt: Bool,
-        gateway: GatewayReachability?, readiness: CardReadiness, donationOffer: Bool
+        gateway: GatewayReachability?, readiness: CardReadiness, donationOffer: Bool, newVersion: String? = nil
     ) {
         // A running session is always the selected connection's (the selection is locked).
         let phase = running || isLastAttempt ? phase : nil
@@ -31,6 +33,7 @@ public struct ConnectionDetailContent: Equatable, Sendable {
         session = SessionStatus(phase: phase, stopping: running && stopping)
         gatewayUnreachable = !running && gateway == .unreachable
         card = !running && readiness.needsNotice ? readiness : nil
+        self.newVersion = running ? nil : newVersion
         self.donationOffer = !running && donationOffer
     }
 }
@@ -42,6 +45,6 @@ extension AppModel {
         return ConnectionDetailContent(
             profile: profile, phase: session.phase, running: session.isRunning, stopping: session.isStopping,
             isLastAttempt: lastAttemptIsSelected, gateway: shownGatewayStatus, readiness: cardReadiness,
-            donationOffer: showsDonationOffer)
+            donationOffer: showsDonationOffer, newVersion: newVersion)
     }
 }

@@ -137,7 +137,8 @@ GitHub and sends nothing about you.
 
 New versions come with the system's updates (Software Updater, or `sudo apt update && sudo apt upgrade`,
 `sudo dnf upgrade`) from Distanto's repository. It holds only the newest version; older ones are on the
-Releases page.
+Releases page. Once a day Distanto looks on GitHub whether a new version is out and tells you about it once
+(it sends nothing about you); turn it off in **Settings**.
 
 To uninstall:
 

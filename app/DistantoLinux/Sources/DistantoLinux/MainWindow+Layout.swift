@@ -39,7 +39,9 @@ extension MainWindow {
     /// the main window only (libadwaita shows no dialog without one).
     func addAppActions(to application: UnsafeMutablePointer<AdwApplication>?) {
         addAction("settings", to: application) { [weak self] in
-            if let window = self?.window { SettingsDialog.present(over: window) }
+            if let self, let window {
+                SettingsDialog.present(over: window) { [weak self] in self?.model.newVersionSettingChanged() }
+            }
         }
         addAction("user-guide", to: application) { WebLink.open(ProjectLinks.userGuide(language: Texts.language)) }
         addAction("about", to: application) { [weak self] in
