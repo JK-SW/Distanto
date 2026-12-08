@@ -44,6 +44,7 @@ extension MainWindow {
             content.session.flatMap { sessionStatus($0, context: shown.failureContext ?? FailureContext()) },
             content.gatewayUnreachable ? gatewayNotice() : nil,
             content.card.flatMap(cardNotice),
+            content.newVersion.flatMap(newVersionNotice),
             content.donationOffer ? donationOffer() : nil,
         ].filter { $0 != nil }
         return centered(
@@ -144,6 +145,23 @@ extension MainWindow {
         let notice = ConnectionNotice.gatewayUnreachable
         return self.notice(
             icon: "network-offline-symbolic", notice.tone, [label(notice.title.translated(), "heading", wraps: true)])
+    }
+
+    /// A newer version was released (`NewVersionCheck`): what is new, or closed until the next one.
+    func newVersionNotice(_ version: String) -> Widget? {
+        let whatsNew = gtk_button_new_with_label(NewVersionNotice.whatsNew.translated())
+        gtk_widget_set_halign(whatsNew, GTK_ALIGN_START)
+        on(whatsNew, "clicked") { [weak self] in self?.model.finishNewVersionNotice(openingPage: true) }
+        let close = styled(gtk_button_new_from_icon_name("window-close-symbolic"), "flat", "circular")
+        gtk_widget_set_tooltip_text(close, NewVersionNotice.close.translated())
+        setAccessibleLabel(close, NewVersionNotice.close.translated())
+        gtk_widget_set_valign(close, GTK_ALIGN_START)
+        on(close, "clicked") { [weak self] in self?.model.finishNewVersionNotice(openingPage: false) }
+        let texts = [
+            label(NewVersionNotice.message(version).translated(), "heading", wraps: true),
+            label(NewVersionNotice.hint.translated(), wraps: true), whatsNew,
+        ]
+        return notice(icon: "software-update-available-symbolic", .info, texts, accessory: close)
     }
 
     /// The one-time, unobtrusive offer to support the author (`DonationPrompt`): a notice as the others,

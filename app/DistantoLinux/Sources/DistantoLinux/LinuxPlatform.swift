@@ -17,7 +17,7 @@ extension AppPlatform {
         #else
             let skipsGatewayCheck = false
         #endif
-        return AppPlatform(
+        var platform = AppPlatform(
             session: .linux, cards: .linux(executable: executable), profiles: try? .standard(),
             securityMemory: .standard(user: LinuxPaths.preferences), clientConfig: try? .standard(),
             defaults: LinuxPaths.preferences,
@@ -36,6 +36,9 @@ extension AppPlatform {
             open: { WebLink.open($0) },
             watchNetwork: { LinuxNetworkWatch(report: $0) }, skipsGatewayCheck: skipsGatewayCheck,
             logger: .standardError(category: "app"))
+        // A build from the sources ("development") never checks.
+        platform.newVersions = (LinuxPaths.version, { await NewVersionCheck.download() })
+        return platform
     }
 }
 

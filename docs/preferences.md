@@ -69,7 +69,9 @@ the offer to support the project:
 <true/>
 ```
 
-`SUEnableAutomaticChecks` does not apply: updates come from the system's package manager. The data is in
+`SUEnableAutomaticChecks` does not apply: updates come from the system's package manager. Instead,
+`CheckForNewVersions` (Bool, the switch in Settings): `false` stops the daily look for a newer version
+(`linux-version.txt` of the latest release) and its notice. The data is in
 `~/.config/distanto` (connections, the client's settings) and `~/.local/state/distanto/logs` (the logs of
 the last five connections).
 

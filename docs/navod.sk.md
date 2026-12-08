@@ -135,7 +135,8 @@ z GitHubu a nič o vás neodosiela.
 
 Nové verzie prichádzajú s aktualizáciami systému (Aktualizácia softvéru, alebo `sudo apt update && sudo apt
 upgrade`, `sudo dnf upgrade`) z repozitára Distanta. Ten obsahuje len najnovšiu verziu; staršie sú na stiahnutie
-na stránke Releases.
+na stránke Releases. Distanto sa raz denne pozrie na GitHub, či vyšla nová verzia, a raz na ňu upozorní
+(nič o vás neodosiela); vypnúť to ide v **Nastaveniach**.
 
 Odinštalovanie:
 

@@ -7,13 +7,19 @@ public enum AppSettings {
         case confirmDisconnect
         case automaticUpdates
 
-        /// The key in the user defaults; `nil` for the updates (the updater keeps its own).
+        /// The key in the user defaults; on macOS `nil` for the updates (Sparkle keeps its own), on
+        /// Linux the check for a newer version (`NewVersionCheck`).
         public var defaultsKey: String? {
             switch self {
             case .keepConnection: SessionOptions.Key.keepConnection
             case .preventSleep: SessionOptions.Key.preventSleep
             case .confirmDisconnect: SessionOptions.Key.confirmDisconnect
-            case .automaticUpdates: nil
+            case .automaticUpdates:
+                #if os(macOS)
+                    nil
+                #else
+                    NewVersionCheck.enabledKey
+                #endif
             }
         }
 
@@ -55,7 +61,7 @@ public enum AppSettings {
         #endif
     }
 
-    /// The options in the section about connecting (the updates are in their own).
+    /// The options in the section about connecting (the updates are in their own, without a title).
     public static let connectionOptions: [Option] = [.keepConnection, .preventSleep, .confirmDisconnect]
     public static let connectionSection: LocalizedText = "Connection"
     /// The window's title (Linux; macOS names its settings window itself).

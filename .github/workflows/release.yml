@@ -292,8 +292,10 @@ jobs:
   # The published repositories (GitHub Pages may serve the previous ones for up to 10 minutes). A
   # failure publishes nothing more: it says users do not get this version – look at it.
   verify-pages:
-    needs: deploy-pages
+    needs: [build, deploy-pages]
     runs-on: ubuntu-24.04
+    permissions:
+      contents: write  # linux-version.txt into the release
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -308,3 +310,14 @@ jobs:
             sleep 300
           done
           exit 1
+
+      # The Linux app's daily check for a newer version (NewVersionCheck) reads this file. Only now:
+      # its notice says the version comes with the system's updates, so the repositories must
+      # already offer it (a failed deploy-pages publishes no notice until the jobs run again).
+      - name: Announce the version to the Linux app
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.build.outputs.version }}
+        run: |
+          printf '%s\n' "$VERSION" > "$RUNNER_TEMP/linux-version.txt"
+          gh release upload "v$VERSION" "$RUNNER_TEMP/linux-version.txt" --clobber --repo "$GITHUB_REPOSITORY"
