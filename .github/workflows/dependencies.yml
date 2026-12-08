@@ -1,8 +1,9 @@
 name: Dependency updates
 
-# Once a week: compares scripts/deps.lock with the upstream releases and opens an issue for each newer
-# version (once; a closed issue is not opened again) and closes the issues a newer version replaces.
-# No secrets, no build.
+# Once a week: compares everything Distanto pins (scripts/deps.lock, the Swift packages, Swift and
+# swiftly of the Linux build, the actions) with the upstream releases and keeps one issue, "Dependency
+# updates", listing the newer versions (closed by itself when everything is current; closing it by hand
+# skips the versions it lists). No secrets, no build.
 on:
   schedule:
     - cron: "17 6 * * 1"
@@ -20,7 +21,7 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Open issues for newer versions
+      - name: Report newer versions
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}

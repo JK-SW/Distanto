@@ -12,11 +12,11 @@ let strict: [SwiftSetting] = [
 // would just re-export CryptoKit, so macOS keeps no extra dependency).
 #if os(Linux)
     let packageDependencies: [Package.Dependency] = [
-        .package(url: "https://github.com/apple/swift-crypto.git", exact: "5.1.1"),
+        .package(url: "https://github.com/apple/swift-crypto.git", exact: "5.2.0"),
         // swift-crypto's own dependency, pinned too (no Package.resolved is kept).
-        .package(url: "https://github.com/apple/swift-asn1.git", exact: "1.7.4"),
+        .package(url: "https://github.com/apple/swift-asn1.git", exact: "1.7.6"),
         // The card's certificates (no system certificate store reads them, as on macOS).
-        .package(url: "https://github.com/apple/swift-certificates.git", exact: "1.21.1"),
+        .package(url: "https://github.com/apple/swift-certificates.git", exact: "1.21.2"),
     ]
     let kitDependencies: [Target.Dependency] = [
         "CPKCS11", "CSystem", .product(name: "Crypto", package: "swift-crypto"),
