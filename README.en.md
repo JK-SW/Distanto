@@ -45,13 +45,13 @@ names.
   <img width="720" src="docs/images/en/main-window.png" alt="Distanto main window">
 </p>
 
-Download the latest build from [Releases](https://github.com/JK-SW/Distanto/releases/latest): the zip for
-the Mac, a `.deb` (Ubuntu 24.04+, Linux Mint 22) or `.rpm` (Fedora 45, RHEL / AlmaLinux / Rocky Linux 10) for
-Linux on amd64. The Mac app is not notarized yet, so macOS blocks its first launch until you click **Open
-Anyway** in System Settings → Privacy & Security (why, and how that changes: [Support](#support)). The Linux
-packages install with `sudo apt install ./distanto_…_amd64.deb` or `sudo dnf install ./distanto-…x86_64.rpm`
-and set up Distanto's package repository, so later versions come with the system's updates.
-User guide: [English](docs/user-guide.en.md), [čeština](docs/navod.cs.md),
+Download the latest build from [Releases](https://github.com/JK-SW/Distanto/releases/latest):
+`Distanto-…-macOS-arm64.zip` for the Mac, a `.deb` (Ubuntu 24.04+, Linux Mint 22) or `.rpm` (Fedora 45, RHEL /
+AlmaLinux / Rocky Linux 10) for Linux on amd64. The Mac app is not notarized yet, so macOS blocks its first
+launch until you click **Open Anyway** in System Settings → Privacy & Security (why, and how that changes:
+[Support](#support)). The Linux packages install with `sudo apt install ./distanto_…_amd64.deb` or
+`sudo dnf install ./distanto-…x86_64.rpm` and set up Distanto's package repository, so later versions come with
+the system's updates. User guide: [English](docs/user-guide.en.md), [čeština](docs/navod.cs.md),
 [slovenčina](docs/navod.sk.md).
 
 ## Layout

@@ -10,6 +10,8 @@ verze se číslují podle [Semantic Versioning](https://semver.org/lang/cs/). Ak
   s aktualizacemi systému). Nic o vás neodesílá; vypnout to jde v Nastavení.
 
 ### Změněno
+- Soubor pro Mac ve vydání se jmenuje `Distanto-X.Y.Z-macOS-arm64.zip` (systém a procesor v názvu jako u linuxových
+  balíčků).
 - Mac: automatická kontrola aktualizací (jednou denně) je zapnutá od začátku – Distanto se už při druhém spuštění
   neptá. Vypnout jde v Nastavení; kdo ji dřív odmítl, tomu zůstane vypnutá.
 

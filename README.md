@@ -54,7 +54,7 @@ tento způsob přihlášení k bráně neumí. Distanto ano, včetně přihláš
 Nejdřív nainstalujte software ke své čipové kartě s modulem PKCS#11 (např. **ProID+** od Monet+).
 
 **Mac**
-1. Stáhněte `Distanto-….zip` z [posledního vydání](https://github.com/JK-SW/Distanto/releases/latest)
+1. Stáhněte `Distanto-…-macOS-arm64.zip` z [posledního vydání](https://github.com/JK-SW/Distanto/releases/latest)
    a poklepáním ho rozbalte.
 2. Přetáhněte **Distanto** do složky **Aplikace**.
 3. Při prvním spuštění macOS aplikaci zablokuje, protože není notarizovaná Applem. Otevřete
