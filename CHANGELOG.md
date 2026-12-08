@@ -5,6 +5,10 @@ verze se číslují podle [Semantic Versioning](https://semver.org/lang/cs/). Ak
 
 ## [Unreleased]
 
+### Změněno
+- Mac: automatická kontrola aktualizací (jednou denně) je zapnutá od začátku – Distanto se už při druhém spuštění
+  neptá. Vypnout jde v Nastavení; kdo ji dřív odmítl, tomu zůstane vypnutá.
+
 ### Opraveno
 - Linux: nabídka podpory autora má okraje a tlačítko jako ostatní upozornění (text byl nalepený na okraj rámečku).
 

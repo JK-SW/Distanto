@@ -58,6 +58,9 @@ targets:
         # Updates (Sparkle): feed published with each GitHub Release, archives signed with EdDSA.
         SUFeedURL: https://github.com/JK-SW/Distanto/releases/latest/download/distanto-appcast.xml
         SUPublicEDKey: ${DISTANTO_SPARKLE_PUBLIC_KEY}
+        # Automatic checks on from the start (Sparkle does not ask on the second launch); the switch
+        # in Settings turns them off, and an earlier answer of the user stays (it is in their defaults).
+        SUEnableAutomaticChecks: true
         SUScheduledCheckInterval: 86400
         SUAllowsAutomaticUpdates: false
         # Remote Desktop files open in Distanto from Finder (Open With; double-click where no other

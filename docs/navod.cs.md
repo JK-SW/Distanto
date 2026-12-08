@@ -123,8 +123,7 @@ celá obrazovka). Všechny ukáže tlačítko s klávesnicí v záhlaví okna Di
 
 ### Mac
 
-Při druhém spuštění se Distanto zeptá, zda má nové verze hledat automaticky (jednou denně).
-Volbu změníte v **Distanto → Nastavení…** (⌘,).
+Distanto hledá nové verze automaticky jednou denně; vypnout to jde v **Distanto → Nastavení…** (⌘,).
 Ručně: menu **Distanto → Zkontrolovat aktualizace…**. Nová verze se nainstaluje jedním kliknutím;
 aplikace přijme jen aktualizaci podepsanou klíčem autora. Kontrola jen stáhne seznam verzí
 z GitHubu a nic o vás neodesílá.
