@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Tests of the release and maintenance scripts (part of scripts/test.sh):
 #  - check-dependency-updates.sh with a fake `gh` and made-up upstream releases;
-#  - report-dependency-updates.sh with a fake `gh` and made-up issues;
+#  - report-dependency-updates.sh with a fake `gh` and made-up issues (one issue for all updates);
 #  - make-appcast.sh with a throwaway signing key (never the real one) and made-up published feeds,
 #    on a PATH with only the system tools, as in the release workflow's publish job.
 source "$(dirname "$0")/common.sh"
@@ -13,7 +13,8 @@ fail() { printf '\033[1;31mFAIL: %s\033[0m\n' "$*" >&2; FAILED=1; }
 
 # --- check-dependency-updates.sh ---------------------------------------------------------------
 
-mkdir -p "$TMP/bin" "$TMP/api"
+mkdir -p "$TMP/bin" "$TMP/api" "$TMP/no-workflows" "$TMP/workflows"
+: >"$TMP/no-package.swift"
 # A `gh api [--paginate] PATH --jq EXPR` that answers from $TMP/api/<PATH with / as _>.json.
 cat >"$TMP/bin/gh" <<'EOF'
 #!/usr/bin/env bash
@@ -34,21 +35,39 @@ EOF
 chmod +x "$TMP/bin/gh"
 
 release() { printf '{"tag_name":"%s","draft":%s,"prerelease":%s}' "$1" "${2:-false}" "${3:-false}"; }
+releases() { # FILE TAG… (a TAG ending with ! is a prerelease)
+  local file="$1" tag sep=""
+  shift
+  {
+    printf '['
+    for tag; do
+      if [[ "$tag" == *! ]]; then printf '%s%s' "$sep" "$(release "${tag%!}" false true)"
+      else printf '%s%s' "$sep" "$(release "$tag")"; fi
+      sep=,
+    done
+    printf ']'
+  } >"$TMP/api/$file.json"
+}
 {
   printf '['
   release openssl-4.1.0; printf ,; release openssl-4.1.1; printf ,; release openssl-4.2.0; printf ,
   release openssl-3.5.9; printf ,; release openssl-4.3.0 false true; printf ,; release openssl-9.9.9 true
   printf ']'
 } >"$TMP/api/repos_openssl_openssl_releases.json"
-printf '[%s]' "$(release v1.7.19)" >"$TMP/api/repos_DaveGamble_cJSON_releases.json"
+releases repos_DaveGamble_cJSON_releases v1.7.19
 printf '[{"ref":"refs/tags/VER-2-14-3"},{"ref":"refs/tags/VER-2-15-0"},{"ref":"refs/tags/VER-2-BETA4"}]' \
   >"$TMP/api/repos_freetype_freetype_git_matching-refs_tags_VER-.json"
 printf '[{"ref":"refs/tags/krb5-1.22-final"},{"ref":"refs/tags/krb5-1.22.3-final"},{"ref":"refs/tags/krb5-1.22.4-final"},{"ref":"refs/tags/krb5-1.23-beta1"},{"ref":"refs/tags/krb5-1.23-final"},{"ref":"refs/tags/krb5-1.23.1-final"},{"ref":"refs/tags/krb5-1.24-final"}]' \
   >"$TMP/api/repos_krb5_krb5_git_matching-refs_tags_krb5-.json"
-printf '[%s,%s,%s]' "$(release release-3.2.30)" "$(release release-3.4.18)" "$(release release-3.4.20)" \
-  >"$TMP/api/repos_libsdl-org_SDL_releases.json"
-printf '[%s,%s,%s]' "$(release 3.9.0)" "$(release 3.33.1)" "$(release 3.10.0)" \
-  >"$TMP/api/repos_FreeRDP_FreeRDP_releases.json"
+releases repos_libsdl-org_SDL_releases release-3.2.30 release-3.4.18 release-3.4.20
+releases repos_FreeRDP_FreeRDP_releases 3.9.0 3.33.1 3.10.0
+releases repos_apple_swift-crypto_releases 5.1.1 5.1.2 5.2.0 6.0.0!
+releases repos_apple_swift-asn1_releases 1.7.4
+releases repos_swiftlang_swift_releases swift-6.4.3-RELEASE swift-6.5-RELEASE swift-6.6-DEVELOPMENT-SNAPSHOT-2027-01-01-a! \
+  swift-6.4.3-RELEASE-beta
+releases repos_swiftlang_swiftly_releases 1.2.0
+releases repos_actions_checkout_releases v7.0.1 v7.1.0 v8.0.0-beta
+releases repos_actions_cache_releases v6.1.0
 cat >"$TMP/deps.lock" <<'EOF'
 # test
 openssl   4.1.0   0  https://example.com/{v}
@@ -58,16 +77,53 @@ freetype  2.15.0  0  https://example.com/{v}
 sdl3      3.4.18  0  https://example.com/{v}
 freerdp   3.33.0  0  https://example.com/{v}
 EOF
+cat >"$TMP/Package.swift" <<'EOF'
+let dependencies: [Package.Dependency] = [
+    .package(url: "https://github.com/apple/swift-crypto.git", exact: "5.1.1"),
+    .package(url: "https://github.com/apple/swift-asn1.git", exact: "1.7.4"),
+    .package(path: "../DistantoKit"),
+]
+EOF
+sha="0123456789abcdef0123456789abcdef01234567"
+cat >"$TMP/workflows/a.yml" <<EOF
+jobs:
+  linux:
+    uses: ./.github/workflows/b.yml
+  test:
+    steps:
+      - uses: actions/checkout@$sha # v7.0.1
+      - name: Cache
+        uses: actions/cache/restore@$sha # v6.1.0
+      - name: Install Swift
+        env:
+          SWIFT_VERSION: "6.4.3" # the one tested
+          SWIFTLY_VERSION: 1.2.0
+EOF
+cat >"$TMP/workflows/b.yml" <<EOF
+permissions:
+  statuses: write
+jobs:
+  test:
+    steps:
+      - uses: actions/checkout@$sha # v7.0.1
+EOF
 
-expected="openssl 4.1.0 4.1.1 https://github.com/openssl/openssl/releases/tag/openssl-4.1.1
-openssl 4.1.0 4.2.0 https://github.com/openssl/openssl/releases/tag/openssl-4.2.0
-krb5 1.22.3 1.22.4 https://web.mit.edu/kerberos/krb5-1.22/
-krb5 1.22.3 1.24 https://web.mit.edu/kerberos/krb5-1.24/
-sdl3 3.4.18 3.4.20 https://github.com/libsdl-org/SDL/releases/tag/release-3.4.20
-freerdp 3.33.0 3.33.1 https://github.com/FreeRDP/FreeRDP/releases/tag/3.33.1"
+check() { # DEPS-LOCK [PACKAGE-SWIFT WORKFLOWS] -> output of check-dependency-updates.sh
+  PATH="$TMP/bin:$PATH" FAKE_API="$TMP/api" DEPS_LOCK="$1" PACKAGE_SWIFT="${2:-$TMP/no-package.swift}" \
+    WORKFLOWS="${3:-$TMP/no-workflows}" "$ROOT/scripts/check-dependency-updates.sh"
+}
+expected="openssl 4.1.0 4.1.1 https://github.com/openssl/openssl/releases/tag/openssl-4.1.1 scripts/deps.lock
+openssl 4.1.0 4.2.0 https://github.com/openssl/openssl/releases/tag/openssl-4.2.0 scripts/deps.lock
+krb5 1.22.3 1.22.4 https://web.mit.edu/kerberos/krb5-1.22/ scripts/deps.lock
+krb5 1.22.3 1.24 https://web.mit.edu/kerberos/krb5-1.24/ scripts/deps.lock
+sdl3 3.4.18 3.4.20 https://github.com/libsdl-org/SDL/releases/tag/release-3.4.20 scripts/deps.lock
+freerdp 3.33.0 3.33.1 https://github.com/FreeRDP/FreeRDP/releases/tag/3.33.1 scripts/deps.lock
+swift-crypto 5.1.1 5.1.2 https://github.com/apple/swift-crypto/releases/tag/5.1.2 app/DistantoKit/Package.swift
+swift-crypto 5.1.1 5.2.0 https://github.com/apple/swift-crypto/releases/tag/5.2.0 app/DistantoKit/Package.swift
+swift 6.4.3 6.5 https://github.com/swiftlang/swift/releases/tag/swift-6.5-RELEASE .github/workflows/a.yml
+actions/checkout 7.0.1 7.1.0 https://github.com/actions/checkout/releases/tag/v7.1.0 .github/workflows"
 log "check-dependency-updates.sh"
-got="$(PATH="$TMP/bin:$PATH" FAKE_API="$TMP/api" DEPS_LOCK="$TMP/deps.lock" \
-  "$ROOT/scripts/check-dependency-updates.sh")" || fail "check-dependency-updates.sh failed"
+got="$(check "$TMP/deps.lock" "$TMP/Package.swift" "$TMP/workflows")" || fail "check-dependency-updates.sh failed"
 [[ "$got" == "$expected" ]] || fail "check-dependency-updates.sh printed:
 $got
 expected:
@@ -75,42 +131,64 @@ $expected"
 
 # A line MIT Kerberos named X.Y: its fixes X.Y.Z are reported, not only the newest line.
 printf '%s\n' "krb5      1.23  0  https://example.com/{v}" >"$TMP/krb5-line.lock"
-got="$(PATH="$TMP/bin:$PATH" FAKE_API="$TMP/api" DEPS_LOCK="$TMP/krb5-line.lock" \
-  "$ROOT/scripts/check-dependency-updates.sh")" || fail "check-dependency-updates.sh failed for krb5 1.23"
-expected="krb5 1.23 1.23.1 https://web.mit.edu/kerberos/krb5-1.23/
-krb5 1.23 1.24 https://web.mit.edu/kerberos/krb5-1.24/"
+got="$(check "$TMP/krb5-line.lock")" || fail "check-dependency-updates.sh failed for krb5 1.23"
+expected="krb5 1.23 1.23.1 https://web.mit.edu/kerberos/krb5-1.23/ scripts/deps.lock
+krb5 1.23 1.24 https://web.mit.edu/kerberos/krb5-1.24/ scripts/deps.lock"
 [[ "$got" == "$expected" ]] || fail "check-dependency-updates.sh printed for krb5 1.23:
 $got
 expected:
 $expected"
 
+# Whatever cannot be checked stops the check (it would look current otherwise).
 printf 'unknown 1.0.0 0 https://example.com/{v}\n' >"$TMP/unknown.lock"
-if PATH="$TMP/bin:$PATH" FAKE_API="$TMP/api" DEPS_LOCK="$TMP/unknown.lock" \
-  "$ROOT/scripts/check-dependency-updates.sh" >/dev/null 2>&1; then
-  fail "check-dependency-updates.sh accepted an unknown dependency"
-fi
+check "$TMP/unknown.lock" >/dev/null 2>&1 && fail "check-dependency-updates.sh accepted an unknown dependency"
+printf '    .package(url: "https://github.com/apple/swift-crypto.git", from: "5.1.1"),\n' >"$TMP/from.swift"
+check /dev/null "$TMP/from.swift" >/dev/null 2>&1 &&
+  fail "check-dependency-updates.sh accepted a Swift package without an exact version"
+mkdir -p "$TMP/workflows-tag"
+printf 'jobs:\n  a:\n    steps:\n      - uses: actions/checkout@v7\n' >"$TMP/workflows-tag/a.yml"
+check /dev/null "" "$TMP/workflows-tag" >/dev/null 2>&1 &&
+  fail "check-dependency-updates.sh accepted an action pinned to a tag"
+mkdir -p "$TMP/workflows-swift"
+printf 'env:\n  SWIFT_VERSION: latest\n' >"$TMP/workflows-swift/a.yml"
+check /dev/null "" "$TMP/workflows-swift" >/dev/null 2>&1 &&
+  fail "check-dependency-updates.sh accepted a Swift toolchain that is not a version"
 
 # --- report-dependency-updates.sh --------------------------------------------------------------
 
 mkdir -p "$TMP/bin-issues"
-# A `gh issue list|create|close` on the issues in $FAKE_ISSUES; changes are logged to $FAKE_LOG.
+# A `gh issue list|create|edit|comment|close` on the issues in $FAKE_ISSUES; changes are logged to
+# $FAKE_LOG with the versions an issue lists.
 cat >"$TMP/bin-issues/gh" <<'GH'
 #!/usr/bin/env bash
 set -euo pipefail
 [[ "$1" == issue ]] || exit 64
+listed() { sed -n 's/^<!-- update \(.*\) -->$/\1/p' <<<"$1" | paste -sd, -; }
+set_issue() { # NUMBER JQ-UPDATE [ARG VALUE]
+  jq --argjson number "$1" ${3:+--arg "$3" "$4"} "map(if .number == \$number then $2 else . end)" \
+    "$FAKE_ISSUES" >"$FAKE_ISSUES.new" && mv "$FAKE_ISSUES.new" "$FAKE_ISSUES"
+}
 case "$2" in
   list) cat "$FAKE_ISSUES" ;;
   create)
-    [[ "$3" == --title ]] || exit 64
+    [[ "$3" == --title && "$5" == --body ]] || exit 64
     number="$(jq 'map(.number) | max + 1' "$FAKE_ISSUES")"
-    jq --arg title "$4" --argjson number "$number" '. + [{number: $number, title: $title, state: "OPEN"}]' \
+    jq --arg title "$4" --arg body "$6" --argjson number "$number" \
+      '. + [{number: $number, title: $title, state: "OPEN", body: $body}]' \
       "$FAKE_ISSUES" >"$FAKE_ISSUES.new" && mv "$FAKE_ISSUES.new" "$FAKE_ISSUES"
-    echo "created #$number $4" >>"$FAKE_LOG"
+    echo "created #$number $4: $(listed "$6")" >>"$FAKE_LOG"
     echo "https://github.com/example/repo/issues/$number" ;;
+  edit)
+    [[ "$4" == --body ]] || exit 64
+    set_issue "$3" '.body = $body' body "$5"
+    list="$(listed "$5")"
+    echo "edited #$3${list:+: $list}" >>"$FAKE_LOG" ;;
+  comment)
+    [[ "$4" == --body ]] || exit 64
+    echo "commented #$3: $5" >>"$FAKE_LOG" ;;
   close)
     [[ "$4" == --comment ]] || exit 64
-    jq --argjson number "$3" 'map(if .number == $number then .state = "CLOSED" else . end)' \
-      "$FAKE_ISSUES" >"$FAKE_ISSUES.new" && mv "$FAKE_ISSUES.new" "$FAKE_ISSUES"
+    set_issue "$3" '.state = "CLOSED"'
     echo "closed #$3: $5" >>"$FAKE_LOG" ;;
   *) exit 64 ;;
 esac
@@ -118,58 +196,79 @@ GH
 chmod +x "$TMP/bin-issues/gh"
 cat >"$TMP/issues.json" <<'JSON'
 [
-  {"number": 1, "title": "Dependency update: sdl3 3.4.20", "state": "OPEN"},
-  {"number": 2, "title": "Dependency update: sdl3_ttf 3.2.4", "state": "OPEN"},
-  {"number": 3, "title": "Dependency update: openssl 4.1.1", "state": "OPEN"},
-  {"number": 4, "title": "Dependency update: freerdp 3.33.1", "state": "OPEN"},
-  {"number": 5, "title": "Dependency update: openssl 4.2.0", "state": "CLOSED"},
-  {"number": 6, "title": "Dependency update: cjson 1.7.19", "state": "OPEN"},
-  {"number": 7, "title": "Dependency update: freetype 2.15.0", "state": "OPEN"},
-  {"number": 8, "title": "Dependency update: sparkle 2.10.10", "state": "OPEN"}
+  {"number": 1, "title": "Dependency update: sdl3 3.4.20", "state": "OPEN", "body": ""},
+  {"number": 2, "title": "Dependency update: openssl 4.2.0", "state": "CLOSED", "body": ""},
+  {"number": 3, "title": "Dependency update: freerdp 3.33.1", "state": "OPEN", "body": ""}
 ]
 JSON
-cat >"$TMP/report.lock" <<'LOCK'
-# test
-openssl   4.1.0   0  https://example.com/{v}
-cjson     1.7.20  0  https://example.com/{v}
-freetype  2.15.0  0  https://example.com/{v}
-sdl3      3.4.18  0  https://example.com/{v}
-sdl3_ttf  3.2.2   0  https://example.com/{v}
-freerdp   3.33.0  0  https://example.com/{v}
-sparkle   2.10.9  0  https://example.com/{v}
-LOCK
-cat >"$TMP/updates.txt" <<'UPDATES'
-sdl3 3.4.18 3.4.22 https://example.com/sdl3
-openssl 4.1.0 4.1.2 https://example.com/openssl-4.1.2
-openssl 4.1.0 4.2.0 https://example.com/openssl-4.2.0
-freerdp 3.33.0 3.33.1 https://example.com/freerdp
-UPDATES
-# New versions open issues (openssl 4.2.0 was closed: not again) and close the ones they replace,
-# naming the issues of both openssl lines; versions deps.lock pins (cjson older, freetype the same)
-# close; sdl3_ttf and sparkle report nothing now (a failed check?) and stay open, as does the
-# reported freerdp.
-expected="created #9 Dependency update: sdl3 3.4.22
-created #10 Dependency update: openssl 4.1.2
-closed #1: Superseded by sdl3 3.4.22 (#9).
-closed #3: Superseded by openssl 4.1.2 (#10), openssl 4.2.0 (#5).
-closed #6: scripts/deps.lock already pins cjson 1.7.20.
-closed #7: scripts/deps.lock already pins freetype 2.15.0."
-report() {
+report() { # UPDATES… (one per argument) -> what changed, in $TMP/issues.log
+  printf '%s\n' "$@" | sed '/^$/d' >"$TMP/updates.txt"
   : >"$TMP/issues.log"
   PATH="$TMP/bin-issues:$PATH" FAKE_ISSUES="$TMP/issues.json" FAKE_LOG="$TMP/issues.log" \
-    DEPS_LOCK="$TMP/report.lock" "$ROOT/scripts/report-dependency-updates.sh" "$TMP/updates.txt" >/dev/null \
+    "$ROOT/scripts/report-dependency-updates.sh" "$TMP/updates.txt" >/dev/null \
     || fail "report-dependency-updates.sh failed"
 }
-log "report-dependency-updates.sh"
-report
-got="$(cat "$TMP/issues.log")"
-[[ "$got" == "$expected" ]] || fail "report-dependency-updates.sh did:
+expect_report() { # DESCRIPTION EXPECTED-LOG
+  local got
+  got="$(cat "$TMP/issues.log")"
+  [[ "$got" == "$2" ]] || fail "report-dependency-updates.sh ($1) did:
 $got
 expected:
-$expected"
-# A second run changes nothing.
+$2"
+}
+sdl="sdl3 3.4.18 3.4.22 https://example.com/sdl3 scripts/deps.lock"
+openssl="openssl 4.1.0 4.1.2 https://example.com/openssl scripts/deps.lock"
+freerdp="freerdp 3.33.0 3.34.2 https://example.com/freerdp scripts/deps.lock"
+log "report-dependency-updates.sh"
+# One issue for all updates replaces the former issues, one per version.
+report "$sdl" "$openssl"
+expect_report "first run" "created #4 Dependency updates: sdl3 3.4.22,openssl 4.1.2
+closed #1: Replaced by one issue for all dependency updates: #4.
+closed #3: Replaced by one issue for all dependency updates: #4."
+grep -qF '| openssl | 4.1.0 | 4.1.2 (fix of 4.1) | `scripts/deps.lock` | [notes](https://example.com/openssl) |' \
+  <<<"$(jq -r '.[] | select(.number == 4) | .body' "$TMP/issues.json")" || fail "the issue has no table row for openssl"
+report "$sdl" "$openssl"
+expect_report "the same updates" ""
+# A newly released version is commented on (an edit notifies nobody); an update done is just left out.
+report "$sdl" "$freerdp"
+expect_report "a new version" "edited #4: sdl3 3.4.22,freerdp 3.34.2
+commented #4: Newly released: freerdp 3.34.2."
+report "$freerdp"
+expect_report "an update done" "edited #4: freerdp 3.34.2"
+# Closed by hand: the versions listed are skipped, a newer release opens a new issue.
+jq 'map(if .number == 4 then .state = "CLOSED" else . end)' "$TMP/issues.json" >"$TMP/issues.new" &&
+  mv "$TMP/issues.new" "$TMP/issues.json"
+report "$freerdp"
+expect_report "skipped versions" ""
+report "${freerdp/3.34.2/3.34.3}" "$openssl"
+expect_report "a newer release after closing" "created #5 Dependency updates: freerdp 3.34.3,openssl 4.1.2"
+# Everything current: the issue closes itself, without its list, so it skips nothing (a pin put
+# back reports the version again).
 report
-[[ ! -s "$TMP/issues.log" ]] || fail "report-dependency-updates.sh changed issues again: $(cat "$TMP/issues.log")"
+expect_report "nothing waits" "edited #5
+closed #5: No update waits now."
+report
+expect_report "nothing waits again" ""
+report "${freerdp/3.34.2/3.34.3}"
+expect_report "a pin put back" "created #6 Dependency updates: freerdp 3.34.3"
+# Ticked boxes and notes stay while the list is the same.
+jq 'map(if .number == 6 then .body |= (sub("- \\[ \\]"; "- [x]") + "\nA note.") else . end)' "$TMP/issues.json" \
+  >"$TMP/issues.new" && mv "$TMP/issues.new" "$TMP/issues.json"
+report "${freerdp/3.34.2/3.34.3}"
+expect_report "ticked boxes" ""
+# An action pinned at two versions is one update.
+report "actions/checkout 7.0.0 7.1.0 https://example.com/checkout .github/workflows" \
+  "actions/checkout 7.0.1 7.1.0 https://example.com/checkout .github/workflows"
+expect_report "an action at two versions" "edited #6: actions/checkout 7.1.0
+commented #6: Newly released: actions/checkout 7.1.0."
+# Another issue open (reopened by hand): the oldest stays, the other closes without its list.
+jq 'map(if .number == 5 then .state = "OPEN" else . end)' "$TMP/issues.json" >"$TMP/issues.new" &&
+  mv "$TMP/issues.new" "$TMP/issues.json"
+report "$sdl"
+expect_report "two issues open" "edited #6
+closed #6: Replaced by #5.
+edited #5: sdl3 3.4.22
+commented #5: Newly released: sdl3 3.4.22."
 
 # --- make-appcast.sh ---------------------------------------------------------------------------
 
