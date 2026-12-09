@@ -9,6 +9,17 @@ let arguments = Array(CommandLine.arguments.dropFirst())
 // PIN dialog's answer nobody reads any more (the app stopped waiting, the client ended), the app's
 // log on standard error (journald restarted, a terminal's pipe closed). The client ignores it too.
 signal(SIGPIPE, SIG_IGN)
+
+/// Ends the process without running the libraries' clean-up (`exit` would): a thread may still be in
+/// pcsc-lite (the app's card watch) or in the card's module (it may leave a thread running), whose
+/// clean-up (pcsc-lite 2.5, Fedora) frees what that thread uses – the app crashed when it quit (smoke
+/// test 2026-12-09). Only the output is flushed here; the app saves its preferences before (the smoke
+/// test deletes its own).
+func quitApp(_ status: Int32) -> Never {
+    fflush(nil)
+    _exit(status)
+}
+
 if arguments.first == CardMonitor.checkArgument {
     _ = distanto_disable_core_dumps()  // the card's module is loaded (the PIN dialog: `PINWindow`)
 }
@@ -19,7 +30,7 @@ if arguments.first == CardMonitor.checkArgument, let module = arguments.dropFirs
     // No system store lists the card's certificates (as on macOS): the check reads them too.
     // The app may have stopped waiting (quit, a newer check): then nobody reads it.
     try? output.write(contentsOf: Data((PKCS11CardReading.read(module: module).encoded + "\n").utf8))
-    exit(0)
+    quitApp(0)
 }
 if arguments.first == LinuxPaths.versionArgument {
     print("Distanto \(LinuxPaths.version)")
@@ -43,7 +54,7 @@ enum App {
         window.present(in: application)
         #if DEBUG
             SmokeRunner.startIfAsked(
-                model: model, deleteStoredPIN: { SmokePINStore.delete(certificate: $0) }, quit: { exit($0) })
+                model: model, deleteStoredPIN: { SmokePINStore.delete(certificate: $0) }, quit: { quitApp($0) })
         #endif
         return model
     }
@@ -98,4 +109,4 @@ for signal in [SIGTERM, SIGINT, SIGHUP] {
 }
 let status = g_application_run(cast(application), CommandLine.argc, CommandLine.unsafeArgv)
 LinuxPaths.savePreferences()
-exit(status)
+quitApp(status)
