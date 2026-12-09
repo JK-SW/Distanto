@@ -36,6 +36,7 @@ extension AppPlatform {
             open: { WebLink.open($0) },
             watchNetwork: { LinuxNetworkWatch(report: $0) }, skipsGatewayCheck: skipsGatewayCheck,
             logger: .standardError(category: "app"))
+        platform.useSmokeTestIfAsked()
         // A build from the sources ("development") never checks.
         platform.newVersions = (LinuxPaths.version, { await NewVersionCheck.download() })
         return platform

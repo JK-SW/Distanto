@@ -2,6 +2,7 @@
 # Tests of the release and maintenance scripts (part of scripts/test.sh):
 #  - check-dependency-updates.sh with a fake `gh` and made-up upstream releases;
 #  - report-dependency-updates.sh with a fake `gh` and made-up issues (one issue for all updates);
+#  - smoke-test.py's variants and report checks (without any machine);
 #  - make-appcast.sh with a throwaway signing key (never the real one) and made-up published feeds,
 #    on a PATH with only the system tools, as in the release workflow's publish job.
 source "$(dirname "$0")/common.sh"
@@ -269,6 +270,141 @@ expect_report "two issues open" "edited #6
 closed #6: Replaced by #5.
 edited #5: sdl3 3.4.22
 commented #5: Newly released: sdl3 3.4.22."
+
+# --- smoke-test.py -----------------------------------------------------------------------------
+
+log "smoke-test.py"
+# The variants from the command line, their directory names and the report's checks (no machine).
+python3 -I -B - "$ROOT/scripts/smoke-test.py" "$TMP/smoke" <<'PY' || fail "smoke-test.py checks failed"
+import importlib.util, json, pathlib, struct, sys
+spec = importlib.util.spec_from_file_location("smoke", sys.argv[1])
+smoke = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(smoke)
+assert smoke.parse_variant("security=nla,display.scale=150,redirection.clipboard=false,display.windowSize=null") == {
+    "security": "nla", "display.scale": 150, "redirection.clipboard": False, "display.windowSize": None}
+assert smoke.variant_name(3, {"security": "nla", "display.mode": "fullScreen"}) == "03-security-nla_mode-fullScreen"
+assert smoke.variant_name(1, {}) == "01-as-saved"
+# The connection goes to every machine without what differs per machine.
+connection = smoke.connection({"connection": {"name": "Office", "computer": "pc01.example.com", "id": "x",
+                                              "certificateSHA1": "ab", "pkcs11Module": "/lib/m.so"}})
+assert connection == {"name": "Office", "computer": "pc01.example.com"}, connection
+connection = smoke.connection({"connection": {"name": "Office", "display": {
+    "mode": "fullScreen", "fullScreenDisplay": {"key": "built-in", "name": "Built-in Retina Display"}}}})
+assert connection == {"name": "Office", "display": {"mode": "fullScreen"}}, connection
+smoke.RESULTS = pathlib.Path(sys.argv[2])
+run = smoke.RESULTS / "2026-01-01-000000"
+variants = [{"security": "rdp"}, {"security": "nla"}, {"security": "tls"}]
+png = b"\x89PNG\r\n\x1a\n" + struct.pack(">I", 13) + b"IHDR" + struct.pack(">II", 1920, 1080)
+results = [({"outcome": "connected", "negotiatedSecurity": "rdp"}, png + bytes(30000)),
+           ({"outcome": "connected", "negotiatedSecurity": "rdp"}, png + bytes(30000)),
+           ({"outcome": "connected", "negotiatedSecurity": "tls"}, png)]
+for index, (variant, (result, shot)) in enumerate(zip(variants, results), 1):
+    directory = run / "mac" / smoke.variant_name(index, variant)
+    directory.mkdir(parents=True)
+    (directory / "result.json").write_text(json.dumps(result))
+    (directory / "variant.json").write_text(json.dumps(variant))
+    (directory / "logs").mkdir()
+    (directory / "logs/last-session.log").write_text(
+        "[INFO] - [tls_verify_certificate]: first connection to pc trusting its certificate\n"
+        "[INFO] - [rdpsnd_load_device_plugin]: [static] Loaded fake backend for rdpsnd\n"
+        "[INFO] - [device_announce]: registered [smartcard] device #1\n"
+        "[ERROR][com.freerdp.utils.signal] - [fsig_term_handler]: Caught signal 'Terminated' [15]\n"
+        "[ERROR][com.freerdp.channels.rdpdr.client] - [rdpdr_send]: failed\n")
+    (directory / "screenshot.png").write_bytes(shot)
+# A variant expecting the computer to refuse: OK when it does, wrong when it connects.
+refused = {"security": "nla", "_expect": "refused"}
+assert smoke.settings(refused) == {"security": "nla"}
+assert smoke.checks(refused, {"outcome": "failed", "problem": "failed(SessionFailure.securityRefused)"}, run) == []
+assert smoke.checks(refused, {"outcome": "connected"}, run) == ["connected, but expected refused"]
+assert smoke.checks(refused, {"outcome": "failed", "problem": "wrongPIN"}, run) == ["expected refused"]
+# NLA must sign in to Windows; an action must have been done.
+assert smoke.checks({"security": "nla"}, {"outcome": "connected", "negotiatedSecurity": "nla"}, run / "none")[0] \
+    == "did not sign in to Windows (NLA)"
+toggle = {"security": "rdp", "_actions": ["toggleFullScreen"]}
+assert "toggleFullScreen: not done" in smoke.checks(toggle, {"outcome": "connected", "negotiatedSecurity": "rdp"},
+                                                    run / "none")
+# The machine's own overrides count (the spec has them): tls wanted there, rdp negotiated.
+(run / "mac" / smoke.variant_name(1, variants[0]) / "spec.json").write_text(
+    json.dumps({"connection": {"security": "automatic"}, "overrides": {"security": "tls"}}))
+assert "negotiated rdp, not tls" in smoke.checks({}, {"outcome": "connected", "negotiatedSecurity": "rdp"},
+                                                 run / "mac" / smoke.variant_name(1, variants[0]))
+(run / "mac" / smoke.variant_name(1, variants[0]) / "spec.json").unlink()
+summary = smoke.report(run, ["mac"], variants)
+assert [s[2] for s in summary] == ["OK", "connected", "connected"], summary
+assert "warning" not in summary[0][3], summary[0]  # errors after Disconnect do not count
+first = run / "mac" / smoke.variant_name(1, variants[0])
+connected = {"outcome": "connected", "negotiatedSecurity": "rdp", "secondsToDesktop": 90}
+# Warnings: an error in the working session, a client killed after Disconnect, slower than before.
+log = first / "logs/last-session.log"
+log.write_text("[ERROR][x] - [y]: broken pipe\n" + log.read_text())
+(first / "app.log").write_text("distanto[session] error: Client did not quit, killing it\n")
+found = smoke.warnings(variants[0], connected, first, {"secondsToDesktop": 60})
+assert any("1 error line" in w for w in found) and any("did not quit" in w for w in found), found
+assert any("desktop after 90 s, last time 60 s" in w for w in found), found
+assert smoke.warnings(variants[0], {"outcome": "failed"}, first, None) == []
+# macOS: its signal line, Kerberos noise, actions not done there yet, no screenshot without permission.
+log.write_text("[ERROR][k] - [GetProcAddress]: GetProcAddress: could not find procedure krb5_get_etype_info: x\n"
+               "[ERROR][s] - [fsig_term_handler]: Caught signal 'Terminated: 15' [15]\n[ERROR][c] - [x]: closed\n")
+(first / "app.log").write_text("could not create image from window\n")
+(first / "actions-result.txt").write_text("toggleFullScreen: not done on macOS yet\n")
+mac = {"security": "rdp", "_actions": ["toggleFullScreen"]}
+found = smoke.warnings(mac, connected, first, None)
+assert not any("error line" in w for w in found) and "toggleFullScreen: not done on macOS yet" in found, found
+saved = (first / "screenshot.png").read_bytes()
+(first / "screenshot.png").unlink()
+notes = smoke.checks(mac, connected, first)
+assert not any("toggleFullScreen" in n for n in notes) and any("screen was locked" in n for n in notes), notes
+(first / "screenshot.png").write_bytes(saved)
+(first / "actions-result.txt").unlink()
+# Failures from the log: a certificate read wrongly, no card in the session.
+log.write_text("REMOTE HOST IDENTIFICATION HAS CHANGED\n")
+notes = smoke.checks(variants[0], connected, first)
+assert "the client log says 'HAS CHANGED'" in notes and "the card was not redirected to the computer" in notes, notes
+# The gateway does not answer: expected, but never with the PIN asked for.
+unreachable = {"gateway": "unreachable.example.com", "_expect": "gatewayUnreachable"}
+failed = {"outcome": "failed", "problem": "failed(SessionFailure.gatewayUnreachable)"}
+assert smoke.checks(unreachable, failed, run / "none") == []
+assert smoke.checks(unreachable, {**failed, "pinRequested": True}, run / "none") \
+    == ["the PIN was asked for although the gateway is not reachable"]
+(first / "pin.txt").write_text("answered once with the stored PIN\n")
+assert smoke.checks(unreachable, failed, first) == ["the PIN was asked for although the gateway is not reachable"]
+# The chosen display: the client says so and its window is there.
+(first / "windows.txt").write_text("client window found: yes; before the screenshot: (true, 'Distanto | 1 | - | - | 920x620"
+                                   " | monitor 0 ;; Smoke test – Distanto | 2 | fullscreen | - | 1280x1024 | monitor 1')")
+assert "monitor 1" in smoke.client_window(first) and "920x620" not in smoke.client_window(first)
+log.write_text("registered [smartcard] device\nfull screen on the chosen display 1\n")
+assert not [n for n in smoke.checks({"_display": 1}, connected, first) if "display" in n]
+assert "the desktop is not on display 0" in smoke.checks({"_display": 0}, connected, first)
+(first / "windows.txt").write_text("before the screenshot: (true, 'S – Distanto | 2 | fullscreen | - | 1280x1024"
+                                   " | monitor 10')")
+assert "the desktop is not on display 1" in smoke.checks({"_display": 1}, connected, first)  # not monitor 10
+(first / "windows.txt").unlink()  # the Mac lists no windows: the log line decides
+assert not [n for n in smoke.checks({"_display": 1}, connected, first) if "display" in n]
+(first / "windows.txt").write_text("before the screenshot: (true, 'S – Distanto | 2 | fullscreen | - | 1280x1024"
+                                   " | monitor 1')")
+# All displays: a window on each.
+spanning = {"display.mode": "allDisplays", "_monitors": ["1920x1080", "1280x1024"]}
+assert "the desktop is on 1 of 2 displays" in smoke.checks(spanning, connected, first)
+(first / "windows.txt").write_text("before the screenshot: (true, 'S – Distanto | 2 | fullscreen | - | 1920x1080 | monitor 0"
+                                   " ;; S – Distanto | 2 | fullscreen | - | 1280x1024 | monitor 1')")
+assert not [n for n in smoke.checks(spanning, connected, first) if "displays" in n]
+assert "negotiated rdp, not nla" in summary[1][3] and "almost empty" in summary[2][3], summary
+assert (run / "report.html").exists()
+# A damaged result (a run interrupted while writing it) does not end the report.
+(first / "result.json").write_text("{")
+assert smoke.earlier_result(smoke.RESULTS / "2027-01-01-000000", "mac", variants[0]) is None
+assert smoke.report(run, ["mac"], variants)[0][2] != "OK"
+# A screenshot cut short after its signature is no screenshot (and no crash).
+(run / "short.png").write_bytes(b"\x89PNG\r\n\x1a\n")
+assert smoke.png_size(run / "short.png") is None
+assert smoke.same_variant(run / "mac" / smoke.variant_name(1, variants[0]), variants[0])
+assert not smoke.same_variant(run / "mac" / smoke.variant_name(1, variants[0]), variants[1])
+# Only the last runs stay.
+for name in ("2025-01-01-000000", "2025-06-01-000000"):
+    (smoke.RESULTS / name).mkdir()
+smoke.keep_last(2)
+assert sorted(p.name for p in smoke.RESULTS.iterdir()) == ["2025-06-01-000000", "2026-01-01-000000"]
+PY
 
 # --- make-appcast.sh ---------------------------------------------------------------------------
 

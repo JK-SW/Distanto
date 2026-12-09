@@ -59,6 +59,12 @@ final class PINWindow {
             arguments.removeFirst(2)
         }
         let prompt = arguments.prefix { !$0.hasPrefix("-") }.joined(separator: " ")
+        #if DEBUG
+            // A smoke test with the stored PIN of a test token (`SmokePIN`): no dialog.
+            if SmokePIN.isAsked(ProcessInfo.processInfo.environment) {
+                answerWithStoredPIN(module: module, output: output)
+            }
+        #endif
         MainLoop.attachMainQueue()
         // Its own instance: the app's (with the same ID) is running and would take the activation.
         nameAsTheApp()
@@ -74,6 +80,29 @@ final class PINWindow {
         g_application_run(cast(application), 0, nil)
         quit(1)
     }
+
+    #if DEBUG
+        /// Sends the PIN stored for the client's certificate, once, if the card is safe to try it on
+        /// (`SmokePIN`); otherwise cancels like the dialog would.
+        private static func answerWithStoredPIN(module: String?, output: FileHandle) -> Never {
+            _ = distanto_disable_core_dumps()  // it will hold the PIN
+            let session = PINDialogMessages.sessionID(in: ProcessInfo.processInfo.environment)
+            LinuxPINMessages.post(.shown, session: session)  // as the dialog: shown first, then answered or cancelled
+            let answer = SmokePIN.answer(
+                environment: ProcessInfo.processInfo.environment, test: SmokeTest.current(),
+                policy: { certificate in
+                    module.flatMap { PKCS11Probe.pinPolicy(module: $0, certificateSHA1: certificate) }
+                },
+                lookup: { SmokePINStore.pin(certificate: $0) })
+            guard case .success(let pin) = answer else {
+                LinuxPINMessages.post(.cancelled, session: session)
+                quit(1)
+            }
+            LinuxPINMessages.post(.submitted, session: session)
+            try? output.write(contentsOf: Data((pin + "\n").utf8))
+            quit(0)
+        }
+    #endif
 
     /// Its instance is not registered on D-Bus, so GTK names its window by the program (Wayland
     /// app_id, X11 class): with the app's ID the desktop shows it as Distanto, with its icon (else

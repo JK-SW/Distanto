@@ -41,6 +41,10 @@ enum App {
         let window = window ?? MainWindow(model: model)
         self.window = window
         window.present(in: application)
+        #if DEBUG
+            SmokeRunner.startIfAsked(
+                model: model, deleteStoredPIN: { SmokePINStore.delete(certificate: $0) }, quit: { exit($0) })
+        #endif
         return model
     }
 }
