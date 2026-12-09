@@ -372,7 +372,7 @@ assert smoke.checks(unreachable, failed, first) == ["the PIN was asked for altho
 (first / "windows.txt").write_text("client window found: yes; before the screenshot: (true, 'Distanto | 1 | - | - | 920x620"
                                    " | monitor 0 ;; Smoke test – Distanto | 2 | fullscreen | - | 1280x1024 | monitor 1')")
 assert "monitor 1" in smoke.client_window(first) and "920x620" not in smoke.client_window(first)
-log.write_text("registered [smartcard] device\nfull screen on the chosen display 1\n")
+log.write_text("registered [smartcard] device\nopening on the chosen display 1\n")
 assert not [n for n in smoke.checks({"_display": 1}, connected, first) if "display" in n]
 assert "the desktop is not on display 0" in smoke.checks({"_display": 0}, connected, first)
 (first / "windows.txt").write_text("before the screenshot: (true, 'S – Distanto | 2 | fullscreen | - | 1280x1024"

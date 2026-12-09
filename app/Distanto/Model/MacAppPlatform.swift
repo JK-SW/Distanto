@@ -85,11 +85,15 @@ extension ConnectedDisplay {
 }
 
 extension ScreenMetrics {
-    /// The display with the Distanto window (or the main display).
+    /// The display with Distanto's main window (the window opens there; otherwise the key window's, or the
+    /// main display): not another window of the app (log, settings) that happens to be key.
     @MainActor static var current: ScreenMetrics? {
-        guard let screen = NSApp.keyWindow?.screen ?? NSScreen.main else { return nil }
+        let main = NSApp.windows.first { $0.isVisible && $0.identifier?.rawValue.hasPrefix(WindowID.main) == true }
+        guard let screen = main?.screen ?? NSApp.keyWindow?.screen ?? NSScreen.main else { return nil }
         let frame = screen.visibleFrame
+        let number = screen.deviceDescription[NSDeviceDescriptionKey("NSScreenNumber")] as? NSNumber
         return ScreenMetrics(
-            visibleSize: .init(width: Int(frame.width), height: Int(frame.height)), scale: screen.backingScaleFactor)
+            visibleSize: .init(width: Int(frame.width), height: Int(frame.height)), scale: screen.backingScaleFactor,
+            displayID: number.map { String($0.uint32Value) })
     }
 }

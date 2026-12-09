@@ -126,15 +126,27 @@ public struct FreeRDPCommand: Equatable, Sendable {
             // Windows gets no PIN and asks for the password (patch 0019).
             environment[Self.windowsSignInVariable] = "password"
         }
-        if profile.display.mode == .fullScreen,
-            let display = ConnectedDisplay.display(for: profile.display.fullScreenDisplay, among: displays)
-        {
-            // Otherwise the client opens on the main display (patch 0022).
-            environment[Self.displayVariable] = display.id
+        environment[Self.displayVariable] = Self.display(for: profile.display, screen: screen, among: displays)
+    }
+
+    /// The display the client opens on (`displayVariable`), `nil` for the main display (patch 0022).
+    static func display(for display: DisplaySettings, screen: ScreenMetrics?, among displays: [ConnectedDisplay])
+        -> String?
+    {
+        switch display.mode {
+        case .fullScreen:
+            // The chosen display while it is connected.
+            return ConnectedDisplay.display(for: display.fullScreenDisplay, among: displays)?.id
+        case .window:
+            // The display the window's size was computed for (where Distanto's window is): a window
+            // sized for one display did not fit another.
+            return screen?.displayID.flatMap { $0.isEmpty ? nil : $0 }
+        case .allDisplays:
+            return nil
         }
     }
 
-    /// The display to open full screen on (`ConnectedDisplay.id`, patch 0022).
+    /// The display to open on, full screen or the window (`ConnectedDisplay.id`, patch 0022).
     public static let displayVariable = "FREERDP_SDL_DISPLAY"
 
     /// `password`: sign in to Windows with a password typed in Windows, not the card (patch 0019).
@@ -342,10 +354,13 @@ public struct ScreenMetrics: Equatable, Sendable {
     public var visibleSize: WindowSize
     /// Pixels per point (2 on Retina displays).
     public var scale: Double
+    /// The display measured (`ConnectedDisplay.id`): a window opens on it (`nil`: on the main display).
+    public var displayID: String?
 
-    public init(visibleSize: WindowSize, scale: Double) {
+    public init(visibleSize: WindowSize, scale: Double, displayID: String? = nil) {
         self.visibleSize = visibleSize
         self.scale = max(scale, 1)
+        self.displayID = displayID
     }
 
     /// Share of the usable area a window takes when the user did not choose its size, in percent.
