@@ -5,6 +5,12 @@ verze se číslují podle [Semantic Versioning](https://semver.org/lang/cs/). Ak
 
 ## [Unreleased]
 
+## [0.8.1] - 2026-12-10
+
+Opravné vydání pro Mac i Linux: rychlé odpojení po přihlášení kartou, okno vzdálené plochy na displeji, kde je
+Distanto, klávesové zkratky pro měřítko plochy, na Macu kopírování souborů přes schránku a na Linuxu upozornění
+na novou verzi. Přibalený FreeRDP, OpenSSL a SDL jsou aktualizované s bezpečnostními opravami.
+
 ### Přidáno
 - Linux: Distanto se jednou denně podívá na GitHub, zda vyšla nová verze, a jednou na ni upozorní (nainstaluje se
   s aktualizacemi systému). Nic o vás neodesílá; vypnout to jde v Nastavení.
