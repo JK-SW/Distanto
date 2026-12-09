@@ -23,6 +23,8 @@ verze se číslují podle [Semantic Versioning](https://semver.org/lang/cs/). Ak
   ukončilo násilím: Windows nechal kartu rozpracovanou a odpojení na ni čekalo. Teď se ukončí hned a karta
   se při odpojení vrátí do výchozího stavu.
 - Linux (Fedora): Distanto mohlo při ukončení spadnout a systém pak hlásil chybu aplikace.
+- Linux: tlačítko Do okna v liště připojení ani klávesová zkratka celé obrazovky napoprvé nic neudělaly, když se
+  celá obrazovka zapnula přes správce oken (jeho zkratkou nebo nabídkou okna).
 - Linux: nabídka podpory autora má okraje a tlačítko jako ostatní upozornění (text byl nalepený na okraj rámečku).
 
 ### Zabezpečení
