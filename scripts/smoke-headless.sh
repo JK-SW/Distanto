@@ -66,7 +66,8 @@ bar_rect() { # NAME [REQUEST] – "x y w h" in window points, empty when not the
 frame() { shell_eval "$(client_windows).map(w => { const r = w.get_frame_rect(); return [r.x, r.y, r.width, r.height].join(' '); }).join()" | sed -n "s/.*'\(.*\)')/\1/p" | tr -d '"'; }
 pointer() { # JavaScript with p (the virtual pointer), C (Clutter), G (GLib)
   shell_eval "(() => { const C = imports.gi.Clutter; const G = imports.gi.GLib;
-    if (!global._smokePointer) global._smokePointer = C.get_default_backend().get_default_seat().create_virtual_device(C.InputDeviceType.POINTER_DEVICE);
+    const backend = C.get_default_backend ? C.get_default_backend() : global.stage.context.get_backend(); // GNOME 46 | 51
+    if (!global._smokePointer) global._smokePointer = backend.get_default_seat().create_virtual_device(C.InputDeviceType.POINTER_DEVICE);
     const p = global._smokePointer; $1; return 'ok'; })()" >/dev/null
 }
 move_to() { pointer "p.notify_absolute_motion(G.get_monotonic_time(), $1, $2)"; }
