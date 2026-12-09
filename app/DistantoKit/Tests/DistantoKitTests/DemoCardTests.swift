@@ -6,6 +6,19 @@ import Testing
 /// The demo card's states (screenshots of states no real card has at hand).
 @MainActor
 struct DemoCardTests {
+    /// An expiring card expires in 10 days at any time of the day, also late in the evening.
+    @Test(arguments: [0, 1, 12, 23]) func expiresInTenDaysAtAnyHour(hour: Int) throws {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = try #require(TimeZone(identifier: "Europe/Prague"))
+        let date = try #require(
+            calendar.date(from: DateComponents(year: 2026, month: 12, day: 9, hour: hour, minute: 30)))
+        let expiry = DemoCard.noon(inDays: 10, from: date, calendar: calendar)
+        let certificate = CardCertificate(
+            tokenID: "demo", holderName: "Jan Novák", sha1: String(repeating: "0", count: 40),
+            extendedKeyUsages: [CardCertificate.smartCardLogonOID], notBefore: date, notAfter: expiry)
+        #expect(certificate.daysUntilExpiry(at: date, calendar: calendar) == 10)
+    }
+
     @Test func readsTheEnvironment() {
         #expect(DemoCard(environment: [:]) == nil)
         #expect(DemoCard(environment: ["DISTANTO_DEMO_CARD": "Jan Novák"]) == DemoCard(holder: "Jan Novák"))
