@@ -5,7 +5,10 @@
 #                         [--manual-pin [MACHINES]] [--no-build] [--parallel] [--settle SECONDS]
 # The machines connect one after another (--parallel: at once – only when each has its own computer or
 # account, else they take each other's session over); they build at once.
-# Each machine builds the debug app from this working tree (Linux: copied over SSH), connects with the
+# Each machine builds the debug app from this working tree (Linux: copied over SSH; a machine without
+# Swift, e.g. Fedora, with "buildOn": "ubuntu": built there with Swift linked in, as the .rpm, and copied
+# over – it needs the libraries an installed Distanto brings, and its "repo" at the same path as the
+# build machine's: a debug build finds its texts and icons in the sources it was built from), connects with the
 # same connection changed as each variant says (security, full screen, scale…; any key of a
 # connection, dotted: display.scale=150; "_expect": "refused" in a variant: the computer is to refuse
 # that security; "_actions": ["toggleFullScreen"]: the window manager switches window/full screen, then

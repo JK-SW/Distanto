@@ -32,7 +32,7 @@ EXAMPLE = """{
   "machines": {
     "mac": {},
     "ubuntu": {"ssh": "my-ubuntu-vm", "repo": "~/distanto-repo"},
-    "fedora": {"ssh": "my-fedora-vm", "repo": "~/distanto-repo", "overrides": {}}
+    "fedora": {"ssh": "my-fedora-vm", "repo": "~/distanto-repo", "buildOn": "ubuntu", "overrides": {}}
   },
   "keepRuns": 20,
   "matrices": {
@@ -46,6 +46,11 @@ EXAMPLE = """{
   }
 }"""
 lock = threading.Lock()
+# One build at a time on a machine: a machine without Swift is built on another one ("buildOn"), maybe
+# while that one builds for itself.
+build_locks = {}
+# Syncs write one manifest file here: one at a time.
+sync_lock = threading.Lock()
 # A card refused its stored PIN: no machine starts any more (`stop_others`).
 stopped = threading.Event()
 
@@ -128,20 +133,16 @@ def source_files():
     return sorted({f for f in listed if f and (ROOT / f.decode()).is_file()})
 
 
-def build(machine, config):
-    say(machine, "building")
-    if machine == "mac":
-        steps = (
-            "scripts/build-deps.sh && scripts/assemble-helper.sh && scripts/generate-project.sh >/dev/null && "
-            "xcodebuild -project app/Distanto.xcodeproj -scheme Distanto -configuration Debug "
-            '-destination "platform=macOS,arch=arm64" -derivedDataPath build/DerivedData -quiet build'
-        )
-        run(["bash", "-c", steps], machine, cwd=ROOT)
-        return
+def sync(machine, config):
+    """The working tree as it is (also uncommitted changes) to the machine's copy of the repository."""
+    with sync_lock:
+        sync_locked(machine, config)
+
+
+def sync_locked(machine, config):
     ssh, repo = config["ssh"], config.get("repo", "~/distanto-repo")
-    # The working tree as it is (also uncommitted changes), without macOS metadata files, with the list
-    # of its files: a source file deleted here goes there too (else it would still be built). The
-    # ignored directories (the builds) stay.
+    # Without macOS metadata files, with the list of its files: a source file deleted here goes there
+    # too (else it would still be built). The ignored directories (the builds) stay.
     files = source_files()
     manifest = ROOT / "build/smoke-manifest.txt"
     manifest.parent.mkdir(parents=True, exist_ok=True)
@@ -161,8 +162,64 @@ def build(machine, config):
         if stale:
             say(machine, f"deleting {len(stale)} file(s) deleted here: {', '.join(stale[:5])}")
             run(["ssh", ssh, f"cd {repo} && xargs -0 rm -f --"], machine, input=b"\0".join(f.encode() for f in stale))
-    run(["ssh", ssh, f"cd {repo} && source ~/.profile >/dev/null 2>&1; scripts/build-deps.sh && "
-         "scripts/assemble-helper.sh && swift build --package-path app/DistantoLinux"], machine)
+
+
+def check_same_place(machine, config, built):
+    """A build copied from another machine runs there only on the same processor, and finds its texts and
+    icons only at the same path (a debug build looks in the sources it was built from)."""
+    def where(cfg):
+        repo = cfg.get("repo", "~/distanto-repo")
+        return run(["ssh", cfg["ssh"], f"uname -m && mkdir -p {repo} && cd {repo} && pwd -P"], machine).stdout.split()
+    here, there = where(config), where(built)
+    if here != there:
+        raise RuntimeError(f"{machine}: cannot use the build of {config['buildOn']}: processor and repository "
+                           f"{' '.join(here)} there, {' '.join(there)} on the build machine")
+
+
+# Built elsewhere ("buildOn"): Swift linked in (as the packages), in a build directory of its own.
+STATIC_BUILD = "app/DistantoLinux/.build/static"
+
+
+def build(machine, config, machines):
+    say(machine, "building")
+    if machine == "mac":
+        steps = (
+            "scripts/build-deps.sh && scripts/assemble-helper.sh && scripts/generate-project.sh >/dev/null && "
+            "xcodebuild -project app/Distanto.xcodeproj -scheme Distanto -configuration Debug "
+            '-destination "platform=macOS,arch=arm64" -derivedDataPath build/DerivedData -quiet build'
+        )
+        run(["bash", "-c", steps], machine, cwd=ROOT)
+        return
+    host = config.get("buildOn")
+    if host:
+        # No Swift there (Fedora): the debug app with Swift linked in and the client are built on
+        # another Linux machine, as the .rpm is; the machine needs the libraries the packages require
+        # (an installed Distanto brings them).
+        if host not in machines or "ssh" not in machines[host]:
+            raise RuntimeError(f"{machine}: buildOn {host!r} is not a Linux machine of the configuration")
+        built = machines[host]
+        check_same_place(machine, config, built)
+        with build_locks.setdefault(host, threading.Lock()):
+            sync(machine, built)
+            hrepo = built.get("repo", "~/distanto-repo")
+            run(["ssh", built["ssh"], f"cd {hrepo} && source ~/.profile >/dev/null 2>&1; scripts/build-deps.sh && "
+                 "scripts/assemble-helper.sh && swift build --package-path app/DistantoLinux --static-swift-stdlib "
+                 f"--scratch-path {STATIC_BUILD}"], machine)
+            # The app where smoke-run.sh looks for it, the client as built there.
+            pack = (f"cd {hrepo} && d=$(mktemp -d) && mkdir -p $d/app/DistantoLinux/.build/debug && "
+                    f"cp {STATIC_BUILD}/debug/distanto $d/app/DistantoLinux/.build/debug/ && "
+                    "tar -cf - build/helper -C $d app; s=$?; rm -rf $d; exit $s")
+            tar = run(["ssh", built["ssh"], pack], machine, input=b"").stdout
+        sync(machine, config)
+        repo = config.get("repo", "~/distanto-repo")
+        run(["ssh", config["ssh"], f"cd {repo} && rm -rf build/helper app/DistantoLinux/.build/debug && tar xf -"],
+            machine, input=tar)
+        return
+    with build_locks.setdefault(machine, threading.Lock()):
+        sync(machine, config)
+        repo = config.get("repo", "~/distanto-repo")
+        run(["ssh", config["ssh"], f"cd {repo} && source ~/.profile >/dev/null 2>&1; scripts/build-deps.sh && "
+             "scripts/assemble-helper.sh && swift build --package-path app/DistantoLinux"], machine)
 
 
 def connection(config):
@@ -533,16 +590,14 @@ def main():
 
     def build_only(machine):
         try:
-            build(machine, config["machines"][machine])
+            build(machine, config["machines"][machine], config["machines"])
             return True
         except Exception as error:  # one machine's failure must not lose the others' results
             say(machine, f"build failed: {error}")
             return False
 
-    def one(machine, with_build=True):
+    def one(machine):
         try:
-            if with_build and not args.no_build:
-                build(machine, config["machines"][machine])
             if stopped.is_set():
                 say(machine, "not started: another machine's card refused its PIN")
                 status = 2
@@ -557,22 +612,25 @@ def main():
             stop_others([m for m in machines if m != machine], config["machines"], stamp, run_dir)
         return status
 
-    if args.parallel:
+    # All builds first, at once (they connect nowhere): a machine built on another one ("buildOn")
+    # rebuilds that one's client, which must not happen while it connects.
+    if not args.no_build:
         with concurrent.futures.ThreadPoolExecutor(len(machines)) as pool:
-            list(pool.map(one, machines))
+            built = dict(zip(machines, pool.map(build_only, machines)))
+    else:
+        built = dict.fromkeys(machines, True)
+    for machine in machines:
+        if not built[machine]:
+            statuses[machine] = 2
+    ready = [m for m in machines if built[m]]
+    if args.parallel and ready:
+        with concurrent.futures.ThreadPoolExecutor(len(ready)) as pool:
+            list(pool.map(one, ready))
     else:
         # One machine after another: connections of the same user to the same computer at once would take
-        # each other's session over. The builds still run at once (they connect nowhere).
-        if not args.no_build:
-            with concurrent.futures.ThreadPoolExecutor(len(machines)) as pool:
-                built = dict(zip(machines, pool.map(build_only, machines)))
-        else:
-            built = dict.fromkeys(machines, True)
-        for machine in machines:
-            if built[machine]:
-                one(machine, with_build=False)
-            else:
-                statuses[machine] = 2
+        # each other's session over.
+        for machine in ready:
+            one(machine)
 
     summary = report(run_dir, machines, variants)
     keep_last(int(config.get("keepRuns", KEEP_RUNS)))
