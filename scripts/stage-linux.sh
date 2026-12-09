@@ -74,6 +74,9 @@ LANG=tr_TR.UTF-8 "$STAGE/usr/lib/distanto/bin/sdl-freerdp" /log-level:INFO /buil
 # Patch 0030: the connection bar (on macOS the title bar has its controls; there it is left out).
 grep -q "the user chose Disconnect in the connection bar" "$STAGE/usr/lib/distanto/bin/sdl-freerdp" \
   || die "the client lacks the connection bar (patch 0030)"
+# The smoke test finds the bar's buttons by this line (scripts/smoke-headless.sh).
+grep -q "connection bar layout: " "$STAGE/usr/lib/distanto/bin/sdl-freerdp" \
+  || die "the client does not log where the connection bar's buttons are (patch 0030)"
 for file in usr/lib/distanto/bin/sdl-freerdp usr/share/distanto/Localizable.xcstrings \
   usr/share/distanto/icons/hicolor/scalable/actions/distanto-card-symbolic.svg; do
   [[ -f "$STAGE/$file" ]] || die "$file is missing"
