@@ -102,6 +102,10 @@ available in Windows (e.g. for signing).
    the connection settings again.
 5. On the Mac the Distanto window comes back when you disconnect or close the remote desktop.
 
+**Clipboard** (when it is on in the connection's settings): text and images copy between your computer and Windows
+both ways. Files too on the Mac – a file copied in the Finder pastes in Windows Explorer, and back. On Linux files copy
+to Windows only for now (copy in the file manager, paste in Explorer); from Windows to Linux they do not yet.
+
 **Distanto → Settings…** (⌘,), on Linux the main menu (☰) → **Settings…** (Ctrl+,), has three options, all on
 by default:
 - **Keep the connection alive and restore it after an outage** – after a short network outage
