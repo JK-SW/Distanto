@@ -4,7 +4,7 @@ openssl   4.1.1   cb6a1080edd2f71fd0cf785d57df479fe67998aa166151f407cb50e50db8fc
 krb5      1.22.3  fe90af8441ad9fa9b064b8e53077cefb782a96f8a68276b031dc54af1789ff0b  https://kerberos.org/dist/krb5/{vmm}/krb5-{v}.tar.gz
 cjson     1.7.19  7fa616e3046edfa7a28a32d5f9eacfd23f92900fe1f8ccd988c1662f30454562  https://github.com/DaveGamble/cJSON/archive/refs/tags/v{v}.tar.gz
 freetype  2.15.0  93cd47eb719c325107f2d3cf087d06299e944c3b48a40b55537302304dea1dd5  https://downloads.sourceforge.net/project/freetype/freetype2/{v}/freetype-{v}.tar.xz
-sdl3      3.4.20  f3bb06f55bed9557227a700af2ea62e49497ebdf58037732a731a5fb3ef8581f  https://github.com/libsdl-org/SDL/releases/download/release-{v}/SDL3-{v}.tar.gz
+sdl3      3.4.22  60311d7eb782ba4db8dcf29c01c25e04071973a464a31dd96016dcdbe3ec9427  https://github.com/libsdl-org/SDL/releases/download/release-{v}/SDL3-{v}.tar.gz
 sdl3_ttf  3.2.2   63547d58d0185c833213885b635a2c0548201cc8f301e6587c0be1a67e1e045d  https://github.com/libsdl-org/SDL_ttf/releases/download/release-{v}/SDL3_ttf-{v}.tar.gz
-freerdp   3.33.1  4431bbf04d370545cfe2924b9d9f116b95c90c64ff156b2550bbaf82d34e7124  https://github.com/FreeRDP/FreeRDP/releases/download/{v}/freerdp-{v}.tar.gz
+freerdp   3.34.2  190007b45a08cccc9a46cd1f792e7e67680a2c545398a3a9a3e99b142e64ba94  https://github.com/FreeRDP/FreeRDP/releases/download/{v}/freerdp-{v}.tar.gz
 sparkle   2.10.1  1a856d2a9edb8e628de88121d7be04cf0e2167f8641650b78fca00b14244cf27  https://github.com/sparkle-project/Sparkle/releases/download/{v}/Sparkle-{v}.tar.xz

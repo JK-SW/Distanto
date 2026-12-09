@@ -6,6 +6,9 @@ public enum ClientShortcut: CaseIterable, Identifiable, Sendable {
     case minimize
     case grabInput
     case toggleResizing
+    case largerScale
+    case smallerScale
+    case connectionScale
 
     public var id: Self { self }
 
@@ -17,6 +20,10 @@ public enum ClientShortcut: CaseIterable, Identifiable, Sendable {
         case .minimize: "M"
         case .grabInput: "G"
         case .toggleResizing: "R"
+        // Patch 0031: also the keypad, and the keys with + or - in other layouts.
+        case .largerScale: "+"
+        case .smallerScale: "\u{2212}"
+        case .connectionScale: "0"
         }
     }
 

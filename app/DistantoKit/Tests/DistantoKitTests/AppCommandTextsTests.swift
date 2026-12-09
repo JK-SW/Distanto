@@ -6,11 +6,13 @@ import Testing
 struct AppCommandTextsTests {
     @Test func shortcutsUseTheClientModifiers() {
         #if os(macOS)
-            #expect(ClientShortcut.allCases.map(\.key) == ["↩", "D", "M", "G", "R"])
+            #expect(ClientShortcut.allCases.map(\.key) == ["↩", "D", "M", "G", "R", "+", "\u{2212}", "0"])
             #expect(ClientShortcut.disconnect.combination == "⌃⌥⇧ D")
+            #expect(ClientShortcut.largerScale.combination == "⌃⌥⇧ +")
         #else
-            #expect(ClientShortcut.allCases.map(\.key) == ["Enter", "D", "M", "G", "R"])
+            #expect(ClientShortcut.allCases.map(\.key) == ["Enter", "D", "M", "G", "R", "+", "\u{2212}", "0"])
             #expect(ClientShortcut.disconnect.combination == "Ctrl+Alt+Shift+D")
+            #expect(ClientShortcut.largerScale.combination == "Ctrl+Alt+Shift++")
         #endif
         // The modifiers the texts name (left Control, Option/Alt, Shift) are the ones the client gets.
         let config = FreeRDPClientConfig.SDLConfig(useLocalMouseScrollDirection: false)

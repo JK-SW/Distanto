@@ -1,6 +1,6 @@
 --- a/client/common/client.c
 +++ b/client/common/client.c
-@@ -1487,6 +1487,16 @@
+@@ -1499,6 +1499,16 @@
  	}
  }
  
@@ -15,24 +15,24 @@
 +}
 +
  WINPR_ATTR_NODISCARD
- static BOOL client_auto_reconnect_do(freerdp* instance, BOOL retry, UINT32 numRetries,
-                                      UINT32 maxRetries)
-@@ -1513,7 +1523,14 @@
- 		numRetries++;
+ static BOOL client_auto_reconnect_do(freerdp* instance, BOOL retry, UINT32 maxRetries)
+ {
+@@ -1525,7 +1535,14 @@
+ 		instance->CurrentReconnectCount++;
  
  		if (freerdp_reconnect(instance))
 +		{
 +			/* Closed while the attempt ran: the session is not wanted any more. */
 +			if (client_auto_reconnect_cancelled(instance))
 +				return FALSE;
-+			WLog_INFO(TAG, "Reconnected (attempt %" PRIu32 " of %" PRIu32 ")", numRetries,
-+			          maxRetries);
++			WLog_INFO(TAG, "Reconnected (attempt %" PRIu32 " of %" PRIu32 ")",
++			          instance->CurrentReconnectCount, maxRetries);
  			return TRUE;
 +		}
  
  		/* The server can also reject the credentials on a reconnect attempt, e.g. after a
  		 * password change. Retrying them only locks the account sooner. */
-@@ -1524,14 +1541,17 @@
+@@ -1536,14 +1553,17 @@
  			          freerdp_get_last_error_name(err));
  			return FALSE;
  		}

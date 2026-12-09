@@ -8,6 +8,9 @@ verze se číslují podle [Semantic Versioning](https://semver.org/lang/cs/). Ak
 ### Přidáno
 - Linux: Distanto se jednou denně podívá na GitHub, zda vyšla nová verze, a jednou na ni upozorní (nainstaluje se
   s aktualizacemi systému). Nic o vás neodesílá; vypnout to jde v Nastavení.
+- Klávesové zkratky pro měřítko vzdálené plochy: levý Control + Option + Shift (na Linuxu Ctrl + Alt + Shift)
+  a **+** / **−** zvětší či zmenší měřítko o krok, **0** vrátí měřítko z nastavení připojení (i na numerické
+  klávesnici). Jsou i v okně klávesových zkratek.
 
 ### Změněno
 - Soubor pro Mac ve vydání se jmenuje `Distanto-X.Y.Z-macOS-arm64.zip` (systém a procesor v názvu jako u linuxových
@@ -20,6 +23,8 @@ verze se číslují podle [Semantic Versioning](https://semver.org/lang/cs/). Ak
 
 ### Zabezpečení
 - Aktualizovaná přibalená knihovna OpenSSL 4.1.1 (bezpečnostní opravy TLS a čtení certifikátů).
+- Aktualizovaný přibalený klient FreeRDP 3.34.2 (řada bezpečnostních oprav, mj. brány, přesměrování karty
+  a schránky) a knihovna SDL 3.4.22.
 
 ## [0.8.0] - 2026-12-04
 

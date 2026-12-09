@@ -119,8 +119,9 @@ by default:
 <img src="images/en/pin.png" width="290" alt="PIN dialog">
 
 Client hotkeys (full screen, disconnect…) use **left Control + left Option + left Shift** (on Linux
-**Ctrl + Alt + Shift**) plus a key (e.g. **Return** = full screen). The button with a keyboard in the
-Distanto window's title bar lists them all.
+**Ctrl + Alt + Shift**) plus a key (e.g. **Return** = full screen). **+** and **−** increase or decrease the
+scale of the remote desktop by one step, **0** goes back to the scale set for the connection (the keypad works
+too). The button with a keyboard in the Distanto window's title bar lists them all.
 
 ## Updates
 

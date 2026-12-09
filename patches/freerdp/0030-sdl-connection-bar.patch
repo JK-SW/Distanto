@@ -1,6 +1,6 @@
 --- a/client/SDL/SDL3/CMakeLists.txt
 +++ b/client/SDL/SDL3/CMakeLists.txt
-@@ -63,6 +63,8 @@
+@@ -72,6 +72,8 @@
      sdl_x11.cpp
      sdl_titlebar.hpp
      sdl_titlebar.cpp
@@ -9,380 +9,6 @@
  )
  
  # Native X11 helpers for RAIL (_NET_WM_MOVERESIZE, compositor detection); no-op stubs without libX11.
---- a/client/SDL/SDL3/sdl_context.hpp
-+++ b/client/SDL/SDL3/sdl_context.hpp
-@@ -41,6 +41,7 @@
- #include "sdl_rail.hpp"
- 
- #include "dialogs/sdl_connection_dialog_wrapper.hpp"
-+#include "sdl_connection_bar.hpp"
- 
- #if defined(__APPLE__)
- /* Cmd+Q no longer quits through the app menu, where it cannot be told from a quit request of the
-@@ -290,4 +291,6 @@
- 	std::optional<bool> _allowScreenSaver;
- 	std::vector<rdpPointer*> _valid_pointers;
- 	bool _credentialsRead = false;
-+	/* Last: it uses the windows (Distanto, Linux). */
-+	SdlConnectionBar _bar{ this };
- };
---- a/client/SDL/SDL3/sdl_context.cpp
-+++ b/client/SDL/SDL3/sdl_context.cpp
-@@ -142,6 +142,8 @@
- void SdlContext::cleanup()
- {
- 	std::unique_lock lock(_critical);
-+	/* Distanto: the connection bar's textures and font before their renderers, SDL_ttf and SDL. */
-+	_bar.release();
- 	_windows.clear();
- 	_dialog.destroy();
- 	_primary.reset();
-@@ -1335,6 +1337,10 @@
- 
- 	if (!getWindowForId(ev.windowID))
- 		return true; /* Event for an untracked window (e.g. closed dialog) */
-+	/* The connection bar's (Distanto): not sent to the session. */
-+	if (auto bar = SdlConnectionBar::current();
-+	    bar && !_rail.enabled() && bar->motion(ev.windowID, ev.x, ev.y))
-+		return true;
- 	if (!eventToPixelCoordinates(ev.windowID, copy))
- 		return true;
- 	removeLocalScaling(copy.motion.x, copy.motion.y);
-@@ -1352,6 +1358,9 @@
- 	    _rail.translateToServer(ev.windowID, copy.wheel.mouse_x, copy.wheel.mouse_y))
- 		return SdlTouch::handleEvent(this, copy.wheel);
- 
-+	/* The connection bar's (Distanto): not sent to the session. */
-+	if (auto bar = SdlConnectionBar::current(); bar && !_rail.enabled() && bar->wheel(ev.windowID))
-+		return true;
- 	if (!getWindowForId(ev.windowID))
- 		return true;
- 	if (!eventToPixelCoordinates(ev.windowID, copy))
-@@ -1534,6 +1543,9 @@
- {
- 	SDL_Event copy = {};
- 	copy.button = ev;
-+	/* The connection bar's (Distanto): not sent to the session. */
-+	if (auto bar = SdlConnectionBar::current(); bar && !_rail.enabled() && bar->button(ev))
-+		return true;
- 	if (_rail.enabled())
- 	{
- 		/* Suppress X11 raw button during WM op. */
---- a/client/SDL/SDL3/sdl_window.cpp
-+++ b/client/SDL/SDL3/sdl_window.cpp
-@@ -26,6 +26,7 @@
- #endif
- 
- #include "sdl_window.hpp"
-+#include "sdl_connection_bar.hpp"
- #include "sdl_utils.hpp"
- 
- #include <freerdp/log.h>
-@@ -96,6 +97,9 @@
- 		SDL_DestroyTexture(_gdiTexture);
- 	if (_renderTarget)
- 		SDL_DestroyTexture(_renderTarget);
-+	/* Distanto: the connection bar's textures go with the renderer. */
-+	if (auto bar = SdlConnectionBar::current())
-+		bar->forget(_renderer);
- 	if (_renderer)
- 		SDL_DestroyRenderer(_renderer);
- 	if (_window)
-@@ -769,6 +773,9 @@
- 		return;
- 	if (!SDL_RenderTexture(_renderer, _renderTarget, nullptr, nullptr))
- 		return;
-+	/* Distanto: the connection bar over the desktop (not in the render target). */
-+	if (auto bar = SdlConnectionBar::current())
-+		bar->draw(_window, _renderer);
- 	if (!SDL_RenderPresent(_renderer))
- 		return;
- }
---- a/client/SDL/SDL3/sdl_utils.hpp
-+++ b/client/SDL/SDL3/sdl_utils.hpp
-@@ -51,6 +51,7 @@
- 	SDL_EVENT_USER_RAIL_MOVE,
- 	SDL_EVENT_USER_DESKTOP_SCALE,
- 	SDL_EVENT_USER_SHOW_LOG,
-+	SDL_EVENT_USER_CONNECTION_BAR,
- 	SDL_EVENT_USER_QUIT,
- 	SDL_EVENT_USER_CERT_DIALOG,
- 	SDL_EVENT_USER_SHOW_DIALOG,
---- a/client/SDL/SDL3/sdl_utils.cpp
-+++ b/client/SDL/SDL3/sdl_utils.cpp
-@@ -158,6 +158,7 @@
- 			event->code = va_arg(ap, int); /* sdlDispContext::changeScale */
- 			break;
- 		case SDL_EVENT_USER_SHOW_LOG:
-+		case SDL_EVENT_USER_CONNECTION_BAR:
- 		case SDL_EVENT_USER_WINDOW_MINIMIZE:
- 		case SDL_EVENT_USER_WINDOW_RESTORE:
- 		case SDL_EVENT_USER_RELEASE_MODIFIERS:
-@@ -423,6 +424,7 @@
- 			EV_CASE_STR(SDL_EVENT_USER_RAIL_MOVE);
- 			EV_CASE_STR(SDL_EVENT_USER_DESKTOP_SCALE);
- 			EV_CASE_STR(SDL_EVENT_USER_SHOW_LOG);
-+			EV_CASE_STR(SDL_EVENT_USER_CONNECTION_BAR);
- 			EV_CASE_STR(SDL_EVENT_USER_QUIT);
- 
- 			EV_CASE_STR(SDL_EVENT_LAST);
---- a/client/SDL/SDL3/sdl_freerdp.cpp
-+++ b/client/SDL/SDL3/sdl_freerdp.cpp
-@@ -87,6 +87,7 @@
- #endif
- #include "sdl_utils.hpp"
- #include "sdl_titlebar.hpp"
-+#include "sdl_connection_bar.hpp"
- 
- #if defined(_WIN32)
- #define SDL_TAG CLIENT_TAG("SDL")
-@@ -337,6 +338,10 @@
- 						/* The app which started the client reads its log and shows its own. */
- 						WLog_Print(sdl->getWLog(), WLOG_INFO, "%s", sdl::titlebar::showLogRequest);
- 						break;
-+					case SDL_EVENT_USER_CONNECTION_BAR:
-+						if (auto bar = SdlConnectionBar::current())
-+							bar->tick();
-+						break;
- 					case SDL_EVENT_USER_QUIT:
- 					default:
- 						break;
---- a/client/SDL/SDL3/sdl_disp.cpp
-+++ b/client/SDL/SDL3/sdl_disp.cpp
-@@ -507,6 +507,9 @@
- 				return true;
- 			return _sdl->redraw(true);
- 		case SDL_EVENT_WINDOW_ENTER_FULLSCREEN:
-+			/* Distanto: the connection bar shows for a moment, so the user knows it is there. */
-+			if (auto bar = SdlConnectionBar::current())
-+				bar->announce(ev.windowID);
- 			return updateMonitor(ev.windowID);
- 		case SDL_EVENT_WINDOW_LEAVE_FULLSCREEN:
- 			return updateMonitor(ev.windowID);
-@@ -526,6 +529,8 @@
- 			return updateMonitor(ev.windowID);
- 		case SDL_EVENT_WINDOW_MOUSE_LEAVE:
- 			WINPR_ASSERT(_sdl);
-+			if (auto bar = SdlConnectionBar::current())
-+				bar->left(ev.windowID);
- 			return _sdl->getInputChannelContext().keyboard_grab(ev.windowID, false);
- 		case SDL_EVENT_WINDOW_MOUSE_ENTER:
- 			WINPR_ASSERT(_sdl);
---- a/client/SDL/SDL3/sdl_titlebar.cpp
-+++ b/client/SDL/SDL3/sdl_titlebar.cpp
-@@ -17,11 +17,27 @@
- #include <algorithm>
- #include <cstdlib>
- 
-+#include <atomic>
-+
- #include "sdl_titlebar.hpp"
- #include "sdl_utils.hpp"
- 
- namespace sdl::titlebar
- {
-+	namespace
-+	{
-+		std::atomic<UINT32> s_percent = 0;
-+		std::atomic<UINT32> s_connection = 0;
-+		std::atomic<bool> s_adjustable = false;
-+	} // namespace
-+
-+	void shownScale(UINT32& percent, UINT32& connectionPercent, bool& adjustable)
-+	{
-+		percent = s_percent;
-+		connectionPercent = s_connection;
-+		adjustable = s_adjustable;
-+	}
-+
- 	const std::vector<UINT32>& desktopScales()
- 	{
- 		static const std::vector<UINT32> scales = []()
-@@ -67,9 +83,13 @@
- 	{
- 	}
- 
--	void showScale([[maybe_unused]] UINT32 percent, [[maybe_unused]] UINT32 connectionPercent,
--	               [[maybe_unused]] bool adjustable)
-+	void showScale(UINT32 percent, UINT32 connectionPercent, bool adjustable)
- 	{
-+		/* The connection bar shows it (it draws again on the main thread). */
-+		s_percent = percent;
-+		s_connection = connectionPercent;
-+		s_adjustable = adjustable;
-+		std::ignore = sdl_push_user_event(SDL_EVENT_USER_CONNECTION_BAR);
- 	}
- #endif
- } // namespace sdl::titlebar
---- a/client/SDL/SDL3/sdl_titlebar.hpp
-+++ b/client/SDL/SDL3/sdl_titlebar.hpp
-@@ -54,4 +54,6 @@
- 	/* Shows the desktop scale and the one of the connection (percent); adjustable: it can be
- 	 * changed now. Any thread. */
- 	void showScale(UINT32 percent, UINT32 connectionPercent, bool adjustable);
-+	/* The scales showScale was given last (0: none yet), for the connection bar (Distanto). */
-+	void shownScale(UINT32& percent, UINT32& connectionPercent, bool& adjustable);
- } // namespace sdl::titlebar
---- /dev/null
-+++ b/client/SDL/SDL3/sdl_connection_bar.hpp
-@@ -0,0 +1,157 @@
-+/**
-+ * FreeRDP: A Remote Desktop Protocol Implementation
-+ * SDL Client: the connection bar (Linux)
-+ *
-+ * Licensed under the Apache License, Version 2.0 (the "License");
-+ * you may not use this file except in compliance with the License.
-+ * You may obtain a copy of the License at
-+ *
-+ *     http://www.apache.org/licenses/LICENSE-2.0
-+ *
-+ * Unless required by applicable law or agreed to in writing, software
-+ * distributed under the License is distributed on an "AS IS" BASIS,
-+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-+ * See the License for the specific language governing permissions and
-+ * limitations under the License.
-+ */
-+#pragma once
-+
-+#include <map>
-+#include <memory>
-+#include <string>
-+#include <vector>
-+
-+#include <SDL3/SDL.h>
-+#include <SDL3_ttf/SDL_ttf.h>
-+
-+class SdlContext;
-+
-+/* The connection bar at the top of the session window, where the title bar has no controls (on
-+ * macOS the title bar has them, sdl_titlebar_macos.mm): the connection's name, a pin, the desktop
-+ * scale (smaller, larger), the connection log, full screen or window, minimize and disconnect.
-+ * It slides in when the pointer touches the top edge of the window and hides again when it leaves
-+ * the bar, unless pinned; after switching to full screen it shows for a moment. The percentage
-+ * opens the list of scales, as on macOS. Shapes are drawn anti-aliased into textures (SDL's
-+ * geometry has no anti-aliasing). It shows only
-+ * with the texts of the app which started the client (sdl_titlebar.hpp, FREERDP_TITLEBAR_*).
-+ * Main thread only. */
-+class SdlConnectionBar
-+{
-+  public:
-+	explicit SdlConnectionBar(SdlContext* sdl);
-+	~SdlConnectionBar();
-+	SdlConnectionBar(const SdlConnectionBar&) = delete;
-+	SdlConnectionBar(SdlConnectionBar&&) = delete;
-+	SdlConnectionBar& operator=(const SdlConnectionBar&) = delete;
-+	SdlConnectionBar& operator=(SdlConnectionBar&&) = delete;
-+
-+	/* The bar of the running client (nullptr without its texts or on macOS). */
-+	[[nodiscard]] static SdlConnectionBar* current();
-+
-+	/* The window switched to full screen: the bar shows for a moment. */
-+	void announce(SDL_WindowID window);
-+	/* The pointer moved (window points). true: it is over the bar (not sent to the session). */
-+	[[nodiscard]] bool motion(SDL_WindowID window, float x, float y);
-+	/* A button. true: on the bar (its action, not sent to the session). */
-+	[[nodiscard]] bool button(const SDL_MouseButtonEvent& ev);
-+	/* The pointer left the window. */
-+	void left(SDL_WindowID window);
-+	/* The mouse wheel. true: over the bar or its list (not sent to the session). */
-+	[[nodiscard]] bool wheel(SDL_WindowID window) const;
-+	/* The renderer is about to be destroyed (its textures with it). */
-+	void forget(SDL_Renderer* renderer);
-+	/* Before the windows, SDL_ttf and SDL go (SdlContext::cleanup): the bar draws no more. */
-+	void release();
-+	/* The timer of SDL_EVENT_USER_CONNECTION_BAR: hides the bar when its time ran out. */
-+	void tick();
-+	/* Draws the bar over the desktop, before it is presented (SdlWindow::updateSurface). */
-+	void draw(SDL_Window* window, SDL_Renderer* renderer);
-+
-+  private:
-+	enum class Action
-+	{
-+		Pin,
-+		Smaller,
-+		Scale,
-+		Larger,
-+		Log,
-+		Screen,
-+		Minimize,
-+		Disconnect
-+	};
-+	struct Item
-+	{
-+		Action action;
-+		SDL_FRect rect; /* window points */
-+		bool enabled;
-+	};
-+	/* A row of the list of scales. */
-+	struct Choice
-+	{
-+		int request; /* sdl::titlebar::requestScale: a percentage, 0: the connection's */
-+		std::string title;
-+		SDL_FRect rect; /* window points */
-+		bool chosen;
-+	};
-+	/* A texture of the bar (text, shape) and its size in pixels. */
-+	struct Picture
-+	{
-+		SDL_Texture* texture = nullptr;
-+		int width = 0;
-+		int height = 0;
-+	};
-+
-+	[[nodiscard]] bool pressed(const SDL_MouseButtonEvent& ev);
-+	void released(const SDL_MouseButtonEvent& ev);
-+	void arm(Uint64 ms);
-+	void show(SDL_WindowID window, Uint64 hideAfterMs);
-+	void hide();
-+	void closeMenu();
-+	void layout(SDL_Window* window);
-+	void layoutMenu(SDL_Window* window, float px);
-+	void repaint();
-+	void act(Action action);
-+	[[nodiscard]] int itemAt(float x, float y) const;
-+	[[nodiscard]] int choiceAt(float x, float y) const;
-+	[[nodiscard]] Picture label(SDL_Renderer* renderer, const std::string& text, float pixelSize,
-+	                            bool bold);
-+	[[nodiscard]] Picture icon(SDL_Renderer* renderer, Action action, int size, float px);
-+	[[nodiscard]] Picture roundedBox(SDL_Renderer* renderer, int width, int height, float radius);
-+	[[nodiscard]] Picture checkmark(SDL_Renderer* renderer, int size, float px);
-+	[[nodiscard]] Picture cached(SDL_Renderer* renderer, const std::string& key);
-+	Picture keep(SDL_Renderer* renderer, const std::string& key, SDL_Surface* surface);
-+	void dropPictures();
-+	[[nodiscard]] float textWidth(SDL_Renderer* renderer, const std::string& text, float px,
-+	                              bool bold);
-+	[[nodiscard]] std::string fitted(const std::string& text, float px, float maxWidth);
-+	[[nodiscard]] bool loadFont(float pixelSize);
-+
-+	SdlContext* _sdl;
-+	SDL_WindowID _window = 0;
-+	bool _visible = false;
-+	bool _released = false;
-+	/* Buttons held: pressed on the bar (its release is the bar's too) or in the session (a drag
-+	 * there goes on: the bar neither shows nor takes the pointer until released). */
-+	Uint32 _barButtons = 0;
-+	Uint32 _sessionButtons = 0;
-+	bool _pinned = false;
-+	bool _pointerOver = false;
-+	bool _menuOpen = false;
-+	bool _fullscreen = false;
-+	/* A narrow window: the name shortened (or none), the buttons without labels. */
-+	std::string _name;
-+	bool _iconsOnly = false;
-+	Uint64 _hideAt = 0; /* SDL ticks (ms), 0: no time limit */
-+	SDL_TimerID _timer = 0;
-+	int _hovered = -1;
-+	int _pressed = -1;
-+	int _hoveredChoice = -1;
-+	int _pressedChoice = -1;
-+	SDL_FRect _bar = {};  /* window points */
-+	SDL_FRect _menu = {}; /* window points */
-+	std::vector<Item> _items;
-+	std::vector<Choice> _choices;
-+	std::shared_ptr<TTF_Font> _font;
-+	SDL_Renderer* _pictureRenderer = nullptr;
-+	std::map<std::string, Picture> _pictures;
-+};
 --- /dev/null
 +++ b/client/SDL/SDL3/sdl_connection_bar.cpp
 @@ -0,0 +1,1065 @@
@@ -1451,3 +1077,377 @@
 +		drawLabel(choice.title, _menu.x + kMenuText, rowCenter, false, kForeground);
 +	}
 +}
+--- /dev/null
++++ b/client/SDL/SDL3/sdl_connection_bar.hpp
+@@ -0,0 +1,157 @@
++/**
++ * FreeRDP: A Remote Desktop Protocol Implementation
++ * SDL Client: the connection bar (Linux)
++ *
++ * Licensed under the Apache License, Version 2.0 (the "License");
++ * you may not use this file except in compliance with the License.
++ * You may obtain a copy of the License at
++ *
++ *     http://www.apache.org/licenses/LICENSE-2.0
++ *
++ * Unless required by applicable law or agreed to in writing, software
++ * distributed under the License is distributed on an "AS IS" BASIS,
++ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
++ * See the License for the specific language governing permissions and
++ * limitations under the License.
++ */
++#pragma once
++
++#include <map>
++#include <memory>
++#include <string>
++#include <vector>
++
++#include <SDL3/SDL.h>
++#include <SDL3_ttf/SDL_ttf.h>
++
++class SdlContext;
++
++/* The connection bar at the top of the session window, where the title bar has no controls (on
++ * macOS the title bar has them, sdl_titlebar_macos.mm): the connection's name, a pin, the desktop
++ * scale (smaller, larger), the connection log, full screen or window, minimize and disconnect.
++ * It slides in when the pointer touches the top edge of the window and hides again when it leaves
++ * the bar, unless pinned; after switching to full screen it shows for a moment. The percentage
++ * opens the list of scales, as on macOS. Shapes are drawn anti-aliased into textures (SDL's
++ * geometry has no anti-aliasing). It shows only
++ * with the texts of the app which started the client (sdl_titlebar.hpp, FREERDP_TITLEBAR_*).
++ * Main thread only. */
++class SdlConnectionBar
++{
++  public:
++	explicit SdlConnectionBar(SdlContext* sdl);
++	~SdlConnectionBar();
++	SdlConnectionBar(const SdlConnectionBar&) = delete;
++	SdlConnectionBar(SdlConnectionBar&&) = delete;
++	SdlConnectionBar& operator=(const SdlConnectionBar&) = delete;
++	SdlConnectionBar& operator=(SdlConnectionBar&&) = delete;
++
++	/* The bar of the running client (nullptr without its texts or on macOS). */
++	[[nodiscard]] static SdlConnectionBar* current();
++
++	/* The window switched to full screen: the bar shows for a moment. */
++	void announce(SDL_WindowID window);
++	/* The pointer moved (window points). true: it is over the bar (not sent to the session). */
++	[[nodiscard]] bool motion(SDL_WindowID window, float x, float y);
++	/* A button. true: on the bar (its action, not sent to the session). */
++	[[nodiscard]] bool button(const SDL_MouseButtonEvent& ev);
++	/* The pointer left the window. */
++	void left(SDL_WindowID window);
++	/* The mouse wheel. true: over the bar or its list (not sent to the session). */
++	[[nodiscard]] bool wheel(SDL_WindowID window) const;
++	/* The renderer is about to be destroyed (its textures with it). */
++	void forget(SDL_Renderer* renderer);
++	/* Before the windows, SDL_ttf and SDL go (SdlContext::cleanup): the bar draws no more. */
++	void release();
++	/* The timer of SDL_EVENT_USER_CONNECTION_BAR: hides the bar when its time ran out. */
++	void tick();
++	/* Draws the bar over the desktop, before it is presented (SdlWindow::updateSurface). */
++	void draw(SDL_Window* window, SDL_Renderer* renderer);
++
++  private:
++	enum class Action
++	{
++		Pin,
++		Smaller,
++		Scale,
++		Larger,
++		Log,
++		Screen,
++		Minimize,
++		Disconnect
++	};
++	struct Item
++	{
++		Action action;
++		SDL_FRect rect; /* window points */
++		bool enabled;
++	};
++	/* A row of the list of scales. */
++	struct Choice
++	{
++		int request; /* sdl::titlebar::requestScale: a percentage, 0: the connection's */
++		std::string title;
++		SDL_FRect rect; /* window points */
++		bool chosen;
++	};
++	/* A texture of the bar (text, shape) and its size in pixels. */
++	struct Picture
++	{
++		SDL_Texture* texture = nullptr;
++		int width = 0;
++		int height = 0;
++	};
++
++	[[nodiscard]] bool pressed(const SDL_MouseButtonEvent& ev);
++	void released(const SDL_MouseButtonEvent& ev);
++	void arm(Uint64 ms);
++	void show(SDL_WindowID window, Uint64 hideAfterMs);
++	void hide();
++	void closeMenu();
++	void layout(SDL_Window* window);
++	void layoutMenu(SDL_Window* window, float px);
++	void repaint();
++	void act(Action action);
++	[[nodiscard]] int itemAt(float x, float y) const;
++	[[nodiscard]] int choiceAt(float x, float y) const;
++	[[nodiscard]] Picture label(SDL_Renderer* renderer, const std::string& text, float pixelSize,
++	                            bool bold);
++	[[nodiscard]] Picture icon(SDL_Renderer* renderer, Action action, int size, float px);
++	[[nodiscard]] Picture roundedBox(SDL_Renderer* renderer, int width, int height, float radius);
++	[[nodiscard]] Picture checkmark(SDL_Renderer* renderer, int size, float px);
++	[[nodiscard]] Picture cached(SDL_Renderer* renderer, const std::string& key);
++	Picture keep(SDL_Renderer* renderer, const std::string& key, SDL_Surface* surface);
++	void dropPictures();
++	[[nodiscard]] float textWidth(SDL_Renderer* renderer, const std::string& text, float px,
++	                              bool bold);
++	[[nodiscard]] std::string fitted(const std::string& text, float px, float maxWidth);
++	[[nodiscard]] bool loadFont(float pixelSize);
++
++	SdlContext* _sdl;
++	SDL_WindowID _window = 0;
++	bool _visible = false;
++	bool _released = false;
++	/* Buttons held: pressed on the bar (its release is the bar's too) or in the session (a drag
++	 * there goes on: the bar neither shows nor takes the pointer until released). */
++	Uint32 _barButtons = 0;
++	Uint32 _sessionButtons = 0;
++	bool _pinned = false;
++	bool _pointerOver = false;
++	bool _menuOpen = false;
++	bool _fullscreen = false;
++	/* A narrow window: the name shortened (or none), the buttons without labels. */
++	std::string _name;
++	bool _iconsOnly = false;
++	Uint64 _hideAt = 0; /* SDL ticks (ms), 0: no time limit */
++	SDL_TimerID _timer = 0;
++	int _hovered = -1;
++	int _pressed = -1;
++	int _hoveredChoice = -1;
++	int _pressedChoice = -1;
++	SDL_FRect _bar = {};  /* window points */
++	SDL_FRect _menu = {}; /* window points */
++	std::vector<Item> _items;
++	std::vector<Choice> _choices;
++	std::shared_ptr<TTF_Font> _font;
++	SDL_Renderer* _pictureRenderer = nullptr;
++	std::map<std::string, Picture> _pictures;
++};
+--- a/client/SDL/SDL3/sdl_context.cpp
++++ b/client/SDL/SDL3/sdl_context.cpp
+@@ -193,6 +193,8 @@
+ void SdlContext::cleanup()
+ {
+ 	std::unique_lock lock(_critical);
++	/* Distanto: the connection bar's textures and font before their renderers, SDL_ttf and SDL. */
++	_bar.release();
+ 	_windows.clear();
+ 	_dialog.destroy();
+ 	_primary.reset();
+@@ -1406,6 +1408,10 @@
+ 			_rail.completeLocalMoveIfPending();
+ 		return true;
+ 	}
++	/* The connection bar's (Distanto): not sent to the session. */
++	if (auto bar = SdlConnectionBar::current();
++	    bar && !_rail.enabled() && bar->motion(ev.windowID, ev.x, ev.y))
++		return true;
+ 	SDL_FPoint pos{};
+ 	SDL_FPoint delta{ ev.xrel, ev.yrel };
+ 	if (!screenToRdp(ev.windowID, { ev.x, ev.y }, pos, &delta))
+@@ -1427,6 +1433,9 @@
+ {
+ 	SDL_Event copy{};
+ 	copy.wheel = ev;
++	/* The connection bar's (Distanto): not sent to the session. */
++	if (auto bar = SdlConnectionBar::current(); bar && !_rail.enabled() && bar->wheel(ev.windowID))
++		return true;
+ 	SDL_FPoint pos{};
+ 	if (!screenToRdp(ev.windowID, { ev.mouse_x, ev.mouse_y }, pos))
+ 		return true;
+@@ -1615,6 +1624,9 @@
+ {
+ 	SDL_Event copy = {};
+ 	copy.button = ev;
++	/* The connection bar's (Distanto): not sent to the session. */
++	if (auto bar = SdlConnectionBar::current(); bar && !_rail.enabled() && bar->button(ev))
++		return true;
+ 	if (_rail.enabled())
+ 	{
+ 		/* Suppress X11 raw button during WM op. */
+--- a/client/SDL/SDL3/sdl_context.hpp
++++ b/client/SDL/SDL3/sdl_context.hpp
+@@ -46,6 +46,7 @@
+ #include "sdl_wheel.hpp"
+ 
+ #include "dialogs/sdl_connection_dialog_wrapper.hpp"
++#include "sdl_connection_bar.hpp"
+ 
+ #if defined(__APPLE__)
+ /* Cmd+Q no longer quits through the app menu, where it cannot be told from a quit request of the
+@@ -382,4 +383,6 @@
+ 	bool _credentialsRead = false;
+ 	SdlWheelAxis _wheelX;
+ 	SdlWheelAxis _wheelY;
++	/* Last: it uses the windows (Distanto, Linux). */
++	SdlConnectionBar _bar{ this };
+ };
+--- a/client/SDL/SDL3/sdl_disp.cpp
++++ b/client/SDL/SDL3/sdl_disp.cpp
+@@ -507,6 +507,9 @@
+ 				return true;
+ 			return _sdl->redraw(true);
+ 		case SDL_EVENT_WINDOW_ENTER_FULLSCREEN:
++			/* Distanto: the connection bar shows for a moment, so the user knows it is there. */
++			if (auto bar = SdlConnectionBar::current())
++				bar->announce(ev.windowID);
+ 			return updateMonitor(ev.windowID);
+ 		case SDL_EVENT_WINDOW_LEAVE_FULLSCREEN:
+ 			return updateMonitor(ev.windowID);
+@@ -526,6 +529,8 @@
+ 			return updateMonitor(ev.windowID);
+ 		case SDL_EVENT_WINDOW_MOUSE_LEAVE:
+ 			WINPR_ASSERT(_sdl);
++			if (auto bar = SdlConnectionBar::current())
++				bar->left(ev.windowID);
+ 			if (!_sdl->getInputChannelContext().mouse_grab(ev.windowID, false))
+ 				return false;
+ 			return _sdl->getInputChannelContext().keyboard_grab(ev.windowID, false);
+--- a/client/SDL/SDL3/sdl_freerdp.cpp
++++ b/client/SDL/SDL3/sdl_freerdp.cpp
+@@ -87,6 +87,7 @@
+ #endif
+ #include "sdl_utils.hpp"
+ #include "sdl_titlebar.hpp"
++#include "sdl_connection_bar.hpp"
+ 
+ #if defined(_WIN32)
+ #define SDL_TAG CLIENT_TAG("SDL")
+@@ -374,6 +375,10 @@
+ 						/* The app which started the client reads its log and shows its own. */
+ 						WLog_Print(sdl->getWLog(), WLOG_INFO, "%s", sdl::titlebar::showLogRequest);
+ 						break;
++					case SDL_EVENT_USER_CONNECTION_BAR:
++						if (auto bar = SdlConnectionBar::current())
++							bar->tick();
++						break;
+ 					case SDL_EVENT_USER_QUIT:
+ 					default:
+ 						break;
+--- a/client/SDL/SDL3/sdl_titlebar.cpp
++++ b/client/SDL/SDL3/sdl_titlebar.cpp
+@@ -17,11 +17,27 @@
+ #include <algorithm>
+ #include <cstdlib>
+ 
++#include <atomic>
++
+ #include "sdl_titlebar.hpp"
+ #include "sdl_utils.hpp"
+ 
+ namespace sdl::titlebar
+ {
++	namespace
++	{
++		std::atomic<UINT32> s_percent = 0;
++		std::atomic<UINT32> s_connection = 0;
++		std::atomic<bool> s_adjustable = false;
++	} // namespace
++
++	void shownScale(UINT32& percent, UINT32& connectionPercent, bool& adjustable)
++	{
++		percent = s_percent;
++		connectionPercent = s_connection;
++		adjustable = s_adjustable;
++	}
++
+ 	const std::vector<UINT32>& desktopScales()
+ 	{
+ 		static const std::vector<UINT32> scales = []()
+@@ -67,9 +83,13 @@
+ 	{
+ 	}
+ 
+-	void showScale([[maybe_unused]] UINT32 percent, [[maybe_unused]] UINT32 connectionPercent,
+-	               [[maybe_unused]] bool adjustable)
++	void showScale(UINT32 percent, UINT32 connectionPercent, bool adjustable)
+ 	{
++		/* The connection bar shows it (it draws again on the main thread). */
++		s_percent = percent;
++		s_connection = connectionPercent;
++		s_adjustable = adjustable;
++		std::ignore = sdl_push_user_event(SDL_EVENT_USER_CONNECTION_BAR);
+ 	}
+ #endif
+ } // namespace sdl::titlebar
+--- a/client/SDL/SDL3/sdl_titlebar.hpp
++++ b/client/SDL/SDL3/sdl_titlebar.hpp
+@@ -54,4 +54,6 @@
+ 	/* Shows the desktop scale and the one of the connection (percent); adjustable: it can be
+ 	 * changed now. Any thread. */
+ 	void showScale(UINT32 percent, UINT32 connectionPercent, bool adjustable);
++	/* The scales showScale was given last (0: none yet), for the connection bar (Distanto). */
++	void shownScale(UINT32& percent, UINT32& connectionPercent, bool& adjustable);
+ } // namespace sdl::titlebar
+--- a/client/SDL/SDL3/sdl_utils.cpp
++++ b/client/SDL/SDL3/sdl_utils.cpp
+@@ -158,6 +158,7 @@
+ 			event->code = va_arg(ap, int); /* sdlDispContext::changeScale */
+ 			break;
+ 		case SDL_EVENT_USER_SHOW_LOG:
++		case SDL_EVENT_USER_CONNECTION_BAR:
+ 		case SDL_EVENT_USER_WINDOW_MINIMIZE:
+ 		case SDL_EVENT_USER_OVERLAY:
+ 		case SDL_EVENT_USER_WINDOW_RESTORE:
+@@ -429,6 +430,7 @@
+ 			EV_CASE_STR(SDL_EVENT_USER_OVERLAY);
+ 			EV_CASE_STR(SDL_EVENT_USER_DESKTOP_SCALE);
+ 			EV_CASE_STR(SDL_EVENT_USER_SHOW_LOG);
++			EV_CASE_STR(SDL_EVENT_USER_CONNECTION_BAR);
+ 			EV_CASE_STR(SDL_EVENT_USER_QUIT);
+ 
+ 			EV_CASE_STR(SDL_EVENT_LAST);
+--- a/client/SDL/SDL3/sdl_utils.hpp
++++ b/client/SDL/SDL3/sdl_utils.hpp
+@@ -52,6 +52,7 @@
+ 	SDL_EVENT_USER_OVERLAY,
+ 	SDL_EVENT_USER_DESKTOP_SCALE,
+ 	SDL_EVENT_USER_SHOW_LOG,
++	SDL_EVENT_USER_CONNECTION_BAR,
+ 	SDL_EVENT_USER_QUIT,
+ 	/* a mapped renderer (rdpContext::bitmapRenderService) got a frame. Before the dialogs:
+ 	 * sdl_run() only takes the events up to SDL_EVENT_USER_RETRY_DIALOG, the *_RESULT ones are
+--- a/client/SDL/SDL3/sdl_window.cpp
++++ b/client/SDL/SDL3/sdl_window.cpp
+@@ -26,6 +26,7 @@
+ #endif
+ 
+ #include "sdl_window.hpp"
++#include "sdl_connection_bar.hpp"
+ #include "sdl_utils.hpp"
+ #include "sdl_overlay.hpp"
+ 
+@@ -104,6 +105,9 @@
+ 		SDL_DestroyTexture(_gdiTexture);
+ 	if (_renderTarget)
+ 		SDL_DestroyTexture(_renderTarget);
++	/* Distanto: the connection bar's textures go with the renderer. */
++	if (auto bar = SdlConnectionBar::current())
++		bar->forget(_renderer);
+ 	if (_renderer)
+ 		SDL_DestroyRenderer(_renderer);
+ 	if (_window)
+@@ -805,6 +809,9 @@
+ 	/* over the picture, never into it */
+ 	if (overlay && overlay->visible())
+ 		drawOverlay(*overlay);
++	/* Distanto: the connection bar over the desktop (not in the render target). */
++	if (auto bar = SdlConnectionBar::current())
++		bar->draw(_window, _renderer);
+ 	if (!SDL_RenderPresent(_renderer))
+ 		return;
+ }

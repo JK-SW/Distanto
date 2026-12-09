@@ -392,6 +392,23 @@
         }
       }
     },
+    "Back to the scale set for the connection": {
+      "extractionState": "manual",
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vrátit měřítko z nastavení připojení"
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vrátiť mierku z nastavení pripojenia"
+          }
+        }
+      }
+    },
     "Bypasses the idle limits set in Windows: the session is neither disconnected nor locked while you are away. Turn it on only where it is necessary and your IT department allows it. Lock your Mac when you leave.": {
       "extractionState": "manual",
       "localizations": {
@@ -1547,6 +1564,23 @@
         }
       }
     },
+    "Decrease the scale of the remote desktop": {
+      "extractionState": "manual",
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zmenšit měřítko vzdálené plochy"
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zmenšiť mierku vzdialenej plochy"
+          }
+        }
+      }
+    },
     "Delete": {
       "extractionState": "manual",
       "localizations": {
@@ -2460,6 +2494,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "V okne vzdialenej plochy podržte ľavé klávesy ⌃ Control, ⌥ Option a ⇧ Shift a stlačte:"
+          }
+        }
+      }
+    },
+    "Increase the scale of the remote desktop": {
+      "extractionState": "manual",
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zvětšit měřítko vzdálené plochy"
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zväčšiť mierku vzdialenej plochy"
           }
         }
       }

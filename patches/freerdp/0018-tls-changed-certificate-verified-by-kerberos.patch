@@ -60,7 +60,7 @@
  
  #include <freerdp/codec/bulk.h>
  #include <freerdp/crypto/per.h>
-@@ -2100,7 +2101,16 @@
+@@ -2112,7 +2113,16 @@
  			break;
  
  		case CONNECTION_STATE_MCS_CREATE_REQUEST:
@@ -80,15 +80,15 @@
  				           rdp_get_state_string(rdp));
 --- a/libfreerdp/crypto/tls.c
 +++ b/libfreerdp/crypto/tls.c
-@@ -45,6 +45,7 @@
- #include "../crypto/tls.h"
+@@ -46,6 +46,7 @@
  #include "../crypto/x509_utils.h"
  #include "../core/tcp.h"
+ #include "../core/rdp.h"
 +#include "../core/nego.h"
  
  #include "opensslcompat.h"
  #include "certificate.h"
-@@ -880,6 +881,8 @@
+@@ -899,6 +900,8 @@
  	free_tls_public_key(tls);
  	free_tls_bindings(tls->Bindings);
  	tls->Bindings = nullptr;
@@ -97,7 +97,7 @@
  }
  
  #if OPENSSL_VERSION_NUMBER >= 0x010000000L
-@@ -2019,6 +2022,24 @@
+@@ -2078,6 +2081,24 @@
  						          hostname, port);
  						accept_certificate = 1;
  					}
@@ -122,7 +122,7 @@
  					else
  					{
  						WLog_ERR(TAG,
-@@ -2258,6 +2279,34 @@
+@@ -2317,6 +2338,34 @@
  	return nullptr;
  }
  
@@ -167,17 +167,17 @@
  
  #include <winpr/stream.h>
  
-@@ -82,6 +83,9 @@
- 	int alertDescription;
+@@ -83,6 +84,9 @@
  	BOOL isGatewayTransport;
  	BOOL isClientMode;
+ 	BOOL isHttpRequest;
 +	/* A changed certificate of the computer accepted only until network level authentication
 +	 * with Kerberos verifies the computer (Distanto, freerdp_tls_*_pending_certificate). */
 +	rdpCertificateData* pendingCertificate;
  };
  
  /** @brief result of a handshake operation */
-@@ -132,6 +136,12 @@
+@@ -133,6 +137,12 @@
  	WINPR_ATTR_NODISCARD
  	FREERDP_LOCAL rdpTls* freerdp_tls_new(rdpContext* context);
  

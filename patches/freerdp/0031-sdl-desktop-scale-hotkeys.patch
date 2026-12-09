@@ -1,0 +1,87 @@
+--- a/client/SDL/SDL3/sdl_input.cpp
++++ b/client/SDL/SDL3/sdl_input.cpp
+@@ -23,12 +23,14 @@
+ #include "sdl_utils.hpp"
+ #include "sdl_prefs.hpp"
+ #include "sdl_touch.hpp"
++#include "sdl_titlebar.hpp"
+ 
+ #include <SDL3/SDL_oldnames.h>
+ 
+ #include <algorithm>
+ #include <array>
+ #include <map>
++#include <optional>
+ #include <tuple>
+ 
+ #include <freerdp/utils/string.h>
+@@ -802,6 +804,49 @@
+ #endif
+ }
+ 
++/* Distanto: the desktop scale with the hotkey modifiers and + (larger), - (smaller) or 0 (the
++ * scale of the connection), the requests of sdl::titlebar::requestScale. The key is found by
++ * the character on it in the keyboard layout (+ also on the = key of US layouts), with Shift
++ * only + and 0 (some layouts put the digits on Shift; = or - there are other keys), or on the
++ * keypad. Only when the app offers scales. */
++[[nodiscard]] static std::optional<int> scale_hotkey(SDL_Scancode scancode)
++{
++	if (sdl::titlebar::desktopScales().empty())
++		return std::nullopt;
++	switch (scancode)
++	{
++		case SDL_SCANCODE_KP_PLUS:
++			return 1;
++		case SDL_SCANCODE_KP_MINUS:
++			return -1;
++		case SDL_SCANCODE_KP_0:
++			return 0;
++		default:
++			break;
++	}
++	switch (SDL_GetKeyFromScancode(scancode, SDL_KMOD_NONE, false))
++	{
++		case SDLK_PLUS:
++		case SDLK_EQUALS:
++			return 1;
++		case SDLK_MINUS:
++			return -1;
++		case SDLK_0:
++			return 0;
++		default:
++			break;
++	}
++	switch (SDL_GetKeyFromScancode(scancode, SDL_KMOD_SHIFT, false))
++	{
++		case SDLK_PLUS:
++			return 1;
++		case SDLK_0:
++			return 0;
++		default:
++			return std::nullopt;
++	}
++}
++
+ bool sdlInput::handleEvent(const SDL_KeyboardEvent& ev)
+ {
+ 	/* Any other key first sends a held back release of the Windows key. */
+@@ -883,6 +928,19 @@
+ 					return false;
+ 				return _sdl->setMinimized();
+ 			}
++			if (const auto request = scale_hotkey(ev.scancode))
++			{
++				/* One step per press: a held key repeats, which is swallowed. */
++				if (ev.repeat)
++					return true;
++				WLog_Print(_sdl->getWLog(), WLOG_INFO,
++				           "%s+<%s> pressed, desktop scale request %d (the user's)",
++				           masktostr(_hotkeyModmask).c_str(), sdl_scancode_name(ev.scancode),
++				           *request);
++				if (!keyboard_sync_state())
++					return false;
++				return sdl::titlebar::requestScale(*request);
++			}
+ 		}
+ 	}
+ 

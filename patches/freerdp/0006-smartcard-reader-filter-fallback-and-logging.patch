@@ -1,7 +1,7 @@
 --- a/libfreerdp/utils/smartcard_call.c
 +++ b/libfreerdp/utils/smartcard_call.c
-@@ -554,6 +554,23 @@
- 	return FALSE;
+@@ -655,6 +655,41 @@
+ 	return ret.ReturnCode;
  }
  
 +/* Logs the reader names of a multi-string (names only, never card data). */
@@ -21,38 +21,50 @@
 +	WLog_Print(log, WLOG_DEBUG, "%s: %" PRIuz " reader(s)", what, count);
 +}
 +
++/* Whether a reader of the multi-string matches the filter; also when a name cannot be copied, so
++ * that running out of memory never turns the filter off (Distanto). */
++WINPR_ATTR_NODISCARD
++static BOOL filter_matches_any(wLinkedList* list, const char* msz, size_t cch)
++{
++	for (size_t pos = 0; msz && pos < cch && msz[pos];)
++	{
++		const size_t len = strnlen(&msz[pos], cch - pos);
++		char* name = strndup(&msz[pos], len);
++		const BOOL match = !name || LinkedList_Contains(list, name);
++		free(name);
++		if (match)
++			return TRUE;
++		pos += len + 1;
++	}
++	return FALSE;
++}
++
  WINPR_ATTR_NODISCARD
  static DWORD filter_device_by_name_a(wLinkedList* list, LPSTR* mszReaders, DWORD cchReaders)
  {
-@@ -563,6 +580,17 @@
+@@ -664,6 +699,11 @@
  	if (*mszReaders == nullptr || LinkedList_Count(list) < 1)
  		return cchReaders;
  
-+	/* A filter matching no reader would hide every reader from the server: keep them all. */
-+	BOOL anyMatch = FALSE;
-+	for (size_t pos = 0; pos < cchReaders && (*mszReaders)[pos] && !anyMatch;)
-+	{
-+		const size_t len = strnlen(&(*mszReaders)[pos], cchReaders - pos);
-+		anyMatch = filter_match(list, &(*mszReaders)[pos], len);
-+		pos += len + 1;
-+	}
-+	if (!anyMatch)
++	/* A filter matching no reader would hide every reader from the server: keep them all, and
++	 * let the server connect to them too (reader_allowed) (Distanto). */
++	if (!filter_matches_any(list, *mszReaders, cchReaders))
 +		return cchReaders;
 +
+ 	const size_t count = LinkedList_Count(list);
  	do
  	{
- 		LPCSTR rreader = &(*mszReaders)[rpos];
-@@ -648,7 +676,9 @@
+@@ -764,7 +804,9 @@
  	}
  
  	void* original = mszReaders;
 +	log_reader_names(smartcard->log, "ListReadersA local", mszReaders, cchReaders);
- 	cchReaders = filter_device_by_name_a(smartcard->names, &mszReaders, cchReaders);
+ 	cchReaders = filter_device_by_name_a(smartcard->allowednames, &mszReaders, cchReaders);
 +	log_reader_names(smartcard->log, "ListReadersA redirected", mszReaders, cchReaders);
  	ret.msz = (BYTE*)mszReaders;
  	ret.cBytes = cchReaders;
  
-@@ -707,7 +737,22 @@
+@@ -823,7 +865,22 @@
  	}
  
  	void* original = mszReaders.pb;
@@ -63,7 +75,7 @@
 +		log_reader_names(smartcard->log, "ListReadersW local", local, localLength);
 +		free(local);
 +	}
- 	cchReaders = filter_device_by_name_w(smartcard->names, &mszReaders.pw, cchReaders);
+ 	cchReaders = filter_device_by_name_w(smartcard->allowednames, &mszReaders.pw, cchReaders);
 +	if (WLog_IsLevelActive(smartcard->log, WLOG_DEBUG))
 +	{
 +		size_t redirectedLength = 0;
@@ -75,3 +87,58 @@
  	ret.msz = mszReaders.pb;
  	ret.cBytes = cchReaders * sizeof(WCHAR);
  	status = smartcard_pack_list_readers_return(out, &ret, TRUE);
+@@ -1562,6 +1619,31 @@
+ 	return ret.ReturnCode;
+ }
+ 
++/* Whether the server may connect to a reader: with a filter, only to a matching one, unless the
++ * filter matches none of the local readers now (the reader list then keeps them all). The readers
++ * are listed again: one listed before may be gone, the filtered one back. Without the list: no
++ * (Distanto). */
++WINPR_ATTR_NODISCARD
++static BOOL reader_allowed(scard_call_context* smartcard, SCARDCONTEXT hContext, const char* reader)
++{
++	if ((LinkedList_Count(smartcard->allowednames) < 1) ||
++	    LinkedList_Contains(smartcard->allowednames, reader))
++		return TRUE;
++
++	LPSTR readers = nullptr;
++	DWORD cchReaders = SCARD_AUTOALLOCATE;
++	const LONG status =
++	    wrap(smartcard, SCardListReadersA, hContext, nullptr, (LPSTR)&readers, &cchReaders);
++	if ((status != SCARD_S_SUCCESS) || (cchReaders == SCARD_AUTOALLOCATE))
++		return FALSE;
++	const BOOL allowed = !filter_matches_any(smartcard->allowednames, readers, cchReaders);
++	if (readers)
++		wrap(smartcard, SCardFreeMemory, hContext, readers);
++	WLog_Print(smartcard->log, WLOG_DEBUG, "connecting to a reader the filter does not match: %s",
++	           allowed ? "allowed, it matches no reader" : "denied");
++	return allowed;
++}
++
+ WINPR_ATTR_NODISCARD static LONG
+ smartcard_ConnectA_Call(scard_call_context* smartcard, wStream* out, SMARTCARD_OPERATION* operation)
+ {
+@@ -1575,11 +1657,8 @@
+ 
+ 	ConnectA_Call* call = &operation->call.connectA;
+ 
+-	if (LinkedList_Count(smartcard->allowednames) > 0)
+-	{
+-		if (!LinkedList_Contains(smartcard->allowednames, call->szReader))
+-			return SCARD_E_UNKNOWN_READER;
+-	}
++	if (!reader_allowed(smartcard, operation->hContext, call->szReader))
++		return SCARD_E_UNKNOWN_READER;
+ 
+ 	if ((call->Common.dwPreferredProtocols == SCARD_PROTOCOL_UNDEFINED) &&
+ 	    (call->Common.dwShareMode != SCARD_SHARE_DIRECT))
+@@ -1625,7 +1704,7 @@
+ 		char* reader = ConvertWCharToUtf8Alloc(call->szReader, nullptr);
+ 		if (!reader)
+ 			return SCARD_E_UNKNOWN_READER;
+-		rc = LinkedList_Contains(smartcard->allowednames, reader);
++		rc = reader_allowed(smartcard, operation->hContext, reader);
+ 		free(reader);
+ 	}
+ 

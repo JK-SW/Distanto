@@ -13,7 +13,7 @@
  
  #if defined(__cpp_lib_source_location) && (__cpp_lib_source_location >= 201907L)
  #include <source_location>
-@@ -643,6 +647,14 @@
+@@ -680,6 +684,14 @@
  #if defined(_WIN32)
  	sdl::win32::release_transient_console();
  #endif
@@ -28,7 +28,7 @@
  
  	int rc = -1;
  	RDP_CLIENT_ENTRY_POINTS clientEntryPoints = {};
-@@ -679,6 +691,11 @@
+@@ -716,6 +728,11 @@
  	    settings, WINPR_ASSERTING_INT_CAST(int, args.size()), args.data(), FALSE, sdl->args(),
  	    sdl->argsCount(), &SdlContext::argumentHandler, sdl);
  	sdl_rdp->sdl->setMetadata();

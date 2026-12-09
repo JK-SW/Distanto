@@ -1,6 +1,6 @@
 --- a/client/SDL/SDL3/sdl_window.cpp
 +++ b/client/SDL/SDL3/sdl_window.cpp
-@@ -857,9 +857,21 @@
+@@ -997,9 +997,21 @@
  	return window;
  }
  
@@ -23,7 +23,7 @@
  		return queryDisplay(id, forceAsPrimary);
  
  	std::unique_ptr<SDL_Window, void (*)(SDL_Window*)> window(createDummy(id), SDL_DestroyWindow);
-@@ -881,6 +893,10 @@
+@@ -1021,6 +1033,10 @@
  
  SDL_Rect SdlWindow::rect(SDL_DisplayID id, bool forceAsPrimary)
  {

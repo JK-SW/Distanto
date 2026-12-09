@@ -1,6 +1,6 @@
 --- a/client/SDL/SDL3/CMakeLists.txt
 +++ b/client/SDL/SDL3/CMakeLists.txt
-@@ -161,6 +161,8 @@
+@@ -170,6 +170,8 @@
    # Restores minimized windows when the app is activated (sdl_freerdp.cpp).
    find_library(COREFOUNDATION_FRAMEWORK CoreFoundation REQUIRED)
    list(APPEND LIBS ${COREFOUNDATION_FRAMEWORK})
@@ -9,54 +9,28 @@
  endif()
  
  target_link_libraries(${MODULE_NAME} PRIVATE ${LIBS})
---- a/client/SDL/SDL3/sdl_context.hpp
-+++ b/client/SDL/SDL3/sdl_context.hpp
-@@ -42,6 +42,12 @@
- 
- #include "dialogs/sdl_connection_dialog_wrapper.hpp"
- 
-+#if defined(__APPLE__)
-+/* Cmd+Q no longer quits through the app menu, where it cannot be told from a quit request of the
-+ * system (logout, restart): it arrives as a key and asks first (SdlContext::confirmDisconnect). */
-+void sdl_macos_remove_quit_shortcut();
-+#endif
+--- a/client/SDL/SDL3/dialogs/sdl_dialogs.cpp
++++ b/client/SDL/SDL3/dialogs/sdl_dialogs.cpp
+@@ -245,6 +245,13 @@
+ 	auto sdl = get_context(instance->context);
+ 	auto settings = instance->context->settings;
+ 	const BOOL enabled = freerdp_settings_get_bool(settings, FreeRDP_AutoReconnectionEnabled);
 +
- class SdlContext
- {
-   public:
-@@ -65,6 +71,15 @@
- 	void setConnected(bool val);
- 	[[nodiscard]] bool isConnected() const;
- 	[[nodiscard]] bool abortConnect() const;
-+
-+	/* Asks before the user ends a running session (window closed, Cmd+Q); see the definition. */
-+	[[nodiscard]] bool confirmDisconnect(SDL_WindowID windowID);
-+	/* Ends the session because the user or the system asked to (see the definition). */
-+	void disconnectRequested();
-+	/* disconnectRequested() was called: reconnecting must stop. */
-+	[[nodiscard]] bool isDisconnectRequested() const;
-+	/* The process got a termination signal: end the session without asking. */
-+	void quitBySignal();
- 	void cleanup();
++	/* Called before every attempt: one the user asked to stop is not made. */
++	if (sdl->isDisconnectRequested())
++	{
++		WLog_Print(sdl->getWLog(), WLOG_WARN, "Autoreconnect aborted by user");
++		return -1;
++	}
+ 	const size_t delay = freerdp_settings_get_uint32(settings, FreeRDP_TcpConnectTimeout);
  
- 	[[nodiscard]] bool resizeable() const;
-@@ -216,6 +231,10 @@
- 	wLog* _log = nullptr;
- 
- 	std::atomic<bool> _connected = false;
-+	std::atomic<bool> _quitBySignal = false;
-+	mutable std::atomic<bool> _disconnectRequested = false; /* set by abortConnect() */
-+	std::atomic<bool> _confirmingDisconnect = false;
-+	bool _swallowQuitKeyUp = false; /* the Q of Cmd+Q never reaches the session */
- 	bool _cursor_visible = true;
- 	std::unique_ptr<rdpPointer, void (*)(rdpPointer*)> _cursor;
- 	CursorType _cursorType = CURSOR_NULL;
+ 	sdl->getDialog().setTitle("Retry connection to %s",
 --- a/client/SDL/SDL3/sdl_context.cpp
 +++ b/client/SDL/SDL3/sdl_context.cpp
-@@ -35,6 +35,19 @@
- 
- #include "dialogs/sdl_dialogs.hpp"
- #include <freerdp/client/aad_helper.h>
+@@ -43,6 +43,19 @@
+ #include <freerdp/client/geometry.h>
+ #include <freerdp/gdi/gdi.h>
+ #include <freerdp/client/monitor.h>
 +#include <freerdp/scancode.h>
 +
 +#if defined(__APPLE__)
@@ -73,7 +47,7 @@
  
  static constexpr auto sdl_allow_screensaver = "sdl-allow-screensaver";
  static constexpr auto sdl_connection_dialog = "sdl-connection-dialog";
-@@ -835,6 +848,9 @@
+@@ -919,6 +932,9 @@
  		{
  			if (client_auto_reconnect(instance))
  			{
@@ -83,7 +57,7 @@
  				// Retry was successful, discard dialog
  				getDialog().show(false);
  				continue;
-@@ -1435,8 +1451,10 @@
+@@ -1518,8 +1534,10 @@
  		break;
  		case SDL_EVENT_WINDOW_CLOSE_REQUESTED:
  		{
@@ -95,7 +69,7 @@
  		}
  		break;
  		default:
-@@ -1759,6 +1777,32 @@
+@@ -1890,6 +1908,32 @@
  		case SDL_EVENT_KEY_UP:
  		{
  			const auto& cev = ev.key;
@@ -128,7 +102,7 @@
  			return getInputChannelContext().handleEvent(cev);
  		}
  		default:
-@@ -1988,10 +2032,151 @@
+@@ -2134,10 +2178,151 @@
   * otherwise an auto reconnect ignores the stop. */
  bool SdlContext::abortConnect() const
  {
@@ -280,6 +254,48 @@
  rdpContext* SdlContext::context() const
  {
  	WINPR_ASSERT(_context);
+--- a/client/SDL/SDL3/sdl_context.hpp
++++ b/client/SDL/SDL3/sdl_context.hpp
+@@ -47,6 +47,12 @@
+ 
+ #include "dialogs/sdl_connection_dialog_wrapper.hpp"
+ 
++#if defined(__APPLE__)
++/* Cmd+Q no longer quits through the app menu, where it cannot be told from a quit request of the
++ * system (logout, restart): it arrives as a key and asks first (SdlContext::confirmDisconnect). */
++void sdl_macos_remove_quit_shortcut();
++#endif
++
+ class SdlContext
+ {
+   public:
+@@ -70,6 +76,15 @@
+ 	void setConnected(bool val);
+ 	[[nodiscard]] bool isConnected() const;
+ 	[[nodiscard]] bool abortConnect() const;
++
++	/* Asks before the user ends a running session (window closed, Cmd+Q); see the definition. */
++	[[nodiscard]] bool confirmDisconnect(SDL_WindowID windowID);
++	/* Ends the session because the user or the system asked to (see the definition). */
++	void disconnectRequested();
++	/* disconnectRequested() was called: reconnecting must stop. */
++	[[nodiscard]] bool isDisconnectRequested() const;
++	/* The process got a termination signal: end the session without asking. */
++	void quitBySignal();
+ 	void cleanup();
+ 
+ 	[[nodiscard]] bool resizeable() const;
+@@ -268,6 +283,10 @@
+ 	wLog* _log = nullptr;
+ 
+ 	std::atomic<bool> _connected = false;
++	std::atomic<bool> _quitBySignal = false;
++	mutable std::atomic<bool> _disconnectRequested = false; /* set by abortConnect() */
++	std::atomic<bool> _confirmingDisconnect = false;
++	bool _swallowQuitKeyUp = false; /* the Q of Cmd+Q never reaches the session */
+ 	bool _cursor_visible = true;
+ 	std::unique_ptr<rdpPointer, void (*)(rdpPointer*)> _cursor;
+ 	CursorType _cursorType = CURSOR_NULL;
 --- a/client/SDL/SDL3/sdl_freerdp.cpp
 +++ b/client/SDL/SDL3/sdl_freerdp.cpp
 @@ -157,8 +157,11 @@
@@ -295,7 +311,7 @@
  	std::ignore = sdl_push_quit();
  }
  
-@@ -202,7 +205,9 @@
+@@ -212,7 +215,9 @@
  				switch (windowEvent.type)
  				{
  					case SDL_EVENT_QUIT:
@@ -306,7 +322,7 @@
  						break;
  					case SDL_EVENT_USER_CERT_DIALOG:
  					{
-@@ -695,6 +700,10 @@
+@@ -732,6 +737,10 @@
  		return -1;
  	if (!SDL_SetHint(SDL_HINT_SCREENSAVER_INHIBIT_ACTIVITY_NAME, "RDP session running"))
  		return -1;
@@ -317,7 +333,7 @@
  #if SDL_VERSION_ATLEAST(3, 4, 0)
  	if (!SDL_SetHint(SDL_HINT_MOUSE_DPI_SCALE_CURSORS, "1"))
  		return -1;
-@@ -717,6 +726,9 @@
+@@ -754,6 +763,9 @@
  		WLog_Print(sdl->getWLog(), WLOG_ERROR, "SDL_Init failed: %s", SDL_GetError());
  		return -1;
  	}
@@ -325,21 +341,5 @@
 +	sdl_macos_remove_quit_shortcut();
 +#endif
  
- #if defined(__APPLE__)
- 	/* macOS has no num lock state, SDL_KMOD_NUM always starts off and we would turn num lock
---- a/client/SDL/SDL3/dialogs/sdl_dialogs.cpp
-+++ b/client/SDL/SDL3/dialogs/sdl_dialogs.cpp
-@@ -245,6 +245,13 @@
- 	auto sdl = get_context(instance->context);
- 	auto settings = instance->context->settings;
- 	const BOOL enabled = freerdp_settings_get_bool(settings, FreeRDP_AutoReconnectionEnabled);
-+
-+	/* Called before every attempt: one the user asked to stop is not made. */
-+	if (sdl->isDisconnectRequested())
-+	{
-+		WLog_Print(sdl->getWLog(), WLOG_WARN, "Autoreconnect aborted by user");
-+		return -1;
-+	}
- 	const size_t delay = freerdp_settings_get_uint32(settings, FreeRDP_TcpConnectTimeout);
- 
- 	sdl->getDialog().setTitle("Retry connection to %s",
+ #if defined(WITH_SDL_AUDIO)
+ 	/* Keeps the audio channels from initializing or quitting SDL audio

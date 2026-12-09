@@ -349,14 +349,14 @@ extension ConnectionLogTests {
         var log = ConnectionLog()
         let lines = [
             Log.line("INFO", "com.freerdp.client.SDL", "[sdl_run]: the user asked to show the connection log"),
-            Log.line("INFO", "com.freerdp.client.SDL", "[changeScale]: desktop scale changed in the title bar: 150"),
+            Log.line("INFO", "com.freerdp.client.SDL", "[changeScale]: desktop scale changed by the user: 150"),
             Log.line(
                 "INFO", "com.freerdp.client.SDL",
-                "[changeScale]: desktop scale changed in the title bar: the scale of each display"),
+                "[changeScale]: desktop scale changed by the user: the scale of each display"),
         ]
         #expect(lines.map { log.consume($0) } == [.normal, .normal, .normal])
         _ = log.consume(
-            Log.line("INFO", "com.freerdp.client.SDL", "[changeScale]: desktop scale changed in the title bar: 150 %"))
+            Log.line("INFO", "com.freerdp.client.SDL", "[changeScale]: desktop scale changed by the user: 150 %"))
         #expect(log.entries.map(\.event) == [.scaleChanged(150), .scaleChanged(nil)])
         #expect(log.entries.map(\.event.severity) == [.info, .info])
         #expect(TitleBarControls.asksForLog(lines[0]))
@@ -365,7 +365,7 @@ extension ConnectionLogTests {
         #expect(
             !TitleBarControls.asksForLog(
                 Log.line("ERROR", "com.freerdp.core", "[rdg]: 'the user asked to show the connection log'")))
-        _ = log.consume(Log.line("INFO", "com.freerdp.core", "[x]: desktop scale changed in the title bar: 300"))
+        _ = log.consume(Log.line("INFO", "com.freerdp.core", "[x]: desktop scale changed by the user: 300"))
         #expect(log.entries.count == 2)
     }
 }
