@@ -101,6 +101,10 @@ ponúkne rovno heslo. Karta zostane vo Windows k dispozícii (napr. na podpisy).
    z nastavenia pripojenia.
 5. Na Macu sa po odpojení alebo zatvorení vzdialenej plochy okno Distanto znova zobrazí.
 
+**Schránka** (keď je v nastavení pripojenia zapnutá): text a obrázky skopírujete medzi počítačom a Windows oboma smermi.
+Súbory na Macu tiež oboma smermi – súbor skopírovaný vo Finderi vložíte v Prieskumníkovi Windows a naopak. Na Linuxe
+zatiaľ len do Windows (skopírovať v správcovi súborov, vložiť v Prieskumníkovi); z Windows do Linuxu súbory zatiaľ nejdú.
+
 V **Distanto → Nastavenia…** (⌘,), na Linuxe v hlavnej ponuke (☰) → **Nastavenia…** (Ctrl+,), sú tri voľby,
 všetky predvolene zapnuté:
 - **Udržiavať pripojenie a po výpadku ho obnoviť** – pri krátkom výpadku siete sa Distanto pripojí

@@ -11,6 +11,8 @@ verze se číslují podle [Semantic Versioning](https://semver.org/lang/cs/). Ak
 - Klávesové zkratky pro měřítko vzdálené plochy: levý Control + Option + Shift (na Linuxu Ctrl + Alt + Shift)
   a **+** / **−** zvětší či zmenší měřítko o krok, **0** vrátí měřítko z nastavení připojení (i na numerické
   klávesnici). Jsou i v okně klávesových zkratek.
+- Mac: soubory jdou kopírovat přes schránku mezi Macem a Windows oběma směry (zkopírovat ve Finderu, vložit
+  v Průzkumníku Windows a naopak).
 
 ### Změněno
 - Soubor pro Mac ve vydání se jmenuje `Distanto-X.Y.Z-macOS-arm64.zip` (systém a procesor v názvu jako u linuxových
