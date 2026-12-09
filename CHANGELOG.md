@@ -22,6 +22,7 @@ verze se číslují podle [Semantic Versioning](https://semver.org/lang/cs/). Ak
 - Odpojení po přihlášení do Windows kartou (NLA) občas trvalo 5 sekund a Distanto pak program vzdálené plochy
   ukončilo násilím: Windows nechal kartu rozpracovanou a odpojení na ni čekalo. Teď se ukončí hned a karta
   se při odpojení vrátí do výchozího stavu.
+- Linux (Fedora): Distanto mohlo při ukončení spadnout a systém pak hlásil chybu aplikace.
 - Linux: nabídka podpory autora má okraje a tlačítko jako ostatní upozornění (text byl nalepený na okraj rámečku).
 
 ### Zabezpečení
