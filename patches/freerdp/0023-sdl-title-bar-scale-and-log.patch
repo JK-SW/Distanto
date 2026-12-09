@@ -1,6 +1,6 @@
 --- a/client/SDL/SDL3/CMakeLists.txt
 +++ b/client/SDL/SDL3/CMakeLists.txt
-@@ -61,6 +61,8 @@
+@@ -70,6 +70,8 @@
      sdl_win32.cpp
      sdl_x11.hpp
      sdl_x11.cpp
@@ -9,7 +9,7 @@
  )
  
  # Native X11 helpers for RAIL (_NET_WM_MOVERESIZE, compositor detection); no-op stubs without libX11.
-@@ -166,6 +168,13 @@
+@@ -175,6 +177,13 @@
    list(APPEND LIBS ${COREGRAPHICS_FRAMEWORK})
    # Cmd+Q and the question before disconnecting use AppKit through the runtime (sdl_context.cpp).
    list(APPEND LIBS objc)
@@ -25,16 +25,16 @@
  target_link_libraries(${MODULE_NAME} PRIVATE ${LIBS})
 --- a/client/SDL/SDL3/sdl_context.cpp
 +++ b/client/SDL/SDL3/sdl_context.cpp
-@@ -28,6 +28,7 @@
- #include "sdl_monitor.hpp"
+@@ -30,6 +30,7 @@
+ #include "sdl_display_offsets.hpp"
  #include "sdl_pointer.hpp"
  #include "sdl_touch.hpp"
 +#include "sdl_titlebar.hpp"
  #include "sdl_prefs.hpp"
+ #include "sdl_utils.hpp"
  
- #include <sdl_common_utils.hpp>
-@@ -533,6 +534,7 @@
- 			window.setOffsetY(originY - monitor->y);
+@@ -605,6 +606,7 @@
+ 			window.setLayoutPosition({ monitor->x, monitor->y });
  		}
  
 +		sdl::titlebar::attach(window.window());
@@ -161,7 +161,7 @@
 +		return false;
 +	_requestedScale = override ? target : 0;
 +	_scaleChanged = true;
-+	WLog_Print(_sdl->getWLog(), WLOG_INFO, "desktop scale changed in the title bar: %s",
++	WLog_Print(_sdl->getWLog(), WLOG_INFO, "desktop scale changed by the user: %s",
 +	           override ? std::to_string(target).c_str() : "the scale of each display");
 +
 +	/* As after resizing the window: its monitor gets the window's size (not the display's). */
@@ -180,7 +180,7 @@
  bool sdlDispContext::addTimer()
  {
  	if (SDL_WasInit(SDL_INIT_EVENTS) == 0)
-@@ -460,6 +572,10 @@
+@@ -464,6 +576,10 @@
  	/* Windows ignores a layout sent right after the caps. Count the caps as a send, so the timer
  	 * sends the layout once RESIZE_MIN_DELAY has passed instead of addTimer() sending it now. */
  	_lastSentDate = GetTickCount64();
@@ -191,7 +191,7 @@
  
  	if (freerdp_settings_get_bool(settings, FreeRDP_Fullscreen))
  	{
-@@ -503,6 +619,8 @@
+@@ -507,6 +623,8 @@
  		return false;
  
  	_disp = nullptr;
@@ -263,7 +263,7 @@
  
  #if defined(_WIN32)
  #define SDL_TAG CLIENT_TAG("SDL")
-@@ -323,6 +324,15 @@
+@@ -360,6 +361,15 @@
  						sdl->getRailChannelContext().handleLocalMoveRequested(id, moveType);
  					}
  					break;
@@ -704,12 +704,12 @@
 +			break;
 +		case SDL_EVENT_USER_SHOW_LOG:
  		case SDL_EVENT_USER_WINDOW_MINIMIZE:
+ 		case SDL_EVENT_USER_OVERLAY:
  		case SDL_EVENT_USER_WINDOW_RESTORE:
- 		case SDL_EVENT_USER_RELEASE_MODIFIERS:
-@@ -417,6 +421,8 @@
- 			EV_CASE_STR(SDL_EVENT_USER_POINTER_POSITION);
+@@ -423,6 +427,8 @@
  			EV_CASE_STR(SDL_EVENT_USER_POINTER_SET);
  			EV_CASE_STR(SDL_EVENT_USER_RAIL_MOVE);
+ 			EV_CASE_STR(SDL_EVENT_USER_OVERLAY);
 +			EV_CASE_STR(SDL_EVENT_USER_DESKTOP_SCALE);
 +			EV_CASE_STR(SDL_EVENT_USER_SHOW_LOG);
  			EV_CASE_STR(SDL_EVENT_USER_QUIT);
@@ -717,12 +717,12 @@
  			EV_CASE_STR(SDL_EVENT_LAST);
 --- a/client/SDL/SDL3/sdl_utils.hpp
 +++ b/client/SDL/SDL3/sdl_utils.hpp
-@@ -49,6 +49,8 @@
- 	SDL_EVENT_USER_POINTER_POSITION,
+@@ -50,6 +50,8 @@
  	SDL_EVENT_USER_POINTER_SET,
  	SDL_EVENT_USER_RAIL_MOVE,
+ 	SDL_EVENT_USER_OVERLAY,
 +	SDL_EVENT_USER_DESKTOP_SCALE,
 +	SDL_EVENT_USER_SHOW_LOG,
  	SDL_EVENT_USER_QUIT,
- 	SDL_EVENT_USER_CERT_DIALOG,
- 	SDL_EVENT_USER_SHOW_DIALOG,
+ 	/* a mapped renderer (rdpContext::bitmapRenderService) got a frame. Before the dialogs:
+ 	 * sdl_run() only takes the events up to SDL_EVENT_USER_RETRY_DIALOG, the *_RESULT ones are

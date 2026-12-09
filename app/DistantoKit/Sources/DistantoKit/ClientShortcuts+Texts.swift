@@ -6,6 +6,9 @@ extension ClientShortcut {
         case .minimize: "Minimize the window"
         case .grabInput: "Capture keyboard and mouse (system shortcuts go to Windows)"
         case .toggleResizing: "Allow or prevent resizing the window"
+        case .largerScale: "Increase the scale of the remote desktop"
+        case .smallerScale: "Decrease the scale of the remote desktop"
+        case .connectionScale: "Back to the scale set for the connection"
         }
     }
 

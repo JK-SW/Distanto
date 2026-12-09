@@ -1,6 +1,6 @@
 --- a/libfreerdp/crypto/tls.c
 +++ b/libfreerdp/crypto/tls.c
-@@ -1887,6 +1887,12 @@
+@@ -1946,6 +1946,12 @@
  			match =
  			    freerdp_certificate_store_contains_data(tls->certificate_store, certificate_data);
  
@@ -13,7 +13,7 @@
  			if (match == 1)
  			{
  				/* no entry was found in known_hosts file, prompt user for manual verification
-@@ -1916,8 +1922,14 @@
+@@ -1975,8 +1981,14 @@
  				WINPR_PRAGMA_DIAG_IGNORED_DEPRECATED_DECL
  #endif
  
@@ -30,7 +30,7 @@
  				{
  					WLog_INFO(TAG, "No certificate stored, automatically accepting.");
  					accept_certificate = 1;
-@@ -1992,6 +2004,31 @@
+@@ -2051,6 +2063,31 @@
  					WLog_INFO(TAG, "No certificate stored, automatically denying.");
  					accept_certificate = 0;
  				}

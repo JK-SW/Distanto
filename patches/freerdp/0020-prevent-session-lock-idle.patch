@@ -1,22 +1,6 @@
---- a/libfreerdp/core/input.h
-+++ b/libfreerdp/core/input.h
-@@ -41,6 +41,13 @@
- 	UINT64 lastInputTimestamp;
- 	UINT16 lastX;
- 	UINT16 lastY;
-+	/* prevent-session-lock: the timer waking the main loop was added (once, also when it
-+	 * failed); Windows reported a sign-in (again after each reconnection); the idle time counts
-+	 * from that sign-in; key taps sent */
-+	BOOL idleTimerAdded;
-+	BOOL signedIn;
-+	BOOL idleCounting;
-+	UINT64 idleKeyTaps;
- 	wLog* log;
- } rdp_input_internal;
- 
 --- a/libfreerdp/core/freerdp.c
 +++ b/libfreerdp/core/freerdp.c
-@@ -58,6 +58,7 @@
+@@ -59,6 +59,7 @@
  #include <freerdp/version.h>
  #include <freerdp/log.h>
  #include <freerdp/utils/signal.h>
@@ -24,7 +8,7 @@
  
  #include "../cache/pointer.h"
  #include "utils.h"
-@@ -423,6 +424,20 @@
+@@ -424,6 +425,20 @@
  	return nCount + (DWORD)rc;
  }
  
@@ -45,7 +29,7 @@
  /* Resend mouse cursor position to prevent session lock in prevent-session-lock mode */
  static BOOL freerdp_prevent_session_lock(rdpContext* context)
  {
-@@ -433,19 +448,45 @@
+@@ -434,19 +449,45 @@
  
  	UINT32 FakeMouseMotionInterval =
  	    freerdp_settings_get_uint32(context->settings, FreeRDP_FakeMouseMotionInterval);
@@ -101,7 +85,7 @@
  			if (!status)
  			{
  				if (freerdp_get_last_error(context) == FREERDP_ERROR_SUCCESS)
-@@ -703,6 +744,11 @@
+@@ -704,6 +745,11 @@
  
  	rdp = instance->context->rdp;
  
@@ -123,7 +107,7 @@
  
  #define TAG FREERDP_TAG("core.info")
  
-@@ -1492,6 +1493,10 @@
+@@ -1493,6 +1494,10 @@
  
  			if (status && update->SaveSessionInfo)
  				status = update->SaveSessionInfo(context, infoType, &logonInfoEx);
@@ -134,7 +118,7 @@
  		}
  		break;
  
-@@ -1501,6 +1506,12 @@
+@@ -1502,6 +1507,12 @@
  			break;
  	}
  
@@ -147,3 +131,19 @@
  	if (!status)
  	{
  		WLog_WARN(TAG, "SaveSessionInfo error: infoType: %s (%" PRIu32 ")",
+--- a/libfreerdp/core/input.h
++++ b/libfreerdp/core/input.h
+@@ -41,6 +41,13 @@
+ 	UINT64 lastInputTimestamp;
+ 	UINT16 lastX;
+ 	UINT16 lastY;
++	/* prevent-session-lock: the timer waking the main loop was added (once, also when it
++	 * failed); Windows reported a sign-in (again after each reconnection); the idle time counts
++	 * from that sign-in; key taps sent */
++	BOOL idleTimerAdded;
++	BOOL signedIn;
++	BOOL idleCounting;
++	UINT64 idleKeyTaps;
+ 	wLog* log;
+ } rdp_input_internal;
+ 

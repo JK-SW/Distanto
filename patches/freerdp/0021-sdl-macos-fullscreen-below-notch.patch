@@ -1,6 +1,6 @@
 --- a/client/SDL/SDL3/CMakeLists.txt
 +++ b/client/SDL/SDL3/CMakeLists.txt
-@@ -161,6 +161,9 @@
+@@ -170,6 +170,9 @@
    # Restores minimized windows when the app is activated (sdl_freerdp.cpp).
    find_library(COREFOUNDATION_FRAMEWORK CoreFoundation REQUIRED)
    list(APPEND LIBS ${COREFOUNDATION_FRAMEWORK})
@@ -12,57 +12,167 @@
  endif()
 --- a/client/SDL/SDL3/sdl_context.cpp
 +++ b/client/SDL/SDL3/sdl_context.cpp
-@@ -1028,12 +1028,11 @@
- 		 * rotated monitor that is not top aligned) keeps offset 0 on that axis, the
- 		 * layout sent to the server no longer matches the local one and pointer input
- 		 * lands offset by that difference. */
--		auto crossOffset = [](int ePos, int fPos, int fLogical, int fPixel) -> int
-+		auto crossOffset = [](double ePos, double fPos, int fLogical, int fPixel) -> int
+@@ -1727,7 +1727,16 @@
+ 
+ 	if (_offsets.empty())
+ 		return;
+-	sdl_display_offsets::update(_offsets, _primaryDisplay, _monitorIds);
++	/* The monitor of a display with a notch starts below it (SdlWindow::query): positions along
++	 * a shared edge are measured from the tops of the monitors (Distanto). */
++	sdl_display_offsets::Insets insets;
++	for (const auto& entry : _displays)
++	{
++		const auto notch = static_cast<int>(std::lround(SdlWindow::notchHeight(entry.first)));
++		if (notch > 0)
++			insets.emplace(entry.first, notch);
++	}
++	sdl_display_offsets::update(_offsets, _primaryDisplay, _monitorIds, insets);
+ 	for (auto& entry : _displays)
+ 	{
+ 		const auto& pixel = _offsets.at(entry.first).second;
+--- a/client/SDL/SDL3/sdl_display_offsets.hpp
++++ b/client/SDL/SDL3/sdl_display_offsets.hpp
+@@ -34,6 +34,17 @@
+ {
+ 	using Offsets = std::map<SDL_DisplayID, std::pair<SDL_Rect, SDL_Rect>>;
+ 
++	/* Points at the top of a display that its monitor leaves out (a notch, Distanto): the pixel
++	 * rectangle covers only the part below. Neighbours are still found by the logical bounds,
++	 * positions along a shared side edge are measured from the top of the monitors. */
++	using Insets = std::map<SDL_DisplayID, int>;
++
++	inline int topInset(const Insets& insets, SDL_DisplayID id)
++	{
++		const auto found = insets.find(id);
++		return (found == insets.end()) ? 0 : found->second;
++	}
++
+ 	inline bool alignX(const SDL_Rect& a, const SDL_Rect& b)
+ 	{
+ 		if (a.x + a.w == b.x)
+@@ -54,8 +65,10 @@
+ 
+ 	inline std::vector<SDL_DisplayID>
+ 	updateDisplayOffsetsForNeighbours(Offsets& offsets, SDL_DisplayID id,
+-	                                  const std::vector<SDL_DisplayID>& ignore = {})
++	                                  const std::vector<SDL_DisplayID>& ignore = {},
++	                                  const Insets& insets = {})
+ 	{
++		const int firstInset = topInset(insets, id);
+ 		auto first = offsets.at(id);
+ 		std::vector<SDL_DisplayID> neighbours;
+ 
+@@ -91,9 +104,13 @@
+ 				else
+ 					entry.second.second.x = first.second.x + first.second.w;
+ 				if (!ay)
++				{
++					const int inset = topInset(insets, entry.first);
+ 					entry.second.second.y =
+-					    first.second.y + crossOffset(entry.second.first.y, first.first.y,
+-					                                 first.first.h, first.second.h);
++					    first.second.y + crossOffset(entry.second.first.y + inset,
++					                                 first.first.y + firstInset,
++					                                 first.first.h - firstInset, first.second.h);
++				}
+ 				neighbor = true;
+ 			}
+ 			if (ay)
+@@ -119,7 +136,7 @@
+ 	 * mixed scales this can leave gaps or overlaps: displays whose edges are merely in line count
+ 	 * as neighbours, and a display can be placed again from a later neighbour. update() uses it
+ 	 * only when placeOnce() gives no valid layout. */
+-	inline void walk(Offsets& offsets, SDL_DisplayID primary)
++	inline void walk(Offsets& offsets, SDL_DisplayID primary, const Insets& insets = {})
+ 	{
+ 		/* 1. Find primary and update all neighbors
+ 		 * 2. For each neighbor update all neighbors
+@@ -135,7 +152,7 @@
+ 		std::vector<SDL_DisplayID> handled;
+ 		handled.push_back(primary);
+ 
+-		auto neighbors = updateDisplayOffsetsForNeighbours(offsets, primary);
++		auto neighbors = updateDisplayOffsetsForNeighbours(offsets, primary, {}, insets);
+ 		while (!neighbors.empty())
  		{
- 			if (fLogical <= 0)
--				return ePos - fPos;
--			return static_cast<int>(
--			    std::lround(static_cast<double>(ePos - fPos) * fPixel / fLogical));
-+				return static_cast<int>(std::lround(ePos - fPos));
-+			return static_cast<int>(std::lround((ePos - fPos) * fPixel / fLogical));
- 		};
+ 			auto neighbor = neighbors.front();
+@@ -145,7 +162,7 @@
+ 				continue;
+ 			handled.push_back(neighbor);
  
- 		if (ax)
-@@ -1042,10 +1041,17 @@
- 				entry.second.second.x = first.second.x - entry.second.second.w;
- 			else
- 				entry.second.second.x = first.second.x + first.second.w;
-+			/* The monitor of a display with a notch starts below it (SdlWindow::query) and is
-+			 * shorter by it: measure from the tops of the monitors, with the points to pixels
-+			 * ratio of the width, which the notch does not change. The bounds stay those of the
-+			 * display, the neighbours are found by them. */
- 			if (!ay)
-+			{
-+				const double top = entry.second.first.y + SdlWindow::notchHeight(entry.first);
-+				const double firstTop = first.first.y + SdlWindow::notchHeight(id);
- 				entry.second.second.y =
--				    first.second.y +
--				    crossOffset(entry.second.first.y, first.first.y, first.first.h, first.second.h);
-+				    first.second.y + crossOffset(top, firstTop, first.first.w, first.second.w);
-+			}
- 			neighbor = true;
+-			auto next = updateDisplayOffsetsForNeighbours(offsets, neighbor, handled);
++			auto next = updateDisplayOffsetsForNeighbours(offsets, neighbor, handled, insets);
+ 			neighbors.insert(neighbors.end(), next.begin(), next.end());
  		}
- 		if (ay)
---- a/client/SDL/SDL3/sdl_window.hpp
-+++ b/client/SDL/SDL3/sdl_window.hpp
-@@ -38,6 +38,9 @@
- 	[[nodiscard]] static SdlWindow createPopup(SDL_Window* parent, const SDL_Rect& rect,
- 	                                           bool transparent, bool tooltip = false);
- 	[[nodiscard]] static rdpMonitor query(SDL_DisplayID id, bool forceAsPrimary = false);
-+	/* macOS: the height (points) at the top of the display that a fullscreen window leaves out
-+	 * (the notch of a built-in display), 0 elsewhere. */
-+	[[nodiscard]] static double notchHeight(SDL_DisplayID id);
+ 	}
+@@ -205,9 +222,11 @@
+ 	/* Places each display that shares an edge with display id and is not placed yet next to
+ 	 * it, and returns them. */
+ 	inline std::vector<SDL_DisplayID> placeNeighbours(Offsets& offsets, SDL_DisplayID id,
+-	                                                  std::vector<SDL_DisplayID>& placed)
++	                                                  std::vector<SDL_DisplayID>& placed,
++	                                                  const Insets& insets = {})
+ 	{
+ 		const auto f = offsets.at(id);
++		const int fInset = topInset(insets, id);
+ 		std::vector<SDL_DisplayID> result;
+ 		for (auto& entry : offsets)
+ 		{
+@@ -222,8 +241,9 @@
+ 				if (beside)
+ 				{
+ 					pixel.x = (e.x < f.first.x) ? f.second.x - pixel.w : f.second.x + f.second.w;
+-					pixel.y = along(e.y, e.h, pixel.h, f.first.y, f.first.h, f.second.h, f.second.y,
+-					                fromEnd);
++					const int eInset = topInset(insets, entry.first);
++					pixel.y = along(e.y + eInset, e.h - eInset, pixel.h, f.first.y + fInset,
++					                f.first.h - fInset, f.second.h, f.second.y, fromEnd);
+ 				}
+ 				else
+ 				{
+@@ -248,7 +268,7 @@
+ 	/* The walk without its two flaws: only displays sharing an edge segment are neighbours,
+ 	 * and each display is placed once, next to the first placed display it shares an edge
+ 	 * with. Displays not reached keep their position. */
+-	inline void placeOnce(Offsets& offsets, SDL_DisplayID primary)
++	inline void placeOnce(Offsets& offsets, SDL_DisplayID primary, const Insets& insets = {})
+ 	{
+ 		auto& origin = offsets.at(primary);
+ 		origin.second.x = origin.first.x;
+@@ -257,7 +277,7 @@
+ 		std::vector<SDL_DisplayID> next{ primary };
+ 		for (size_t i = 0; i < next.size(); i++)
+ 		{
+-			const auto more = placeNeighbours(offsets, next.at(i), placed);
++			const auto more = placeNeighbours(offsets, next.at(i), placed, insets);
+ 			next.insert(next.end(), more.begin(), more.end());
+ 		}
+ 	}
+@@ -298,7 +318,7 @@
+ 	 * with placeOnce(); if the selected ones then overlap or do not form one area, the walk is
+ 	 * used, as before, and the layout check reports the problem. */
+ 	inline void update(Offsets& offsets, SDL_DisplayID primary,
+-	                   const std::vector<SDL_DisplayID>& selection = {})
++	                   const std::vector<SDL_DisplayID>& selection = {}, const Insets& insets = {})
+ 	{
+ 		if (offsets.empty())
+ 			return;
+@@ -306,10 +326,10 @@
+ 			primary = offsets.begin()->first;
  
- 	SdlWindow(SdlWindow&& other) noexcept;
- 	SdlWindow(const SdlWindow& other) = delete;
+ 		auto placed = offsets;
+-		placeOnce(placed, primary);
++		placeOnce(placed, primary, insets);
+ 		if (valid(placed, selection))
+ 			offsets = std::move(placed);
+ 		else
+-			walk(offsets, primary);
++			walk(offsets, primary, insets);
+ 	}
+ } // namespace sdl_display_offsets
 --- a/client/SDL/SDL3/sdl_window.cpp
 +++ b/client/SDL/SDL3/sdl_window.cpp
-@@ -21,9 +21,14 @@
+@@ -21,10 +21,15 @@
  #include <sstream>
  #include <cmath>
  
@@ -72,12 +182,13 @@
 +
  #include "sdl_window.hpp"
  #include "sdl_utils.hpp"
+ #include "sdl_overlay.hpp"
  
 +#include <freerdp/log.h>
  #include <freerdp/utils/string.h>
  
  SdlWindow::SdlWindow(SDL_DisplayID id, const std::string& title, const SDL_Rect& rect,
-@@ -474,6 +479,87 @@
+@@ -499,6 +504,87 @@
  	                   forceAsPrimary);
  }
  
@@ -165,7 +276,7 @@
  /* Dummy windows report wrong sizes on Wayland and X11, use the display. */
  static rdpMonitor queryDisplay(SDL_DisplayID id, bool forceAsPrimary)
  {
-@@ -489,8 +575,16 @@
+@@ -514,8 +600,16 @@
  		r.x = 0;
  		r.y = 0;
  	}
@@ -183,3 +294,15 @@
  	return makeMonitor(id, r, mode->pixel_density * SDL_GetDisplayContentScale(id), forceAsPrimary);
  }
  
+--- a/client/SDL/SDL3/sdl_window.hpp
++++ b/client/SDL/SDL3/sdl_window.hpp
+@@ -44,6 +44,9 @@
+ 	[[nodiscard]] static SdlWindow createPopup(SDL_Window* parent, const SDL_Rect& rect,
+ 	                                           bool transparent, bool tooltip = false);
+ 	[[nodiscard]] static rdpMonitor query(SDL_DisplayID id, bool forceAsPrimary = false);
++	/* macOS: the height (points) at the top of the display that a fullscreen window leaves out
++	 * (the notch of a built-in display), 0 elsewhere. */
++	[[nodiscard]] static double notchHeight(SDL_DisplayID id);
+ 
+ 	SdlWindow(SdlWindow&& other) noexcept;
+ 	SdlWindow(const SdlWindow& other) = delete;

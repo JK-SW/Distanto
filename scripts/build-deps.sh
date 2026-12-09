@@ -189,12 +189,13 @@ for entry in json.load(open(sys.argv[1])):
     findings="$(cd "$OBJ/freerdp" \
       && eval "$CC --analyze -Xanalyzer -analyzer-output=text -Werror $cmd -o /dev/null" 2>&1)" \
       || die "static analysis failed for $file: $findings"
-    # Analyzer findings without file position, minus the known ones in FreeRDP's own code.
+    # Analyzer findings without file position, minus the known ones in FreeRDP's own code (through
+    # the environment: the macOS awk rejects a -v value with a line break).
     local reported
     reported="$(grep -E 'warning: .*\[[a-z]+(\.[A-Za-z0-9]+)+\]$' <<<"$findings" \
       | sed -E 's/^.*:[0-9]+:[0-9]+: warning: //' \
-      | awk -v known="$(known_upstream_findings "$file")" \
-          'BEGIN { n = split(known, k, "\n"); for (i = 1; i <= n; i++) if (k[i] != "") left[k[i]]++ }
+      | KNOWN="$(known_upstream_findings "$file")" awk \
+          'BEGIN { n = split(ENVIRON["KNOWN"], k, "\n"); for (i = 1; i <= n; i++) if (k[i] != "") left[k[i]]++ }
            left[$0]-- > 0 { next } { print }' || true)"
     if [[ -n "$reported" ]]; then
       printf '%s\n' "$findings" >&2

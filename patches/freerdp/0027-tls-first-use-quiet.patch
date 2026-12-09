@@ -21,7 +21,7 @@
  
  #include <winpr/stream.h>
  #include <freerdp/utils/ringbuffer.h>
-@@ -1915,8 +1916,35 @@
+@@ -1974,8 +1975,35 @@
  						type = "ignore (no check)";
  
  					char* efp = freerdp_certificate_get_fingerprint(cert);
@@ -59,7 +59,7 @@
  					free(efp);
  				}
  
-@@ -1929,12 +1957,12 @@
+@@ -1988,12 +2016,12 @@
  				 * trusted (Distanto), as with /cert:deny. */
  				if (settings->AutoAcceptCertificate && tls->isGatewayTransport)
  				{
@@ -74,7 +74,7 @@
  					accept_certificate = 1;
  				}
  				else if (settings->AutoDenyCertificate)
-@@ -2127,6 +2155,9 @@
+@@ -2186,6 +2214,9 @@
  					                          tls->certificate_store, certificate_data)
  					                          ? 1
  					                          : -1;

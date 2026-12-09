@@ -77,8 +77,9 @@ public struct TitleBarControls: Equatable, Sendable {
 
     /// The client's line when the log button is clicked: Distanto shows its log window.
     static let showLogRequest = "the user asked to show the connection log"
-    /// The client's line when the scale is changed in the title bar (a number, or each display's own).
-    static let scaleChange = "desktop scale changed in the title bar"
+    /// The client's line when the user changed the scale (title bar, connection bar or shortcut):
+    /// a number, or each display's own.
+    static let scaleChange = "desktop scale changed by the user"
     /// What follows `scaleChange` instead of a number: each display has its own scale again.
     static let displayScale = "the scale of each display"
 

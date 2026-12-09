@@ -1,8 +1,8 @@
 --- a/client/SDL/SDL3/sdl_context.cpp
 +++ b/client/SDL/SDL3/sdl_context.cpp
-@@ -212,6 +212,9 @@
- 					return FALSE;
- 			}
+@@ -277,6 +277,9 @@
+ 			    !freerdp_settings_set_bool(settings, FreeRDP_HasMonitorAttributes, TRUE))
+ 				return FALSE;
  		}
 +		/* The scale the sign-in screen gets (the session log shows it). */
 +		WLog_Print(sdl->getWLog(), WLOG_INFO, "desktop scale when connecting: %" PRIu32,
@@ -12,7 +12,7 @@
  		    !freerdp_settings_get_bool(settings, FreeRDP_SmartSizing))
 --- a/client/SDL/SDL3/sdl_monitor.cpp
 +++ b/client/SDL/SDL3/sdl_monitor.cpp
-@@ -233,8 +233,31 @@
+@@ -235,8 +235,31 @@
  	if (!monitors.empty() && std::none_of(monitors.cbegin(), monitors.cend(),
  	                                      [](const rdpMonitor& m) { return m.is_primary; }))
  		monitors.at(0).is_primary = true;

@@ -30,11 +30,11 @@
  	BOOL terminal_needs_reset = FALSE;
  	char term_name[L_ctermid] = WINPR_C_ARRAY_INIT;
  
-@@ -308,6 +324,7 @@
- {
- 	char command[4096] = WINPR_C_ARRAY_INIT;
+@@ -358,6 +374,7 @@
+ 	if (!command)
+ 		return nullptr;
  
 +	passphrase_protect_process();
- 	(void)sprintf_s(command, sizeof(command), "%s 'FreeRDP authentication\n%s'", askpass_env,
- 	                prompt);
  	// NOLINTNEXTLINE(clang-analyzer-optin.taint.GenericTaint,bugprone-command-processor)
+ 	FILE* askproc = popen(command, "r");
+ 	winpr_zfree(command);

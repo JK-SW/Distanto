@@ -117,8 +117,9 @@ všetky predvolene zapnuté:
 <img src="images/sk/pin.png" width="290" alt="Okno na zadanie PINu">
 
 Klávesové skratky klienta (celá obrazovka, odpojenie…) sa používajú s klávesmi **ľavý Control + ľavý Option +
-ľavý Shift** (na Linuxe **Ctrl + Alt + Shift**) a písmenom (napr. **Enter** = celá obrazovka). Všetky ukáže
-tlačidlo s klávesnicou v záhlaví okna Distanto.
+ľavý Shift** (na Linuxe **Ctrl + Alt + Shift**) a písmenom (napr. **Enter** = celá obrazovka). **+** a **−**
+zväčší či zmenší mierku vzdialenej plochy o krok, **0** vráti mierku z nastavení pripojenia (aj na numerickej
+klávesnici). Všetky ukáže tlačidlo s klávesnicou v záhlaví okna Distanto.
 
 ## Aktualizácie
 

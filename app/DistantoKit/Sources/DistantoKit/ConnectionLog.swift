@@ -38,7 +38,8 @@ public enum ConnectionLogEvent: Equatable, Sendable {
     /// The card was taken out of the reader redirected to the computer, or put back.
     case cardRemoved
     case cardInserted
-    /// The desktop scale was changed in the title bar: a percentage, or `nil` for each display's own.
+    /// The user changed the desktop scale (title bar, connection bar, shortcut): a percentage, or
+    /// `nil` for each display's own.
     case scaleChanged(Int?)
     case ended(SessionEnd)
     /// A warning or error the app does not know, with the client's text (level and source dropped).

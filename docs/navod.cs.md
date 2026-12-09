@@ -117,7 +117,8 @@ všechny výchozí zapnuté:
 
 Klávesové zkratky klienta (celá obrazovka, odpojení…) se používají s klávesami
 **levý Control + levý Option + levý Shift** (na Linuxu **Ctrl + Alt + Shift**) a písmenem (např. **Enter** =
-celá obrazovka). Všechny ukáže tlačítko s klávesnicí v záhlaví okna Distanto.
+celá obrazovka). **+** a **−** zvětší či zmenší měřítko vzdálené plochy o krok, **0** vrátí měřítko z nastavení
+připojení (i na numerické klávesnici). Všechny ukáže tlačítko s klávesnicí v záhlaví okna Distanto.
 
 ## Aktualizace
 
