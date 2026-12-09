@@ -1,0 +1,82 @@
+--- a/client/SDL/SDL3/sdl_context.cpp
++++ b/client/SDL/SDL3/sdl_context.cpp
+@@ -516,6 +516,29 @@
+ 	return true;
+ }
+ 
++/* Distanto: centres the window on its display again (it was created centred at the size in pixels,
++ * then shrunk to points keeping its top left corner) and logs its size as it opened, the size asked
++ * for and the usable area of the display it is on, all in pixels (the smoke test compares them). */
++void SdlContext::placeWindow(SdlWindow& window, SDL_DisplayID display, Uint32 w, Uint32 h)
++{
++	std::ignore = SDL_SetWindowPosition(window.window(), SDL_WINDOWPOS_CENTERED_DISPLAY(display),
++	                                    SDL_WINDOWPOS_CENTERED_DISPLAY(display));
++	std::ignore = SDL_SyncWindow(window.window());
++	int pw = 0;
++	int ph = 0;
++	std::ignore = SDL_GetWindowSizeInPixels(window.window(), &pw, &ph);
++	const SDL_DisplayID on = SDL_GetDisplayForWindow(window.window());
++	SDL_Rect usable = {};
++	std::ignore = SDL_GetDisplayUsableBounds(on, &usable);
++	const SDL_DisplayMode* mode = SDL_GetDesktopDisplayMode(on);
++	const float density = (mode && (mode->pixel_density > 0.0f)) ? mode->pixel_density : 1.0f;
++	WLog_Print(getWLog(), WLOG_INFO,
++	           "window size: %dx%d pixels (asked for %" PRIu32 "x%" PRIu32
++	           "), usable area of its display: %ldx%ld pixels",
++	           pw, ph, w, h, std::lroundf(static_cast<float>(usable.w) * density),
++	           std::lroundf(static_cast<float>(usable.h) * density));
++}
++
+ bool SdlContext::createWindows()
+ {
+ 	auto settings = context()->settings;
+@@ -600,6 +623,8 @@
+ 
+ 		auto did = WINPR_ASSERTING_INT_CAST(SDL_DisplayID, id);
+ 		auto window = SdlWindow::create(did, title, flags, w, h);
++		if ((flags & (SDL_WINDOW_FULLSCREEN | SDL_WINDOW_BORDERLESS)) == 0)
++			placeWindow(window, did, w, h);
+ 
+ 		if (freerdp_settings_get_bool(settings, FreeRDP_UseMultimon))
+ 		{
+--- a/client/SDL/SDL3/sdl_context.hpp
++++ b/client/SDL/SDL3/sdl_context.hpp
+@@ -139,6 +139,7 @@
+ 	[[nodiscard]] bool shallAbort(bool ignoreDialogs = false);
+ 
+ 	[[nodiscard]] bool createWindows();
++	void placeWindow(SdlWindow& window, SDL_DisplayID display, Uint32 w, Uint32 h);
+ 
+ 	/** main thread: recomputes what rdpContext::windowInfoService tells about the session
+ 	 *  window after it was created, resized or rescaled, and tells the subscriber */
+--- a/client/SDL/SDL3/sdl_monitor.cpp
++++ b/client/SDL/SDL3/sdl_monitor.cpp
+@@ -315,7 +315,8 @@
+ 	const auto chosen = [](SDL_DisplayID id)
+ 	{
+ 		const char* name = SDL_GetDisplayName(id);
+-		WLog_INFO(TAG, "full screen on the chosen display %" PRIu32 " (%s)", id, name ? name : "");
++		/* Distanto: also a window opens there (the display Distanto measured it on). */
++		WLog_INFO(TAG, "opening on the chosen display %" PRIu32 " (%s)", id, name ? name : "");
+ 		return id;
+ 	};
+ #if defined(__APPLE__)
+--- a/client/SDL/SDL3/sdl_window.cpp
++++ b/client/SDL/SDL3/sdl_window.cpp
+@@ -283,12 +283,10 @@
+ 	if (pd <= 0.0f)
+ 		pd = 1.0f;
+ 
+-	/* On macOS window sizes are in points, and a HighDPI display has more than one pixel
+-	 * per point. Keep the requested size in points, like the native mac client did, and let
+-	 * local scaling fill the window. Dividing by the pixel density would make the window a
+-	 * quarter of the expected area on a Retina display. */
+-	if (isHighDPIWindowsMode(_window) == MODE_MACOS)
+-		pd = 1.0f;
++	/* Distanto: the requested size is in pixels on macOS too (as up to FreeRDP 3.33): the app
++	 * asks for the share of the display it computed in pixels, and the sign-in screen (the
++	 * desktop size when connecting) fills the window only then. In points the window was twice
++	 * as large on a Retina display, across the displays next to it. */
+ 
+ 	const int targetW = static_cast<int>(std::ceil(static_cast<float>(_initialW) / pd));
+ 	const int targetH = static_cast<int>(std::ceil(static_cast<float>(_initialH) / pd));

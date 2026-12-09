@@ -23,4 +23,20 @@ extension FreeRDPCommandTests {
         #expect(try variable(.init(mode: .allDisplays, fullScreenDisplay: chosen)) == nil)
         #expect(try variable(.init(mode: .window, fullScreenDisplay: chosen)) == nil)
     }
+
+    /// A window opens on the display its size was computed for (Distanto's), not on the main display.
+    @Test func windowOnTheMeasuredDisplay() throws {
+        func variable(_ display: DisplaySettings, on id: String?) throws -> String? {
+            let screen = ScreenMetrics(visibleSize: .init(width: 1152, height: 2018), scale: 2, displayID: id)
+            return try FreeRDPCommand(
+                executable: client, profile: profile(display: display), pkcs11Module: module, config: config,
+                screen: screen
+            ).environment[FreeRDPCommand.displayVariable]
+        }
+        #expect(try variable(.init(mode: .window), on: "69734662") == "69734662")
+        #expect(try variable(.init(mode: .window, windowSize: .init(width: 800, height: 600)), on: "2") == "2")
+        #expect(try variable(.init(mode: .window), on: nil) == nil)
+        #expect(try variable(.init(mode: .fullScreen), on: "2") == nil)  // the main display unless chosen
+        #expect(try variable(.init(mode: .allDisplays), on: "2") == nil)
+    }
 }

@@ -91,6 +91,10 @@ USUAL_ERRORS = ("kerberos_QueryContextAttributesCommon]: TODO",
                 "could not find procedure krb5_get_etype_info")
 # What smoke-run.sh writes for an action it cannot do on macOS yet.
 MAC_ACTION_MISSING = "not done on macOS yet"
+# The window as it opened (patch 0033), in pixels; a window connection asks for it with /size.
+WINDOW_SIZE = re.compile(r"window size: (\d+)x(\d+) pixels \(asked for (\d+)x(\d+)\), "
+                         r"usable area of its display: (\d+)x(\d+) pixels")
+ASKED_SIZE = re.compile(r"^Distanto: .* /size:(\d+)x(\d+)", re.M)
 # screencapture behind a locked screen, or without the screen recording permission of the app running it.
 CAPTURE_DENIED = "could not create image from window"
 # From here on the client is being disconnected: its errors (closed channels) are not the session's.
@@ -376,8 +380,9 @@ def checks(variant, result, directory):
             notes.append("the client crashed")
         if "registered [smartcard] device" not in log:
             notes.append("the card was not redirected to the computer")
+        notes += window_size_notes(log) + window_share_notes(variant, log, directory.parent.name)
         if "_display" in variant:
-            if "full screen on the chosen display" not in log:
+            if "opening on the chosen display" not in log:
                 notes.append("the client did not take the chosen display")
             # Only the Linux test's own desktop lists the windows (windows.txt); on the Mac the log line decides.
             if (directory / "windows.txt").exists() and not re.search(
@@ -404,6 +409,36 @@ def checks(variant, result, directory):
         elif screenshot.stat().st_size < 20_000:
             notes.append("screenshot almost empty")
     return notes
+
+
+def window_size_notes(log):
+    """A window connection: the window opened at the size Distanto asked for (FreeRDP 3.34 made it twice
+    as large on a Retina display)."""
+    if not ASKED_SIZE.search(log):
+        return []
+    found = WINDOW_SIZE.search(log)
+    if not found:
+        return ["the client did not log the size of its window"]
+    w, h, asked_w, asked_h = (int(v) for v in found.groups()[:4])
+    if abs(w - asked_w) > 2 or abs(h - asked_h) > 2:
+        return [f"the window opened at {w}x{h} pixels, not at the {asked_w}x{asked_h} asked for"]
+    return []
+
+
+def window_share_notes(variant, log, machine):
+    """On the Mac, a window of the size Distanto chose itself takes 80 % of the usable area of the display
+    it opened on (Distanto measures the display with its own window and opens the window there). Linux
+    takes 80 % of the smallest monitor instead."""
+    found = WINDOW_SIZE.search(log)
+    if machine != "mac" or not found or any(key.startswith("display.windowSize") for key in variant):
+        return []
+    w, h, _, _, usable_w, usable_h = (int(v) for v in found.groups())
+    if not usable_w or not usable_h:
+        return []
+    share_w, share_h = 100 * w / usable_w, 100 * h / usable_h
+    if abs(share_w - 80) > 2 or abs(share_h - 80) > 2:
+        return [f"the window takes {share_w:.0f} % x {share_h:.0f} % of its display's usable area, not 80 %"]
+    return []
 
 
 def client_windows(directory):

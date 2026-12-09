@@ -22,6 +22,8 @@ verze se číslují podle [Semantic Versioning](https://semver.org/lang/cs/). Ak
 - Odpojení po přihlášení do Windows kartou (NLA) občas trvalo 5 sekund a Distanto pak program vzdálené plochy
   ukončilo násilím: Windows nechal kartu rozpracovanou a odpojení na ni čekalo. Teď se ukončí hned a karta
   se při odpojení vrátí do výchozího stavu.
+- Mac: okno vzdálené plochy se otevře na displeji, kde je hlavní okno Distanta, a s velikostí podle něj. Dřív se otevíralo
+  vždy na hlavním displeji, takže s monitory jiné velikosti nebo orientace (např. monitor na výšku) nesedělo nebo se nevešlo.
 - Linux (Fedora): Distanto mohlo při ukončení spadnout a systém pak hlásil chybu aplikace.
 - Linux: tlačítko Do okna v liště připojení ani klávesová zkratka celé obrazovky napoprvé nic neudělaly, když se
   celá obrazovka zapnula přes správce oken (jeho zkratkou nebo nabídkou okna).

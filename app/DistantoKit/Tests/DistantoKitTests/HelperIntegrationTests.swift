@@ -39,12 +39,13 @@ struct HelperIntegrationTests {
             "signed in: releasing the modifier keys",  // 0014: the same once the session is back
             "released the modifier keys before disconnecting",  // 0014: Cmd+Q leaves no Windows key
             "points at the top left out (notch)",  // 0021: full screen below the notch, taskbar visible
-            "full screen on the chosen display",  // 0022: full screen on the display chosen in the profile
+            "opening on the chosen display",  // 0022 (text 0033): full screen or the window on the chosen display
             "FREERDP_TITLEBAR_SCALE",  // 0023: the controls in the title bar
             "trusting its certificate on first use (fingerprint",  // 0027: no "host key changed" at first
             "has no interface, skipped",  // 0028: no crash when a channel has no interface
             "desktop scale request",  // 0031: desktop scale shortcuts
             "ending the transaction left open",  // 0032: disconnecting never waits for the card
+            "usable area of its display",  // 0033: the window in pixels on macOS too (not twice as large)
         ])
     func clientContainsPatch(_ text: String) throws {
         #expect(try Self.clientContains(text), "the client lacks the patch with '\(text)'")
