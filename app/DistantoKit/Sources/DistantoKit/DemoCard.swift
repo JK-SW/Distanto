@@ -43,13 +43,21 @@ public struct DemoCard: Equatable, Sendable {
         self.init(holder: holder, state: environment[Self.stateVariable].flatMap(State.init(rawValue:)) ?? .ready)
     }
 
+    /// Noon of the day `days` days after the day of `date` (the calendar `daysUntilExpiry` counts with).
+    static func noon(inDays days: Int, from date: Date, calendar: Calendar = .current) -> Date {
+        let day = calendar.date(byAdding: .day, value: days, to: calendar.startOfDay(for: date)) ?? date
+        return calendar.date(byAdding: .hour, value: 12, to: day) ?? day
+    }
+
     /// The certificates the state puts on the card.
     func certificates(at date: Date) -> [CardCertificate] {
         let day: TimeInterval = 24 * 3600
         let (usages, notAfter): ([Data], Date) =
             switch state {
             case .noCard, .reading, .unreadable: ([], date)
-            case .expiring: ([CardCertificate.smartCardLogonOID], date.addingTimeInterval(10 * day + 3600))
+            // Noon of the tenth day from today: "10 days" at any time of the day (now + 10 days + 1 h was
+            // the eleventh day after 23:00).
+            case .expiring: ([CardCertificate.smartCardLogonOID], Self.noon(inDays: 10, from: date))
             case .expired: ([CardCertificate.smartCardLogonOID], date.addingTimeInterval(-day))
             case .noCertificate: ([Self.emailProtectionOID], date.addingTimeInterval(365 * day))
             case .ready, .reinsert, .noMiddleware:
