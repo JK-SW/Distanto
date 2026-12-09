@@ -20,6 +20,8 @@ struct KeyboardShortcutsView: View {
                             .background(.quaternary, in: RoundedRectangle(cornerRadius: 6))
                         Text(shared: shortcut.action)
                             .fixedSize(horizontal: false, vertical: true)
+                            // The rest of the window's width (the grid gave the column only the text's ideal width).
+                            .frame(maxWidth: .infinity, alignment: .leading)
                     }
                 }
             }
