@@ -11,7 +11,7 @@
  # Native X11 helpers for RAIL (_NET_WM_MOVERESIZE, compositor detection); no-op stubs without libX11.
 --- /dev/null
 +++ b/client/SDL/SDL3/sdl_connection_bar.cpp
-@@ -0,0 +1,1065 @@
+@@ -0,0 +1,1136 @@
 +/**
 + * FreeRDP: A Remote Desktop Protocol Implementation
 + * SDL Client: the connection bar (Linux)
@@ -30,9 +30,11 @@
 + */
 +#include <algorithm>
 +#include <cmath>
++#include <cstdio>
 +#include <tuple>
 +
 +#include <winpr/wlog.h>
++#include <freerdp/log.h>
 +
 +#include "sdl_connection_bar.hpp"
 +#include "sdl_context.hpp"
@@ -43,6 +45,14 @@
 +namespace
 +{
 +	SdlConnectionBar* s_bar = nullptr;
++
++	/* What tests look for (Distanto's smoke test): when the bar shows and hides, where its buttons
++	 * are. */
++	wLog* barLog()
++	{
++		static wLog* log = WLog_Get(CLIENT_TAG("sdl.bar"));
++		return log;
++	}
 +
 +	/* Sizes in window points. */
 +	constexpr float kHeight = 36.0F;
@@ -501,6 +511,8 @@
 +	if (_visible && (window != _window))
 +		hide();
 +	_window = window;
++	if (!_visible)
++		WLog_Print(barLog(), WLOG_DEBUG, "connection bar shown");
 +	_visible = true;
 +	_hideAt = (hideAfterMs == 0) ? 0 : SDL_GetTicks() + hideAfterMs;
 +	arm(hideAfterMs);
@@ -519,6 +531,8 @@
 +{
 +	if (_pointerOver)
 +		std::ignore = _sdl->restoreCursor();
++	if (_visible)
++		WLog_Print(barLog(), WLOG_DEBUG, "connection bar hidden");
 +	_visible = false;
 +	_menuOpen = false;
 +	_pointerOver = false;
@@ -888,6 +902,63 @@
 +		_menuOpen = false;
 +	if (_menuOpen)
 +		layoutMenu(window, px);
++	logLayout(ww, wh);
++}
++
++const char* SdlConnectionBar::actionName(Action action)
++{
++	switch (action)
++	{
++		case Action::Pin:
++			return "pin";
++		case Action::Smaller:
++			return "smaller";
++		case Action::Scale:
++			return "scale";
++		case Action::Larger:
++			return "larger";
++		case Action::Log:
++			return "log";
++		case Action::Screen:
++			return "screen";
++		case Action::Minimize:
++			return "minimize";
++		case Action::Disconnect:
++			return "disconnect";
++		default:
++			return "?";
++	}
++}
++
++/* Where the buttons (and the open list of scales) are, in window points, once per change. */
++void SdlConnectionBar::logLayout(int width, int height)
++{
++	wLog* log = barLog();
++	if (!WLog_IsLevelActive(log, WLOG_DEBUG))
++		return;
++	const auto rect = [](const SDL_FRect& r)
++	{
++		char text[64] = {};
++		std::ignore =
++		    snprintf(text, sizeof(text), "%.0f,%.0f,%.0f,%.0f", static_cast<double>(r.x),
++			         static_cast<double>(r.y), static_cast<double>(r.w), static_cast<double>(r.h));
++		return std::string(text);
++	};
++	std::string line = "window " + std::to_string(width) + "x" + std::to_string(height) +
++	                   (_fullscreen ? " full screen" : "") + "; bar " + rect(_bar);
++	for (const auto& item : _items)
++		line += std::string("; ") + actionName(item.action) + " " + rect(item.rect) +
++		        (item.enabled ? "" : " disabled");
++	if (_menuOpen)
++	{
++		for (const auto& choice : _choices)
++			line += "; choice " + std::to_string(choice.request) + " " + rect(choice.rect) +
++			        (choice.chosen ? " chosen" : "");
++	}
++	if (line == _loggedLayout)
++		return;
++	_loggedLayout = line;
++	WLog_Print(log, WLOG_DEBUG, "connection bar layout: %s", line.c_str());
 +}
 +
 +void SdlConnectionBar::layoutMenu(SDL_Window* window, float px)
@@ -1079,7 +1150,7 @@
 +}
 --- /dev/null
 +++ b/client/SDL/SDL3/sdl_connection_bar.hpp
-@@ -0,0 +1,157 @@
+@@ -0,0 +1,160 @@
 +/**
 + * FreeRDP: A Remote Desktop Protocol Implementation
 + * SDL Client: the connection bar (Linux)
@@ -1191,6 +1262,8 @@
 +	void closeMenu();
 +	void layout(SDL_Window* window);
 +	void layoutMenu(SDL_Window* window, float px);
++	void logLayout(int width, int height);
++	[[nodiscard]] static const char* actionName(Action action);
 +	void repaint();
 +	void act(Action action);
 +	[[nodiscard]] int itemAt(float x, float y) const;
@@ -1233,6 +1306,7 @@
 +	SDL_FRect _menu = {}; /* window points */
 +	std::vector<Item> _items;
 +	std::vector<Choice> _choices;
++	std::string _loggedLayout; /* the layout last logged (DEBUG) */
 +	std::shared_ptr<TTF_Font> _font;
 +	SDL_Renderer* _pictureRenderer = nullptr;
 +	std::map<std::string, Picture> _pictures;

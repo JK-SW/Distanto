@@ -112,10 +112,21 @@ struct SmokeTestTests {
     }
 
     @Test func theClientGetsWhatItsPINDialogNeeds() {
+        let filter = "WLOG_FILTER"
         let stored = SmokeTest(directory: URL(filePath: "/tmp/run"), spec: .init())
-        #expect(stored.clientEnvironment == [SmokeTest.variable: "/tmp/run", SmokeTest.storedPINVariable: "stored"])
+        #expect(
+            stored.clientEnvironment == [
+                SmokeTest.variable: "/tmp/run", SmokeTest.storedPINVariable: "stored",
+                filter: SmokeTest.clientLogFilter,
+            ])
         let manual = SmokeTest(directory: URL(filePath: "/tmp/run"), spec: .init(storedPIN: false))
-        #expect(manual.clientEnvironment == [SmokeTest.variable: "/tmp/run"])
+        #expect(manual.clientEnvironment == [SmokeTest.variable: "/tmp/run", filter: SmokeTest.clientLogFilter])
+    }
+
+    /// The smart card data dumps contain the PIN the remote computer sends to the card.
+    @Test func theBarsLayoutIsTheOnlyExtraLog() {
+        #expect(SmokeTest.clientLogFilter == "com.freerdp.client.sdl.bar:DEBUG")
+        #expect(!SmokeTest.clientLogFilter.contains("scard"))
     }
 
     @Test func onlyWithAnAbsolutePath() {

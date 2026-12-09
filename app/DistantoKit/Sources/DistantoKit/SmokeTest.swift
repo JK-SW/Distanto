@@ -16,6 +16,9 @@
         /// In the environment of the app, the client and so the PIN dialog: answer with the stored PIN.
         /// Only a mark: the PIN itself is never in the environment or on a command line.
         public static let storedPINVariable = "DISTANTO_SMOKE_PIN"
+        /// Where the Linux connection bar's buttons are (patch 0030, a line at each change), for the
+        /// test to click them; on top of the client's own filters (`FreeRDPCommand.logFilters`).
+        public static let clientLogFilter = "com.freerdp.client.sdl.bar:DEBUG"
         /// The preferences of a test run (its connection options and module approvals, never the user's).
         public static let defaultsSuite = "io.github.jk-sw.distanto.smoke"
         /// Where the user stores a test token's PIN (macOS keychain, GNOME keyring): this service, with
@@ -176,7 +179,7 @@
         /// For the client's environment, so its PIN dialog (`SmokePIN`) finds the test: the client gets only
         /// the variables it needs (`FreeRDPCommand.processEnvironment`), not the app's.
         public var clientEnvironment: [String: String] {
-            var environment = [Self.variable: directory.path]
+            var environment = [Self.variable: directory.path, "WLOG_FILTER": Self.clientLogFilter]
             if spec.storedPIN { environment[Self.storedPINVariable] = "stored" }
             return environment
         }

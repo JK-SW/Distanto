@@ -9,7 +9,8 @@
 # same connection changed as each variant says (security, full screen, scale…; any key of a
 # connection, dotted: display.scale=150; "_expect": "refused" in a variant: the computer is to refuse
 # that security; "_actions": ["toggleFullScreen"]: the window manager switches window/full screen, then
-# another screenshot – Linux only for now; "_monitors": ["1920x1080", "1280x1024"]: the displays of the
+# another screenshot; "connectionBar": the connection bar with a virtual pointer – shows, hides, its
+# buttons (scripts/smoke-headless.sh) – Linux only for now; "_monitors": ["1920x1080", "1280x1024"]: the displays of the
 # test's desktop (Linux); "_display": 1: full screen on that display, as chosen in the settings;
 # "_expect": "gatewayUnreachable": the gateway does not answer, and no PIN may be asked for), takes a
 # screenshot of the remote desktop – with
