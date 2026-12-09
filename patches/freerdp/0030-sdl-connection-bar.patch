@@ -11,7 +11,7 @@
  # Native X11 helpers for RAIL (_NET_WM_MOVERESIZE, compositor detection); no-op stubs without libX11.
 --- /dev/null
 +++ b/client/SDL/SDL3/sdl_connection_bar.cpp
-@@ -0,0 +1,1136 @@
+@@ -0,0 +1,1139 @@
 +/**
 + * FreeRDP: A Remote Desktop Protocol Implementation
 + * SDL Client: the connection bar (Linux)
@@ -587,7 +587,10 @@
 +			std::ignore = sdl::titlebar::requestLog();
 +			break;
 +		case Action::Screen:
-+			std::ignore = _sdl->toggleFullscreen();
++			/* From the window's state the button shows, not the client's own flag: that one only
++			 * follows the client's switches (full screen from the window manager left it in a
++			 * window, and the first click went full screen again). */
++			std::ignore = _sdl->setFullscreen(!_fullscreen);
 +			break;
 +		case Action::Minimize:
 +			if (!_pinned)
@@ -1353,6 +1356,20 @@
  	if (_rail.enabled())
  	{
  		/* Suppress X11 raw button during WM op. */
+@@ -2576,6 +2588,13 @@
+ 	return setFullscreen(!fullscreen());
+ }
+ 
++/* Distanto: the flag follows the windows, not only the client's own switches – full screen from the
++ * window manager left it in a window, and the hotkey's first press went full screen again. */
++void SdlContext::fullscreenChanged(bool enter)
++{
++	_fullscreen = enter;
++}
++
+ /* ---- rdpContext::windowInfoService ---- */
+ 
+ static bool window_info_equal(const WTS_WINDOW_INFO& a, const WTS_WINDOW_INFO& b)
 --- a/client/SDL/SDL3/sdl_context.hpp
 +++ b/client/SDL/SDL3/sdl_context.hpp
 @@ -46,6 +46,7 @@
@@ -1363,7 +1380,16 @@
  
  #if defined(__APPLE__)
  /* Cmd+Q no longer quits through the app menu, where it cannot be told from a quit request of the
-@@ -382,4 +383,6 @@
+@@ -93,6 +94,8 @@
+ 
+ 	[[nodiscard]] bool fullscreen() const;
+ 	[[nodiscard]] bool toggleFullscreen();
++	/* Distanto: a window entered or left full screen (also the window manager's switch). */
++	void fullscreenChanged(bool enter);
+ 	[[nodiscard]] bool setFullscreen(bool enter, bool forceOriginalDisplay = false);
+ 
+ 	[[nodiscard]] bool setMinimized();
+@@ -382,4 +385,6 @@
  	bool _credentialsRead = false;
  	SdlWheelAxis _wheelX;
  	SdlWheelAxis _wheelY;
@@ -1372,17 +1398,21 @@
  };
 --- a/client/SDL/SDL3/sdl_disp.cpp
 +++ b/client/SDL/SDL3/sdl_disp.cpp
-@@ -507,6 +507,9 @@
+@@ -507,8 +507,13 @@
  				return true;
  			return _sdl->redraw(true);
  		case SDL_EVENT_WINDOW_ENTER_FULLSCREEN:
 +			/* Distanto: the connection bar shows for a moment, so the user knows it is there. */
 +			if (auto bar = SdlConnectionBar::current())
 +				bar->announce(ev.windowID);
++			_sdl->fullscreenChanged(true);
  			return updateMonitor(ev.windowID);
  		case SDL_EVENT_WINDOW_LEAVE_FULLSCREEN:
++			_sdl->fullscreenChanged(false);
  			return updateMonitor(ev.windowID);
-@@ -526,6 +529,8 @@
+ 
+ 		case SDL_EVENT_WINDOW_EXPOSED:
+@@ -526,6 +531,8 @@
  			return updateMonitor(ev.windowID);
  		case SDL_EVENT_WINDOW_MOUSE_LEAVE:
  			WINPR_ASSERT(_sdl);
