@@ -162,9 +162,9 @@ public struct SessionLogParser: Sendable {
     public private(set) var changedCertificateFingerprint: String?
     /// The user cancelled while connecting (or Distanto stopped the client): no Kerberos fallback.
     private var cancelled = false
-    /// The PIN dialog was shown: the client had reached the gateway (the sign-in line follows only
-    /// after the card login).
-    private var pinRequested = false
+    /// The PIN dialog was shown (the client reached the gateway; its sign-in line follows only after
+    /// the card login), and the gateway accepted the card's sign-in (the PIN was right).
+    public private(set) var pinRequested = false, gatewayAccepted = false
     /// The system trusted the gateway's certificate before the client started (`GatewayCheckResult`).
     private let gatewayTrustedBySystem: Bool
     /// The connection of a shown desktop broke ("Network disconnect!"); the client may reconnect.
@@ -271,6 +271,7 @@ public struct SessionLogParser: Sendable {
             return .authenticatingGateway
         }
         if line.contains("RD Gateway smart card authentication done") {
+            gatewayAccepted = true
             return .connectingComputer
         }
         if line.contains("[gdi_init_ex]") || line.contains("registered [smartcard] device") {

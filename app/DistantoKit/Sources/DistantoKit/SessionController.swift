@@ -86,6 +86,10 @@ public final class SessionController {
     /// The computer whose certificate changed (`SessionFailure.computerCertificateChanged`).
     public var changedCertificateFingerprint: String? { parser.changedCertificateFingerprint }
     public var computerOffers: SecurityMethod? { parser.computerOffers }
+    /// The client asked for the PIN in the current or last session (its dialog opened).
+    public var pinRequested: Bool { parser.pinRequested }
+    /// The gateway accepted the card's sign-in in the current or last session.
+    public var gatewayAccepted: Bool { parser.gatewayAccepted }
     public var computerRequires: SecurityMethod? { parser.computerRequires }
     /// Cancel or Disconnect was chosen; the client is quitting (see `ClientStop`).
     public private(set) var isStopping = false

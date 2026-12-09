@@ -20,7 +20,7 @@ extension AppPlatform {
             let trace: [String: String] = [:]
         #endif
         let app = Bundle.main.bundleURL
-        return AppPlatform(
+        var platform = AppPlatform(
             session: .mac, cards: .mac, profiles: try? .standard(), securityMemory: .standard(),
             clientConfig: try? .standard(), defaults: .standard, preferencesDomain: Bundle.main.bundleIdentifier ?? "",
             client: FreeRDPCommand.client(in: app), kerberosPlugins: FreeRDPCommand.kerberosPlugins(in: app),
@@ -31,6 +31,8 @@ extension AppPlatform {
             probeGateway: { await GatewayReachability.probe($0) }, findRootCA: { await PKINITAnchor.root(of: $0) },
             open: { NSWorkspace.shared.open($0) }, watchNetwork: { MacNetworkWatch(report: $0) },
             skipsGatewayCheck: skipsGatewayCheck, clientDebugEnvironment: trace, logger: .unified(category: "app"))
+        platform.useSmokeTestIfAsked()
+        return platform
     }
 }
 

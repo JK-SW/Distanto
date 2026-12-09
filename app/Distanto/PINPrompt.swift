@@ -32,7 +32,7 @@ enum PINPrompt {
     /// The connection the dialog belongs to (inherited from the client, see `PINDialogMessages`).
     private static let session = PINDialogMessages.sessionID(in: ProcessInfo.processInfo.environment)
 
-    private static func post(_ event: Event) {
+    fileprivate static func post(_ event: Event) {
         DistributedNotificationCenter.default().postNotificationName(
             event.notification, object: session, userInfo: nil, deliverImmediately: true)
     }
@@ -74,7 +74,7 @@ enum PINPrompt {
     /// libraries while the card's PIN limits may still be read on another thread; the PKCS#11
     /// module then crashes, and the RDP client takes the crash for a cancelled dialog. The PIN is
     /// already written (`FileHandle.write` is unbuffered), so nothing needs flushing.
-    private static func quit(_ code: Int32) -> Never {
+    fileprivate static func quit(_ code: Int32) -> Never {
         _exit(code)
     }
 
@@ -109,6 +109,12 @@ enum PINPrompt {
         // FreeRDP passes the prompt as one quoted word; options after it (e.g. -AppleLanguages for
         // screenshots) are for AppKit, not part of the prompt.
         let prompt = arguments.prefix { !$0.hasPrefix("-") }.joined(separator: " ")
+        #if DEBUG
+            // A smoke test with the stored PIN of a test token (`SmokePIN`): no dialog.
+            if SmokePIN.isAsked(ProcessInfo.processInfo.environment) {
+                answerWithStoredPIN(module: module, output: output)
+            }
+        #endif
 
         let app = NSApplication.shared
         app.setActivationPolicy(.accessory)
@@ -151,6 +157,29 @@ enum PINPrompt {
         quit(0)
     }
 }
+
+#if DEBUG
+    extension PINPrompt {
+        /// Sends the PIN stored for the client's certificate, once, if the card is safe to try it on
+        /// (`SmokePIN`); otherwise cancels like the dialog would.
+        fileprivate static func answerWithStoredPIN(module: String?, output: FileHandle) -> Never {
+            post(.shown)  // as the dialog: shown first, then answered or cancelled
+            let answer = SmokePIN.answer(
+                environment: ProcessInfo.processInfo.environment, test: SmokeTest.current(),
+                policy: { certificate in
+                    module.flatMap { PKCS11Probe.pinPolicy(module: $0, certificateSHA1: certificate) }
+                },
+                lookup: { SmokePINStore.pin(certificate: $0) })
+            guard case .success(let pin) = answer else {
+                post(.cancelled)
+                quit(1)
+            }
+            post(.submitted)
+            try? output.write(contentsOf: Data((pin + "\n").utf8))
+            quit(0)
+        }
+    }
+#endif
 
 /// State of the PIN dialog.
 @MainActor

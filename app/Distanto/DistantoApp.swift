@@ -53,6 +53,11 @@ struct DistantoApp: App {
                 .onAppear {
                     delegate.model = model
                     model.updateStatus = { [updater] in updater.diagnostics }
+                    #if DEBUG
+                        SmokeRunner.startIfAsked(
+                            model: model, windowID: { SmokeWindow.id(ofProcess: $0) },
+                            deleteStoredPIN: { SmokePINStore.delete(certificate: $0) }, quit: { exit($0) })
+                    #endif
                 }
                 // The window's default is also its smallest size (the toolbar adds 52 points): it fits
                 // the usual content; when several long notices show together, it scrolls.
