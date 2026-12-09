@@ -1,0 +1,70 @@
+--- a/libfreerdp/utils/smartcard_call.c
++++ b/libfreerdp/utils/smartcard_call.c
+@@ -2852,11 +2852,67 @@
+ 	return TRUE;
+ }
+ 
++/* The server is gone (or announced the device again): the transactions it left open will never
++ * end. A call of another context waiting for one (SCardBeginTransaction, SCardConnect: pcsc-lite
++ * waits as long as it takes) would never return, and freeing that context - before the one
++ * holding the transaction - would wait for it forever. Ends them first, resetting the card as the
++ * watchdog does (nothing the server left on it, e.g. a verified PIN, stays). Also with a call
++ * still running on the handle (SCardTransmit when the session ended): ending waits for it. */
++static BOOL smartcard_collect_open_transaction(const void* key, void* value, void* arg)
++{
++	scard_handle_state* state = value;
++	scard_expired_transactions* open = arg;
++
++	WINPR_ASSERT(state);
++	WINPR_ASSERT(open);
++
++	if (!state->inTransaction)
++		return TRUE;
++	if (open->count >= ARRAYSIZE(open->handles))
++		return FALSE; /* rest on the next round */
++
++	state->inTransaction = FALSE;
++	open->handles[open->count++] = (SCARDHANDLE)key;
++	return TRUE;
++}
++
++static void smartcard_end_open_transactions(scard_call_context* ctx)
++{
++	WINPR_ASSERT(ctx);
++
++	if (!ctx->handleStates)
++		return;
++
++	for (;;)
++	{
++		scard_expired_transactions open = WINPR_C_ARRAY_INIT;
++		(void)HashTable_Foreach(ctx->handleStates, smartcard_collect_open_transaction, &open);
++		if (open.count == 0)
++			break;
++
++		/* not locked, SCardEndTransaction may block */
++		for (size_t x = 0; x < open.count; x++)
++		{
++			const SCARDHANDLE hCard = open.handles[x];
++
++			WLog_Print(ctx->log, WLOG_INFO,
++			           "ending the transaction left open on hCard 0x%08" PRIxz
++			           " and resetting the card",
++			           (size_t)hCard);
++
++			const LONG rc = wrap(ctx, SCardEndTransaction, hCard, SCARD_RESET_CARD);
++			if (rc == SCARD_E_INVALID_HANDLE)
++				HashTable_Remove(ctx->handleStates, (void*)hCard);
++		}
++	}
++}
++
+ BOOL smartcard_call_cancel_all_context(scard_call_context* ctx)
+ {
+ 	if (!ctx)
+ 		return FALSE;
+ 
++	smartcard_end_open_transactions(ctx);
+ 	smartcard_remove_all_contexts(ctx);
+ 	return TRUE;
+ }

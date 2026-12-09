@@ -44,6 +44,7 @@ struct HelperIntegrationTests {
             "trusting its certificate on first use (fingerprint",  // 0027: no "host key changed" at first
             "has no interface, skipped",  // 0028: no crash when a channel has no interface
             "desktop scale request",  // 0031: desktop scale shortcuts
+            "ending the transaction left open",  // 0032: disconnecting never waits for the card
         ])
     func clientContainsPatch(_ text: String) throws {
         #expect(try Self.clientContains(text), "the client lacks the patch with '\(text)'")
