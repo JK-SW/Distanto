@@ -43,6 +43,12 @@ deb=("$work"/dist/*.deb) rpm_package=("$work"/dist/*.rpm)
 
 log "Repositories"
 "$ROOT/scripts/make-linux-repo.sh" "$work/site" "${deb[0]}" "${rpm_package[0]}" >/dev/null
+# The software centre's catalog is valid catalog metadata (stricter than the package's metainfo).
+catalog=("$work"/site/rpm/*/repodata/*appstream.xml)
+[[ -f ${catalog[0]} ]] || die "the DNF repository has no AppStream catalog"
+command -v appstreamcli >/dev/null || die "appstreamcli not found (package appstream)"
+appstreamcli validate --no-net "${catalog[0]}" >"$work/catalog.log" 2>&1 \
+  || { cat "$work/catalog.log" >&2; die "the AppStream catalog is not valid"; }
 new_key "$work/other"
 if GNUPGHOME="$work/other" "$ROOT/scripts/make-linux-repo.sh" "$work/refused" "${deb[0]}" "${rpm_package[0]}" \
   >/dev/null 2>"$work/refused.log"; then

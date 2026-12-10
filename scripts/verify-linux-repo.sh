@@ -12,6 +12,7 @@
 # Without --site: the published repositories ($LINUX_REPO_URL). With --site: a site
 # scripts/make-linux-repo.sh wrote (before the release); the packages' address is then pointed to it.
 # Distanto must be the version in VERSION, run, have its menu entry and the type of .rdp files registered (the packages' triggers); dnf goes on when the repository is unreachable.
+# Fedora: dnf stores the repository's AppStream catalog for GNOME Software (with <pkgname>).
 # Then, in another clean container, the repositories are set up by hand with the commands of the site's
 # page (index.html; sudo left out, wget of file:// done by curl) and Distanto installed from them: from the
 # repository, with the page's files being the packages' own: when the packages point to this site, without
@@ -142,7 +143,19 @@ for image in "${images[@]}"; do
       distanto --version 2>/dev/null >/tmp/version
       grep -x "Distanto $VERSION" /tmp/version >/dev/null || { cat /tmp/version; echo "not version $VERSION"; exit 1; }
       test -f /usr/share/applications/io.github.jk_sw.Distanto.desktop
-      grep ":application/x-rdp:\*\.rdp$" /usr/share/mime/globs2 >/dev/null' ;;
+      grep ":application/x-rdp:\*\.rdp$" /usr/share/mime/globs2 >/dev/null
+      # Fedora (dnf5): the repository'"'"'s AppStream catalog where GNOME Software reads it, with the
+      # package'"'"'s name (by which it shows the updates as Distanto, not among the system updates).
+      if [[ -f /etc/fedora-release ]]; then
+        dnf install -y libdnf5-plugin-appstream >/tmp/plugin.log 2>&1 || { cat /tmp/plugin.log; exit 1; }
+        # As GNOME Software asks for it (its dnf5 plugin: optional_metadata_types=appstream).
+        dnf makecache --refresh --repo distanto --setopt=optional_metadata_types=appstream >/tmp/catalog.log 2>&1 \
+          || { cat /tmp/catalog.log; exit 1; }
+        catalog=/var/cache/swcatalog/xml/distanto.xml
+        grep "<pkgname>distanto</pkgname>" "$catalog" >/dev/null \
+          && grep "<id>io.github.jk_sw.Distanto</id>" "$catalog" >/dev/null \
+          || { cat /tmp/catalog.log; ls -la /var/cache/swcatalog/xml; echo "no AppStream catalog of Distanto"; exit 1; }
+      fi' ;;
   esac
   "$engine" run --rm -e BASE="$base" -e URL="$LINUX_REPO_URL" -e FINGERPRINT="$trusted" -e VERSION="$version" \
     "${mounts[@]}" "$image" bash -euo pipefail -c "$script" || die "Distanto from the repositories failed in $image"

@@ -21,6 +21,9 @@ public struct DesktopFiles: Sendable {
         self.release = release
     }
 
+    /// The name of the .deb and .rpm package that installs the app.
+    public static let packageName = "distanto"
+
     public var iconName: String { "\(applicationID).svg" }
 
     public var desktopEntryName: String { "\(applicationID).desktop" }
@@ -76,6 +79,9 @@ public struct DesktopFiles: Sendable {
             #"  <url type="homepage">\#(ProjectLinks.sourceCode.absoluteString)</url>"#,
             #"  <url type="bugtracker">\#(ProjectLinks.sourceCode.absoluteString)/issues</url>"#,
             #"  <url type="donation">\#(ProjectLinks.donation.absoluteString)</url>"#,
+            // The DNF repository's AppStream catalog is this component (scripts/make-linux-repo.sh): GNOME
+            // Software matches the package's updates to the app by this name only there, not here.
+            "  <pkgname>\(Self.packageName)</pkgname>",
             #"  <launchable type="desktop-id">\#(desktopEntryName)</launchable>"#,
             "  <provides>",
             "    <binary>distanto</binary>",

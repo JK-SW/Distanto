@@ -69,6 +69,8 @@ bundled="$tree/usr/lib/distanto/lib"
 log "Writing the package's spec"
 metainfo=("$STAGE"/usr/share/metainfo/*.metainfo.xml)
 id="$(basename "${metainfo[0]}" .metainfo.xml)"
+# The DNF repository's AppStream catalog needs it (make-linux-repo.sh, DesktopFiles.packageName).
+grep -q '<pkgname>distanto</pkgname>' "${metainfo[0]}" || die "${metainfo[0]} does not name the package distanto"
 read_metainfo() {
   python3 -I - "${metainfo[0]}" "$1" <<'PY'
 import sys, textwrap, xml.etree.ElementTree as ET
