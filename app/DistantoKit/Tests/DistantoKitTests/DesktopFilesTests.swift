@@ -24,6 +24,7 @@ struct DesktopFilesTests {
         let metainfo = try Self.files().metainfo
         #expect(metainfo.contains("<id>io.example.App</id>"))
         #expect(metainfo.contains("<launchable type=\"desktop-id\">io.example.App.desktop</launchable>"))
+        #expect(metainfo.contains("<pkgname>distanto</pkgname>"))
         #expect(metainfo.contains("<summary xml:lang=\"cs\">Vzdálená plocha s přihlášením čipovou kartou</summary>"))
         // Each paragraph in English, Czech and Slovak; the apostrophe stays as it is.
         #expect(metainfo.components(separatedBy: "<p>").count == 1 + DesktopFiles.description.count)

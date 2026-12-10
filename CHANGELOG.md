@@ -5,6 +5,10 @@ verze se číslují podle [Semantic Versioning](https://semver.org/lang/cs/). Ak
 
 ## [Unreleased]
 
+### Opraveno
+- Linux (Fedora): aplikace Software ukazuje aktualizaci Distanta jako Distanto, ne schovanou mezi aktualizacemi
+  systému.
+
 ## [0.8.1] - 2026-12-10
 
 Opravné vydání pro Mac i Linux: rychlé odpojení po přihlášení kartou, okno vzdálené plochy na displeji, kde je

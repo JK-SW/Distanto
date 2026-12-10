@@ -3,7 +3,7 @@
 #   scripts/make-linux-repo.sh <site directory> <package.deb> <package.rpm>
 # Writes into the (new or empty) site directory:
 #   deb/  APT: dists/stable/{InRelease,Release,Release.gpg,main/binary-ARCH/Packages*}, pool/…/*.deb
-#   rpm/  DNF: ARCH/*.rpm and ARCH/repodata/ (repomd.xml signed: repomd.xml.asc)
+#   rpm/  DNF: ARCH/*.rpm and ARCH/repodata/ (repomd.xml signed: repomd.xml.asc; AppStream catalog)
 #   distanto.asc  the public key
 #   index.html    a page for people: the version, the download and setting the repositories up by hand
 #                 (deb/distanto.sources and rpm/distanto.repo: the packages' own files, taken from them;
@@ -14,14 +14,15 @@
 # attaches that signed file. The key is the only secret key in GNUPGHOME (without a passphrase) and
 # must be the one the packages trust ($LINUX_REPO_KEY, app/linux-repository-key.asc); everything is
 # checked with that public key before it is published.
-# Needs gpg, gpgv, apt-ftparchive (apt-utils), rpmsign, rpmkeys and rpm2cpio (rpm), cpio, createrepo_c.
+# Needs gpg, gpgv, apt-ftparchive (apt-utils), rpmsign, rpmkeys and rpm2cpio (rpm), cpio, createrepo_c
+# (and modifyrepo_c), python3.
 source "$(dirname "$0")/common.sh"
 
 [[ $# -eq 3 ]] || die "usage: $0 <site directory> <package.deb> <package.rpm>"
 site="$1" deb="$2" rpm_package="$3"
 [[ -f $deb && $deb == *.deb ]] || die "$deb is not a .deb package"
 [[ -f $rpm_package && $rpm_package == *.rpm ]] || die "$rpm_package is not an .rpm package"
-for tool in gpg gpgv apt-ftparchive rpm rpmsign rpmkeys rpm2cpio cpio createrepo_c dpkg-deb xz; do
+for tool in gpg gpgv apt-ftparchive rpm rpmsign rpmkeys rpm2cpio cpio createrepo_c modifyrepo_c python3 dpkg-deb xz; do
   command -v "$tool" >/dev/null || die "$tool not found"
 done
 check_repository_key
@@ -104,6 +105,60 @@ rpmsign --addsign --define "_gpg_name $fingerprint" --define "_gpg_digest_algo s
 rpmkeys --dbpath "$work/rpmdb" --checksig "$signed" | grep -q ': digests signatures OK$' \
   || die "the signature of $(basename "$signed") does not verify with $LINUX_REPO_KEY"
 createrepo_c --quiet --checksum sha256 "$rpm_root" >/dev/null || die "createrepo_c failed"
+# The software centre's catalog (AppStream, like RPM Fusion's): Fedora's dnf stores it in
+# /var/cache/swcatalog/xml (libdnf5-plugin-appstream), where GNOME Software matches the package's
+# updates to the app by <pkgname> – without it, it lists them only among the system updates (it does
+# not match by the installed metainfo). The component is the package's own metainfo.
+rpm2cpio "$rpm_package" | cpio --quiet -i --to-stdout './usr/share/metainfo/*.metainfo.xml' >"$work/metainfo.xml" \
+  || die "$rpm_package has no metainfo"
+rpm2cpio "$rpm_package" | cpio --quiet -i --to-stdout './usr/share/applications/*.desktop' >"$work/entry.desktop" \
+  || die "$rpm_package has no menu entry"
+python3 -I - "$work/metainfo.xml" "$work/appstream.xml" "$work/entry.desktop" <<'PY' \
+  || die "cannot write the AppStream catalog"
+import sys, xml.etree.ElementTree as ET
+component = ET.parse(sys.argv[1]).getroot()
+assert component.tag == "component" and component.findtext("pkgname") == "distanto", "no <pkgname>distanto</pkgname>"
+# A catalog translates the whole description, not each paragraph: one <description> per language. The
+# metainfo leaves out a translation that is the same as the source text (DesktopFiles): the source
+# paragraph stands in for it, else the translated description would lack it.
+LANG = "{http://www.w3.org/XML/1998/namespace}lang"
+description = component.find("description")
+paragraphs = []  # each source paragraph with its translations
+for paragraph in description:
+    language = paragraph.attrib.pop(LANG, None)
+    if language is None:
+        paragraphs.append((paragraph, {}))
+    else:
+        paragraphs[-1][1][language] = paragraph
+languages = sorted({language for _, translations in paragraphs for language in translations})
+position = list(component).index(description)
+component.remove(description)
+for offset, language in enumerate([None, *languages]):
+    translated = ET.Element("description", {LANG: language} if language else {})
+    for source, translations in paragraphs:
+        chosen = translations.get(language, source) if language else source
+        copy = ET.SubElement(translated, "p")
+        copy.text = chosen.text
+    component.insert(position + offset, translated)
+# Its icon (installed with the app): the software centre shows it with the update.
+icon = ET.Element("icon", {"type": "stock"})
+icon.text = component.findtext("id")
+component.insert(list(component).index(component.find("launchable")), icon)
+# And its categories, from the menu entry (as a catalog generator adds them).
+entry = dict(line.split("=", 1) for line in open(sys.argv[3], encoding="utf-8").read().splitlines() if "=" in line)
+categories = ET.Element("categories")
+for name in filter(None, entry.get("Categories", "").split(";")):
+    ET.SubElement(categories, "category").text = name
+assert len(categories), "the menu entry has no categories"
+component.insert(list(component).index(icon), categories)
+catalog = ET.Element("components", {"version": "0.16", "origin": "distanto"})
+catalog.append(component)
+ET.indent(catalog)
+ET.ElementTree(catalog).write(sys.argv[2], encoding="UTF-8", xml_declaration=True)
+PY
+modifyrepo_c --no-compress --mdtype=appstream "$work/appstream.xml" "$rpm_root/repodata" >"$work/modifyrepo.log" 2>&1 \
+  || { cat "$work/modifyrepo.log" >&2; die "modifyrepo_c failed"; }
+grep -q '<data type="appstream">' "$rpm_root/repodata/repomd.xml" || die "repomd.xml does not list the AppStream catalog"
 "${sign[@]}" --armor --detach-sign --output "$rpm_root/repodata/repomd.xml.asc" "$rpm_root/repodata/repomd.xml"
 gpgv --keyring "$work/trusted.gpg" "$rpm_root/repodata/repomd.xml.asc" "$rpm_root/repodata/repomd.xml" 2>/dev/null \
   || die "repomd.xml.asc does not verify with $LINUX_REPO_KEY"

@@ -75,6 +75,8 @@ linked="${linked#shlibs:Depends=}"
 
 log "Writing the package's control file"
 metainfo=("$tree"/usr/share/metainfo/*.metainfo.xml)
+# The DNF repository's AppStream catalog needs it (make-linux-repo.sh, DesktopFiles.packageName).
+grep -q '<pkgname>distanto</pkgname>' "${metainfo[0]}" || die "${metainfo[0]} does not name the package distanto"
 description="$(python3 -I - "${metainfo[0]}" <<'PY'
 import sys, textwrap, xml.etree.ElementTree as ET
 LANG = "{http://www.w3.org/XML/1998/namespace}lang"
