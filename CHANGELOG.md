@@ -6,6 +6,8 @@ verze se číslují podle [Semantic Versioning](https://semver.org/lang/cs/). Ak
 ## [Unreleased]
 
 ### Opraveno
+- Linux (např. Ubuntu 26.04 a 26.10): aplikace se už neukončí chybou `_MultiHandle deallocated` hned po spuštění
+  (při kontrole nové verze) ani při ověření brány před připojením.
 - Linux (Fedora): aplikace Software ukazuje aktualizaci Distanta jako Distanto, ne schovanou mezi aktualizacemi
   systému.
 

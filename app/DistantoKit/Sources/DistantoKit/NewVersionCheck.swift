@@ -1,9 +1,5 @@
 public import Foundation
 
-#if canImport(FoundationNetworking)
-    import FoundationNetworking
-#endif
-
 /// Linux: whether a newer version was released (macOS has Sparkle).
 ///
 /// Once a day the app downloads `linux-version.txt` (the version number only) from the latest
@@ -66,13 +62,18 @@ public struct NewVersionCheck {
 
     /// Downloads the published version (a few bytes); `nil` on any failure.
     public static func download(from url: URL = address) async -> String? {
-        var request = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 30)
-        request.setValue("Distanto", forHTTPHeaderField: "User-Agent")
-        let session = URLSession(configuration: .ephemeral)
-        defer { session.finishTasksAndInvalidate() }
-        guard let (data, response) = try? await session.data(for: request),
-            (response as? HTTPURLResponse)?.statusCode == 200, data.count <= 64
-        else { return nil }
+        #if os(Linux)
+            let response = await LinuxHTTP.request(url, .download(limit: 64), timeout: .seconds(30))
+            guard let data = response.downloaded else { return nil }
+        #else
+            var request = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 30)
+            request.setValue("Distanto", forHTTPHeaderField: "User-Agent")
+            let session = URLSession(configuration: .ephemeral)
+            defer { session.finishTasksAndInvalidate() }
+            guard let (data, response) = try? await session.data(for: request),
+                (response as? HTTPURLResponse)?.statusCode == 200, data.count <= 64
+            else { return nil }
+        #endif
         return String(data: data, encoding: .utf8)
     }
 

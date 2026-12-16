@@ -90,6 +90,10 @@ jobs:
       - name: Unit tests (DistantoKit)
         run: swift test --package-path app/DistantoKit
 
+      - name: HTTPS requests with an older and a newer libcurl (Ubuntu 24.04, 26.04)
+        # Released versions, changed on purpose (a new Ubuntu: add it here).
+        run: scripts/test-linux-tls.sh ubuntu:24.04 ubuntu:26.04
+
       - name: Build and test the Linux app
         run: swift test --package-path app/DistantoLinux
 

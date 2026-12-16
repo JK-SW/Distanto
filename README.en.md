@@ -113,6 +113,7 @@ scripts/linux-screenshot.sh shot.png [data directory] [language]   # headless GN
 scripts/stage-linux.sh       # build/linux-root: release build in the installed layout (/usr), checked
 scripts/package-deb.sh       # build/dist/distanto_VERSION_ARCH.deb from it, with its dependencies
 scripts/package-rpm.sh       # build/dist/distanto-VERSION-1.ARCH.rpm from it (Fedora, RHEL 10)
+scripts/test-linux-tls.sh    # the app's HTTPS requests with an older and a newer libcurl (docker or podman)
 scripts/test-linux-repo.sh   # the package repositories end to end (throwaway key; docker or podman)
 scripts/verify-linux-repo.sh [--site dir]   # Distanto from the published (or given) repositories, in containers
 ```
