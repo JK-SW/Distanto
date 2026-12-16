@@ -1,6 +1,5 @@
 #if os(Linux)
     public import Foundation
-    import FoundationNetworking
     import SwiftASN1
     import X509
 
@@ -156,19 +155,7 @@
         /// The issuer's certificate, at most `maximumDownload` (the download stops once it is more).
         static func download(_ url: URL) async -> Data? {
             guard !Task.isCancelled else { return nil }
-            let download = LimitedDownload(limit: maximumDownload)
-            let session = URLSession(configuration: .ephemeral, delegate: download, delegateQueue: nil)
-            let request = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 10)
-            // The task exists before a cancellation can come: one made in an invalidated session stops
-            // the process.
-            let task = session.dataTask(with: request)
-            task.resume()
-            session.finishTasksAndInvalidate()
-            return await withTaskCancellationHandler {
-                await withCheckedContinuation { download.result.start($0) }
-            } onCancel: {
-                task.cancel()
-            }
+            return await LinuxHTTP.request(url, .download(limit: maximumDownload), timeout: .seconds(10)).downloaded
         }
 
         /// The system's bundle of certification authorities: Debian and Ubuntu, Fedora and RHEL,
@@ -205,42 +192,6 @@
 
         func chainMeetsPolicyRequirements(chain _: UnverifiedCertificateChain) async -> PolicyEvaluationResult {
             .meetsPolicy
-        }
-    }
-
-    /// Collects a download up to a limit (a certificate is small; more is cancelled, not kept).
-    private final class LimitedDownload: NSObject, URLSessionDataDelegate, @unchecked Sendable {
-        private let limit: Int
-        private let lock = NSLock()
-        private var data = Data()
-        private var refused = false
-        /// The data, or `nil` (refused, too large, failed or cancelled).
-        let result = ResultLatch<Data?>()
-
-        init(limit: Int) { self.limit = limit }
-
-        func urlSession(
-            _: URLSession, dataTask _: URLSessionDataTask, didReceive response: URLResponse,
-            completionHandler: @escaping (URLSession.ResponseDisposition) -> Void
-        ) {
-            let accepted =
-                (response as? HTTPURLResponse)?.statusCode == 200 && response.expectedContentLength <= Int64(limit)
-            if !accepted { lock.withLock { refused = true } }
-            completionHandler(accepted ? .allow : .cancel)
-        }
-
-        func urlSession(_: URLSession, dataTask: URLSessionDataTask, didReceive received: Data) {
-            let tooLarge = lock.withLock {
-                data.append(received)
-                if data.count > limit { refused = true }
-                return refused
-            }
-            if tooLarge { dataTask.cancel() }
-        }
-
-        func urlSession(_: URLSession, task _: URLSessionTask, didCompleteWithError error: (any Error)?) {
-            let data = lock.withLock { error == nil && !refused ? data : nil }
-            result.finish(data)
         }
     }
 #endif

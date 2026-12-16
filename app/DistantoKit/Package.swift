@@ -19,17 +19,20 @@ let strict: [SwiftSetting] = [
         .package(url: "https://github.com/apple/swift-certificates.git", exact: "1.21.2"),
     ]
     let kitDependencies: [Target.Dependency] = [
-        "CPKCS11", "CSystem", .product(name: "Crypto", package: "swift-crypto"),
+        "CPKCS11", "CSystem", "CCurl", .product(name: "Crypto", package: "swift-crypto"),
         .product(name: "SwiftASN1", package: "swift-asn1"), .product(name: "X509", package: "swift-certificates"),
     ]
     let testDependencies: [Target.Dependency] = [
         "DistantoKit", .product(name: "Crypto", package: "swift-crypto"),
         .product(name: "SwiftASN1", package: "swift-asn1"), .product(name: "X509", package: "swift-certificates"),
     ]
+    // HTTP requests with libcurl (`LinuxHTTP`).
+    let platformTargets: [Target] = [.target(name: "CCurl", linkerSettings: [.linkedLibrary("curl")])]
 #else
     let packageDependencies: [Package.Dependency] = []
     let kitDependencies: [Target.Dependency] = ["CPKCS11"]
     let testDependencies: [Target.Dependency] = ["DistantoKit"]
+    let platformTargets: [Target] = []
 #endif
 
 let package = Package(
@@ -48,6 +51,6 @@ let package = Package(
         .target(name: "DistantoKit", dependencies: kitDependencies, swiftSettings: strict),
         .testTarget(
             name: "DistantoKitTests", dependencies: testDependencies, exclude: ["Fixtures"], swiftSettings: strict),
-    ],
+    ] + platformTargets,
     swiftLanguageModes: [.v6]
 )
