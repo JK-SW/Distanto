@@ -5,6 +5,11 @@ verze se číslují podle [Semantic Versioning](https://semver.org/lang/cs/). Ak
 
 ## [Unreleased]
 
+## [0.8.2] - 2026-12-16
+
+Opravné vydání pro Linux: Distanto jde znovu spustit a připojit na novějších systémech (např. Ubuntu 26.04 a 26.10)
+a na Fedoře se aktualizace v aplikaci Software ukazuje jako Distanto. Na Macu se nic nemění.
+
 ### Opraveno
 - Linux (např. Ubuntu 26.04 a 26.10): aplikace se už neukončí chybou `_MultiHandle deallocated` hned po spuštění
   (při kontrole nové verze) ani při ověření brány před připojením.
