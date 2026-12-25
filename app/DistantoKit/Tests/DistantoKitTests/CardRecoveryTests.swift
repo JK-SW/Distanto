@@ -116,6 +116,87 @@ struct CardRecoveryTests {
         #expect(recovered == 1)
     }
 
+    /// The remote computer resets the card: mute for a moment, then it answers again.
+    @Test func aCardAnsweringAgainIsNotCheckedWhileAConnectionRuns() async throws {
+        defer { cleanUp() }
+        let monitor = try muteCard(afterReset: Self.ready)
+        var connected = true
+        monitor.mayReset = { !connected }
+        try cards.checkPrints(PKCS11ProbeResult(state: .failed(code: PKCS11ProbeResult.timedOutCode)))
+        monitor.module = Self.module
+        await cards.waitForCheck(monitor)
+        try report(.cardInSomeReader(false))
+        try report(.cardInSomeReader(true))
+        #expect(!monitor.isChecking && checks.count == 1)
+        connected = false
+        try report(.cardInSomeReader(false))
+        try report(.cardInSomeReader(true))
+        #expect(monitor.isChecking)
+        await cards.waitForCheck(monitor)
+        #expect(checks.count == 2)
+    }
+
+    /// The module may wait for a card taken out for a long time: nothing is checked without a card, and
+    /// one put in again is not kept waiting.
+    @Test func aCheckOfACardTakenOutIsStopped() async throws {
+        defer { cleanUp() }
+        cards.fake.certificates = [CardMonitorTests.certificate]
+        let monitor = try cards.monitor(checkOutput: Self.ready, checkTakes: "30")
+        try report(.reader("Reader 1", cardIn: true))
+        try report(.cardInSomeReader(true))
+        monitor.module = Self.module
+        #expect(monitor.isChecking)
+        let start = ContinuousClock.now
+        cards.fake.certificates = []
+        try report(.reader("Reader 1", cardIn: false))
+        try report(.cardInSomeReader(false))
+        try report(.tokensChanged)
+        await cards.waitForCheck(monitor)
+        #expect(ContinuousClock.now - start < .seconds(8))
+        #expect(!monitor.isReadingCard && monitor.pkcs11State == nil && monitor.certificates.isEmpty)
+    }
+
+    /// Put in again before the system reports it gone (or another card stays in another reader): the
+    /// check waiting for the card taken out is stopped, and the card is checked anew.
+    @Test(arguments: [true, false])
+    func aCardPutInAgainDoesNotWaitForTheOldCheck(sameReader: Bool) async throws {
+        defer { cleanUp() }
+        cards.fake.certificates = [CardMonitorTests.certificate]
+        let monitor = try cards.monitor(checkOutput: Self.ready, checkTakes: "$(cat '\(cards.checkTakes.path)')")
+        try "30".write(to: cards.checkTakes, atomically: true, encoding: .utf8)
+        if !sameReader { try report(.reader("Reader 2", cardIn: true)) }
+        try report(.reader("Reader 1", cardIn: true))
+        try report(.cardInSomeReader(true))
+        monitor.module = Self.module
+        for _ in 0..<400 where checks.isEmpty { try await Task.sleep(for: .milliseconds(25)) }
+        try "0".write(to: cards.checkTakes, atomically: true, encoding: .utf8)
+        let start = ContinuousClock.now
+        try report(.reader("Reader 1", cardIn: false))
+        if sameReader { try report(.reader("Reader 1", cardIn: true)) }
+        await cards.waitForCheck(monitor)
+        #expect(ContinuousClock.now - start < .seconds(8))
+        #expect(monitor.pkcs11State == .ready && checks.count == 2)
+    }
+
+    /// Another card is taken out while a mute one is about to be reset: it is reset by the next check.
+    @Test func aStoppedResetIsTriedAgain() async throws {
+        defer { cleanUp() }
+        try Self.ready.encoded.write(to: cards.resetResult, atomically: true, encoding: .utf8)
+        cards.fake.certificates = [CardMonitorTests.certificate]
+        // Only the check with the reset takes long, until the card is taken out.
+        let takes = "$(case \"$*\" in (*--reset-mute-cards*) cat '\(cards.checkTakes.path)' ;; (*) echo 0 ;; esac)"
+        try "30".write(to: cards.checkTakes, atomically: true, encoding: .utf8)
+        let monitor = try cards.monitor(checkTakes: takes) { $0.canResetCards = true }
+        try report(.reader("Reader 1", cardIn: true))
+        try report(.reader("Reader 2", cardIn: true))
+        monitor.module = Self.module
+        for _ in 0..<400 where resets == 0 { try await Task.sleep(for: .milliseconds(25)) }
+        try "0".write(to: cards.checkTakes, atomically: true, encoding: .utf8)
+        try report(.reader("Reader 2", cardIn: false))
+        await cards.waitForCheck(monitor)
+        #expect(monitor.pkcs11State == .ready && resets == 2)
+    }
+
     @Test func aWorkingCardIsNeverReset() async throws {
         defer { cleanUp() }
         let monitor = try muteCard(afterReset: Self.ready)

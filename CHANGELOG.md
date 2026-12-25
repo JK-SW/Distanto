@@ -11,6 +11,9 @@ verze se číslují podle [Semantic Versioning](https://semver.org/lang/cs/). Ak
 - Mac: když systém nevydá certifikáty z vložené karty, Distanto si je přečte přímo přes software karty.
 - Problém s kartou se ukazuje jen jednou. Chyba posledního připojení „Na kartě nebyl nalezen certifikát“ zmizí,
   jakmile karta zase funguje.
+- Mac: po zasunutí karty nebo tokenu se hned ukáže „Načítám kartu…“, dřív to někdy chvíli trvalo.
+- Po vytažení karty během jejího načítání se kolečko hned zastaví a karta zasunutá znovu na nic nečeká.
+- Vytažení karty během její kontroly už nezpůsobí hlášení, že se Distanto neočekávaně ukončilo.
 - Mac: Distanto už neradí instalovat software karty, když nainstalovaný software kartu zná.
 
 ## [0.8.2] - 2026-12-16

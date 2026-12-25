@@ -31,6 +31,8 @@ struct CardMonitorTests {
     var checkStarted: URL { directory.appending(path: "started") }
     /// A line for each card check that ran.
     var checksRun: URL { directory.appending(path: "checks") }
+    /// How long the check takes, when a test changes it.
+    var checkTakes: URL { directory.appending(path: "check-takes") }
 
     func checkCount() -> Int {
         ((try? String(contentsOf: checksRun, encoding: .utf8)) ?? "").split(separator: "\n").count

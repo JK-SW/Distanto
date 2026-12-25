@@ -68,6 +68,16 @@ struct PKCS11CardReadingTests {
         #expect(PKCS11Probe.probe(module: module.path(percentEncoded: false)) == read.result)
     }
 
+    /// A thread of the module may outlive `C_Finalize`: its code must stay loaded, or the check crashes.
+    @Test func theModuleStaysLoaded() throws {
+        let directory = FileManager.default.temporaryDirectory.appending(path: "pkcs11-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let path = try Self.fakeModule(in: directory).path(percentEncoded: false)
+        #expect(dlopen(path, RTLD_NOLOAD | RTLD_NOW) == nil)
+        _ = PKCS11CardReading.read(module: path)
+        #expect(dlopen(path, RTLD_NOLOAD | RTLD_NOW) != nil)
+    }
+
     /// A token that is listed but cannot be read, or not to the end (after the computer slept), is not
     /// one without certificates.
     @Test(arguments: ["SESSION_ERROR=CKR_DEVICE_ERROR", "FIND_ERROR_AT=0", "FIND_ERROR_AT=1"])

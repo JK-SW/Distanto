@@ -2,9 +2,19 @@ import Foundation
 
 extension CardCheckRequest {
     /// Does it in a separate process: the middleware is loaded fresh and may hang or crash there.
+    /// Cancelled, the process is stopped at once (as after `timeout`).
     func result(from executable: URL?, timeout: Duration) async -> PKCS11CardReading {
         guard let executable else { return PKCS11CardReading(result: PKCS11ProbeResult(state: .moduleNotLoadable)) }
-        return await withCheckedContinuation { continuation in
+        let running = RunningCheck()
+        return await withTaskCancellationHandler {
+            await result(from: executable, timeout: timeout, running: running)
+        } onCancel: {
+            running.stop()
+        }
+    }
+
+    private func result(from executable: URL, timeout: Duration, running: RunningCheck) async -> PKCS11CardReading {
+        await withCheckedContinuation { continuation in
             let process = Process()
             process.executableURL = executable
             process.arguments = arguments
@@ -27,7 +37,11 @@ extension CardCheckRequest {
                         signal: finished.terminationReason == .uncaughtSignal ? finished.terminationStatus : nil))
             }
             do {
-                try process.run()
+                guard try running.start(process) else {
+                    pipe.fileHandleForReading.readabilityHandler = nil
+                    continuation.resume(returning: PKCS11CardReading(processOutput: "", signal: SIGKILL))
+                    return
+                }
             } catch {
                 pipe.fileHandleForReading.readabilityHandler = nil
                 continuation.resume(returning: PKCS11CardReading(result: PKCS11ProbeResult(state: .moduleNotLoadable)))
@@ -36,10 +50,34 @@ extension CardCheckRequest {
             // A hanging card driver must not block connecting (`checkTimeout`). The check runs in its
             // own process group (the app sets it when started with `checkArgument`), stopped as a
             // whole: a process the driver started goes too (`ProcessGroup.kill`).
-            let group = process.processIdentifier
             DispatchQueue.global().asyncAfter(deadline: .now() + .milliseconds(Int(timeout / .milliseconds(1)))) {
-                if process.isRunning { ProcessGroup.kill(leader: group) }
+                running.stop()
             }
+        }
+    }
+}
+
+/// The check process, stopped from another thread: a check stopped before it started never starts.
+private final class RunningCheck: @unchecked Sendable {
+    private let lock = NSLock()
+    private var process: Process?
+    private var stopped = false
+
+    /// Returns false (nothing started) when the check was stopped already.
+    func start(_ process: Process) throws -> Bool {
+        try lock.withLock {
+            guard !stopped else { return false }
+            try process.run()
+            self.process = process
+            return true
+        }
+    }
+
+    func stop() {
+        lock.withLock {
+            stopped = true
+            guard let process, process.isRunning else { return }
+            ProcessGroup.kill(leader: process.processIdentifier)
         }
     }
 }

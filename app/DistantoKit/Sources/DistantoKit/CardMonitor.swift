@@ -37,7 +37,7 @@ public final class CardMonitor {
     /// What the module said about itself and the card in the last check (diagnostic information).
     public private(set) var moduleInfo: PKCS11ModuleInfo?
     /// The running check, until its result is used (or dropped as outdated).
-    private var checkTask: Task<Void, Never>?
+    private(set) var checkTask: Task<Void, Never>?
     /// PKCS#11 module to check with; set by the app.
     public var module: String? {
         didSet {
@@ -62,7 +62,7 @@ public final class CardMonitor {
     private var readsThroughModule = false
     /// The readers with a card in them, also a mute one (`CardEvent.reader`).
     private var readersWithCard: Set<String> = []
-    private var hasCard: Bool { isCardInReader || !readersWithCard.isEmpty }
+    var hasCard: Bool { isCardInReader || !readersWithCard.isEmpty }
     /// Reading through the module failed this many times in a row (another program may hold the card).
     private var failedReads = 0
     /// A card was put in beside one read through the module and is not read yet.
@@ -72,16 +72,16 @@ public final class CardMonitor {
     static let maximumFailedReads = 3
     /// The card was reset and the module still did not see it: not again and again (a reset may be
     /// reported as a change of the cards) until it was seen, the computer woke up or a connection ended.
-    private var resetTried = false
+    var resetTried = false
     /// A card came or went (`CardEvent.reader`) and the check of the cards now starts when the
     /// change settles (`tokensChanged`): until then no check tells about them.
     private var checkDue = false
     /// How long `currentState` waits for that check to start (the change settles in about a second).
     static let checkDueWait: Duration = .seconds(3)
     /// Changes with the cards and the module: a check started before (`checkGeneration`) is outdated.
-    private var cardsGeneration = 0
-    private var checkGeneration = 0
-    private let platform: CardPlatform
+    var cardsGeneration = 0
+    private(set) var checkGeneration = 0
+    let platform: CardPlatform
     private var demoCard: DemoCard? { platform.demoCard }
     /// The demo card is shown without any card software (`DemoCard.State.noMiddleware`).
     public var demoWithoutMiddleware: Bool { demoCard?.state == .noMiddleware }
@@ -136,7 +136,7 @@ public final class CardMonitor {
 
     private func handle(_ event: CardEvent) {
         // Whatever the order of the events: a card nobody reads or waits for is read in the end.
-        defer { expectCertificates() }
+        defer { settle() }
         switch event {
         case .tokensChanged:
             refresh()
@@ -154,7 +154,7 @@ public final class CardMonitor {
             } else {
                 readersWithCard.remove(reader)
                 cardTakenOut()
-                forgetCertificatesFromModule()
+                forgetCardTakenOut()
             }
             cardsChanged(cardTakenOut: !cardIn)
             onReaderChange?(reader, cardIn)
@@ -210,8 +210,11 @@ public final class CardMonitor {
         // A card came or went and the check of the cards now is due: being read until it ends.
         let read = !checkDue && (!certificates.isEmpty || known)
         if missed { refresh() }
-        // A card that answers again after a check did not find it is checked again.
-        if present, !fromCheck, !certificates.isEmpty || readsThroughModule, let pkcs11State, pkcs11State != .ready {
+        // A card that answers again after a check did not find it is checked again (while a connection
+        // uses the card only once it ended: `connectionEnded`).
+        if present, !fromCheck, mayReset(), !certificates.isEmpty || readsThroughModule, let pkcs11State,
+            pkcs11State != .ready
+        {
             scheduleCheck()
         }
         guard reading.cardInReader(present, hasCertificates: read) else { return }
@@ -423,7 +426,7 @@ public final class CardMonitor {
 /// Reading the certificates through the module.
 extension CardMonitor {
     /// They may be of the card taken out: the system says which are left, or they are read again.
-    private func forgetCertificatesFromModule() {
+    func forgetCertificatesFromModule() {
         guard readsThroughModule else { return }
         readsThroughModule = false
         cardsGeneration += 1
@@ -443,7 +446,7 @@ extension CardMonitor {
     }
 
     /// A card is in a reader, but its certificates are not known and nothing waits for them.
-    private func expectCertificates() {
+    func expectCertificates() {
         guard canReadThroughModule, hasCard, !isWaiting,
             hasUnreadCard || (certificates.isEmpty && !readsThroughModule)
         else { return }
