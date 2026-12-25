@@ -51,6 +51,14 @@ struct HelperIntegrationTests {
         #expect(try Self.clientContains(text), "the client lacks the patch with '\(text)'")
     }
 
+    #if os(macOS)
+        /// Patch 0034: a card that stopped answering while the Mac slept is reset when reconnecting.
+        @Test(.enabled(if: helper != nil))
+        func clientResetsAMuteCard() throws {
+            #expect(try Self.clientContains("does not answer, resetting it"))
+        }
+    #endif
+
     /// Without a working sound output the client connects without sound (`FreeRDPCommand.soundArgument`
     /// names none on Linux): the "fake" output must be built in.
     @Test(.enabled(if: helper != nil))

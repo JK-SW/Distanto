@@ -1,0 +1,122 @@
+--- a/libfreerdp/core/smartcardlogon.c
++++ b/libfreerdp/core/smartcardlogon.c
+@@ -28,6 +28,9 @@
+ #include <winpr/crypto.h>
+ #include <winpr/path.h>
+ #include <winpr/sysinfo.h>
++#ifdef __APPLE__
++#include <winpr/smartcard.h>
++#endif
+ 
+ #include <freerdp/log.h>
+ #include <freerdp/freerdp.h>
+@@ -1161,6 +1164,85 @@
+ 	return TRUE;
+ }
+ 
++#ifdef __APPLE__
++/* After the computer slept a card may stay in the reader without answering: the reader reports it,
++ * but every command gets an empty response until the card is reset (or taken out and inserted
++ * again). GET CHALLENGE changes nothing on a card that answers, whatever it says to it. */
++WINPR_ATTR_NODISCARD
++static BOOL smartcard_is_mute(SCARDHANDLE card, DWORD protocol)
++{
++	const BYTE question[] = { 0x00, 0x84, 0x00, 0x00, 0x08 };
++	BYTE reply[258] = WINPR_C_ARRAY_INIT;
++	DWORD length = sizeof(reply);
++	const SCARD_IO_REQUEST* header = (protocol == SCARD_PROTOCOL_T0) ? SCARD_PCI_T0 : SCARD_PCI_T1;
++
++	const LONG status =
++	    SCardTransmit(card, header, question, sizeof(question), nullptr, reply, &length);
++	if ((status == SCARD_W_UNRESPONSIVE_CARD) || (status == SCARD_E_NOT_TRANSACTED))
++		return TRUE;
++	return (status == SCARD_S_SUCCESS) && (length < 2);
++}
++
++WINPR_ATTR_NODISCARD
++static BOOL smartcard_reset_if_mute(SCARDCONTEXT context, const char* reader)
++{
++	BOOL rc = FALSE;
++	SCARDHANDLE card = 0;
++	DWORD protocol = 0;
++	const DWORD protocols = SCARD_PROTOCOL_T0 | SCARD_PROTOCOL_T1;
++
++	/* Shared: never waits for exclusive use, and fails when another program has it. */
++	if (SCardConnectA(context, reader, SCARD_SHARE_SHARED, protocols, &card, &protocol) !=
++	    SCARD_S_SUCCESS)
++		return FALSE;
++
++	if (smartcard_is_mute(card, protocol))
++	{
++		const LONG status =
++		    SCardReconnect(card, SCARD_SHARE_SHARED, protocols, SCARD_RESET_CARD, &protocol);
++		rc = (status == SCARD_S_SUCCESS);
++		WLog_WARN(TAG, "the smart card in reader '%s' does not answer, resetting it: %s", reader,
++		          SCardGetErrorString(status));
++	}
++	(void)SCardDisconnect(card, SCARD_LEAVE_CARD);
++	return rc;
++}
++
++/* Resets the cards that do not answer in the readers used (`/smartcard:<reader>`, else all; also
++ * all when none has that name: after a sign-in with NLA it is the module's name of its slot, which
++ * need not be the reader's). No PIN is involved. Returns whether any card was reset. */
++WINPR_ATTR_NODISCARD
++static BOOL smartcard_reset_mute_cards(const char* wanted)
++{
++	BOOL rc = FALSE;
++	SCARDCONTEXT context = 0;
++	char readers[4096] = WINPR_C_ARRAY_INIT;
++	DWORD length = sizeof(readers) - 2; /* the list always ends */
++
++	if (SCardEstablishContext(SCARD_SCOPE_SYSTEM, nullptr, nullptr, &context) != SCARD_S_SUCCESS)
++		return FALSE;
++
++	if (SCardListReadersA(context, nullptr, readers, &length) == SCARD_S_SUCCESS)
++	{
++		BOOL listed = FALSE;
++		for (const char* reader = readers; wanted && *reader; reader += strlen(reader) + 1)
++		{
++			if (strstr(reader, wanted))
++				listed = TRUE;
++		}
++		for (const char* reader = readers; *reader; reader += strlen(reader) + 1)
++		{
++			if (listed && !strstr(reader, wanted))
++				continue;
++			if (smartcard_reset_if_mute(context, reader))
++				rc = TRUE;
++		}
++	}
++	(void)SCardReleaseContext(context);
++	return rc;
++}
++#endif
++
+ BOOL smartcard_getCert(const rdpContext* context, SmartcardCertInfo** cert, BOOL gateway)
+ {
+ 	WINPR_ASSERT(context);
+@@ -1176,6 +1258,23 @@
+ 	if (!smartcard_enumerateCerts(settings, &cert_list, &count, gateway))
+ 		return FALSE;
+ 
++#ifdef __APPLE__
++	/* Mostly on a reconnect after the computer slept. Once: a card that stays silent is not reset
++	 * again before the next attempt. */
++	if ((count < 1) && !freerdp_settings_get_bool(settings, FreeRDP_SmartcardEmulation) &&
++	    smartcard_reset_mute_cards(freerdp_settings_get_string(settings, FreeRDP_ReaderName)))
++	{
++		smartcardCertList_Free(cert_list, count);
++		cert_list = nullptr;
++		count = 0;
++		/* Failed: told below as no certificate found, as without the reset. */
++		if (!smartcard_enumerateCerts(settings, &cert_list, &count, gateway))
++			count = 0;
++		WLog_INFO(TAG, "smart card read again after the reset: %" PRIuz " usable certificate(s)",
++		          count);
++	}
++#endif
++
+ 	if (count < 1)
+ 	{
+ 		WLog_ERR(TAG, "no suitable smartcard certificates were found");
