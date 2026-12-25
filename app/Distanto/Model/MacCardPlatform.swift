@@ -17,10 +17,14 @@ extension CardPlatform {
             let demoCard: DemoCard? = nil
         #endif
         let logger = AppLogger.unified(category: "card")
-        return CardPlatform(
+        var platform = CardPlatform(
             readCertificates: MacCardWatch.readCertificates,
             watch: { report in MacCardWatch(logger: logger, report: report) },
             checkExecutable: Bundle.main.executableURL, logger: logger, demoCard: demoCard)
+        platform.certificatesFromModule = MacCardWatch.certificates(readThroughModule:)
+        platform.systemWithholdsCertificates = MacCardWatch.systemWithholdsCertificates
+        platform.canResetCards = true
+        return platform
     }
 }
 
@@ -86,24 +90,54 @@ private final class MacCardWatch {
             guard SecIdentityCopyCertificate(identity, &certificate) == errSecSuccess, let certificate else {
                 return nil
             }
-            let name = SecCertificateCopySubjectSummary(certificate) as String? ?? tokenID
-            let der = SecCertificateCopyData(certificate) as Data
-            let sha1 = Insecure.SHA1.hash(data: der).lowercaseHex
-            let values =
-                SecCertificateCopyValues(
-                    certificate,
-                    [kSecOIDExtendedKeyUsage, kSecOIDX509V1ValidityNotBefore, kSecOIDX509V1ValidityNotAfter] as CFArray,
-                    nil) as? [String: Any] ?? [:]
-            return CardCertificate(
-                tokenID: tokenID, holderName: name, sha1: sha1,
-                extendedKeyUsages: extendedKeyUsages(in: values),
-                notBefore: date(in: values, key: kSecOIDX509V1ValidityNotBefore),
-                notAfter: date(in: values, key: kSecOIDX509V1ValidityNotAfter), der: der)
+            return describe(certificate, tokenID: tokenID)
         }
         .sorted { $0.holderName < $1.holderName }
     }
 
-    private static func extendedKeyUsages(in values: [String: Any]) -> [Data] {
+    /// The system lists identities of a card but does not hand them out (seen with ProID+): asked for
+    /// their attributes it gives some, asked for the identities themselves none.
+    static func systemWithholdsCertificates() -> Bool {
+        let query: [String: Any] = [
+            kSecClass as String: kSecClassIdentity,
+            kSecAttrAccessGroup as String: kSecAttrAccessGroupToken,
+            kSecMatchLimit as String: kSecMatchLimitAll,
+            kSecReturnAttributes as String: true,
+        ]
+        var result: CFTypeRef?
+        guard SecItemCopyMatching(query as CFDictionary, &result) == errSecSuccess else { return false }
+        return (result as? [Any])?.isEmpty == false && readCertificates().isEmpty
+    }
+
+    /// The certificates the check read through the PKCS#11 module: those with a key on the card, and
+    /// sign-in certificates whose key is not shown before logging in (a card may hold the chain too).
+    nonisolated static func certificates(readThroughModule reading: PKCS11CardReading) -> [CardCertificate] {
+        var seen = Set<Data>()
+        return reading.certificates.compactMap { found -> CardCertificate? in
+            guard seen.insert(found.der).inserted,
+                let certificate = SecCertificateCreateWithData(nil, found.der as CFData)
+            else { return nil }
+            let described = describe(certificate, tokenID: "pkcs11:slot-\(found.slot)")
+            return found.hasKey || described.isLogon ? described : nil
+        }
+        .sorted { $0.holderName < $1.holderName }
+    }
+
+    nonisolated private static func describe(_ certificate: SecCertificate, tokenID: String) -> CardCertificate {
+        let der = SecCertificateCopyData(certificate) as Data
+        let values =
+            SecCertificateCopyValues(
+                certificate,
+                [kSecOIDExtendedKeyUsage, kSecOIDX509V1ValidityNotBefore, kSecOIDX509V1ValidityNotAfter] as CFArray,
+                nil) as? [String: Any] ?? [:]
+        return CardCertificate(
+            tokenID: tokenID, holderName: SecCertificateCopySubjectSummary(certificate) as String? ?? tokenID,
+            sha1: Insecure.SHA1.hash(data: der).lowercaseHex, extendedKeyUsages: extendedKeyUsages(in: values),
+            notBefore: date(in: values, key: kSecOIDX509V1ValidityNotBefore),
+            notAfter: date(in: values, key: kSecOIDX509V1ValidityNotAfter), der: der)
+    }
+
+    nonisolated private static func extendedKeyUsages(in values: [String: Any]) -> [Data] {
         guard let eku = values[kSecOIDExtendedKeyUsage as String] as? [String: Any],
             let usages = eku[kSecPropertyKeyValue as String] as? [Data]
         else { return [] }
@@ -111,7 +145,7 @@ private final class MacCardWatch {
     }
 
     /// Validity dates are given as seconds since the reference date (CFAbsoluteTime).
-    private static func date(in values: [String: Any], key: CFString) -> Date? {
+    nonisolated private static func date(in values: [String: Any], key: CFString) -> Date? {
         guard let entry = values[key as String] as? [String: Any],
             let seconds = entry[kSecPropertyKeyValue as String] as? NSNumber
         else { return nil }

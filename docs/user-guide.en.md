@@ -189,6 +189,7 @@ file `~/.config/io.github.jk_sw.Distanto.plist`; delete them if you no longer ne
 | Message | What to do |
 |---|---|
 | No certificate found on the card | Remove the card or token, insert it again and retry. |
+| The card is not available to sign in | The card does not answer, e.g. after the computer woke up. On a Mac Distanto first tries to recover it by itself; if you still see this message, remove the card or token and insert it again. |
 | No smart card software found | Install the software for your card – your IT department can help you with it. |
 | The inserted card cannot be read | The card is in the reader, but the installed software does not know it (e.g. the generic OpenSC instead of the software from the card's issuer), or it is another card. If it is your sign-in card, install the software for it, or remove the card and insert it again. |
 | Wrong PIN | Enter the correct PIN – repeated mistakes lock the card. |

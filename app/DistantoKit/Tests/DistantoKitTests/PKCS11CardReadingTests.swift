@@ -52,21 +52,8 @@ struct PKCS11CardReadingTests {
     /// Which of them the app lists is decided in Swift (`cardCertificates`).
     @Test func readsTheCertificatesOfTheTokens() throws {
         let directory = FileManager.default.temporaryDirectory.appending(path: "pkcs11-\(UUID().uuidString)")
-        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: directory) }
-        let tests = URL(filePath: #filePath).deletingLastPathComponent()
-        let include = tests.appending(path: "../../Sources/CPKCS11/include").standardized
-        let module = directory.appending(path: "fake-pkcs11.so")
-        let compiler = Process()
-        compiler.executableURL = URL(filePath: "/usr/bin/env")
-        compiler.arguments = [
-            "cc", "-shared", "-fPIC", "-I", include.path(percentEncoded: false), "-o",
-            module.path(percentEncoded: false),
-            tests.appending(path: "Fixtures/fake-pkcs11.c").path(percentEncoded: false),
-        ]
-        try compiler.run()
-        compiler.waitUntilExit()
-        try #require(compiler.terminationStatus == 0)
+        let module = try Self.fakeModule(in: directory)
 
         let read = PKCS11CardReading.read(module: module.path(percentEncoded: false))
         #expect(read.result.state == .ready && read.result.reader == "Example Reader 0")
@@ -79,5 +66,44 @@ struct PKCS11CardReadingTests {
             ])
         // The quick check (macOS) does not open a session.
         #expect(PKCS11Probe.probe(module: module.path(percentEncoded: false)) == read.result)
+    }
+
+    /// A token that is listed but cannot be read, or not to the end (after the computer slept), is not
+    /// one without certificates.
+    @Test(arguments: ["SESSION_ERROR=CKR_DEVICE_ERROR", "FIND_ERROR_AT=0", "FIND_ERROR_AT=1"])
+    func aTokenThatCannotBeReadIsNoEmptyOne(define: String) throws {
+        let directory = FileManager.default.temporaryDirectory.appending(path: "pkcs11-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let module = try Self.fakeModule(in: directory, defines: ["-D\(define)"])
+        let read = PKCS11CardReading.read(module: module.path(percentEncoded: false))
+        #expect(read.result.state == .failed(code: 0x30) && read.certificates.isEmpty)
+        #expect(PKCS11Probe.probe(module: module.path(percentEncoded: false)).state == .ready)
+    }
+
+    /// A card of another issuer: the module lists it but does not know it, inserting it again does not help.
+    @Test func aCardTheModuleDoesNotRecognizeIsNoToken() throws {
+        let directory = FileManager.default.temporaryDirectory.appending(path: "pkcs11-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let module = try Self.fakeModule(in: directory, defines: ["-DSESSION_ERROR=CKR_TOKEN_NOT_RECOGNIZED"])
+        #expect(PKCS11CardReading.read(module: module.path(percentEncoded: false)).result.state == .noToken)
+    }
+
+    private static func fakeModule(in directory: URL, defines: [String] = []) throws -> URL {
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        let tests = URL(filePath: #filePath).deletingLastPathComponent()
+        let include = tests.appending(path: "../../Sources/CPKCS11/include").standardized
+        let module = directory.appending(path: "fake-pkcs11.so")
+        let compiler = Process()
+        compiler.executableURL = URL(filePath: "/usr/bin/env")
+        compiler.arguments =
+            ["cc"] + defines + [
+                "-shared", "-fPIC", "-I", include.path(percentEncoded: false), "-o",
+                module.path(percentEncoded: false),
+                tests.appending(path: "Fixtures/fake-pkcs11.c").path(percentEncoded: false),
+            ]
+        try compiler.run()
+        compiler.waitUntilExit()
+        try #require(compiler.terminationStatus == 0)
+        return module
     }
 }

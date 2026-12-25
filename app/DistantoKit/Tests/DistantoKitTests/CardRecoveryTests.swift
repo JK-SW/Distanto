@@ -1,0 +1,161 @@
+import CPKCS11
+import Foundation
+import Testing
+
+@testable import DistantoKit
+
+/// A card that stops answering after the Mac slept, and certificates the system does not hand out.
+@MainActor
+struct CardRecoveryTests {
+    static let module = "/usr/lib/pkcs11.so"
+    static let ready = PKCS11ProbeResult(state: .ready, reader: "Reader 1")
+    let cards: CardMonitorTests
+
+    init() throws { cards = try CardMonitorTests() }
+
+    func cleanUp() { try? FileManager.default.removeItem(at: cards.directory) }
+
+    var checks: [String] {
+        ((try? String(contentsOf: cards.checksRun, encoding: .utf8)) ?? "").split(separator: "\n").map(String.init)
+    }
+    var resets: Int { checks.filter { $0.contains("--reset-mute-cards") }.count }
+
+    /// What the system reports about the cards.
+    func report(_ event: CardEvent) throws {
+        let report = try #require(cards.fake.report)
+        report(event)
+    }
+
+    /// A monitor with a card the system lists and the module does not see until it is reset.
+    func muteCard(afterReset: PKCS11ProbeResult) throws -> CardMonitor {
+        try afterReset.encoded.write(to: cards.resetResult, atomically: true, encoding: .utf8)
+        cards.fake.certificates = [CardMonitorTests.certificate]
+        return try cards.monitor { $0.canResetCards = true }
+    }
+
+    @Test func aMuteCardIsResetOnce() async throws {
+        defer { cleanUp() }
+        let monitor = try muteCard(afterReset: Self.ready)
+        var recovered = 0
+        monitor.onRecovered = { recovered += 1 }
+        monitor.module = Self.module
+        await cards.waitForCheck(monitor)
+        #expect(monitor.pkcs11State == .ready && monitor.tokenReader == "Reader 1" && recovered == 1)
+        #expect(checks.count == 2 && resets == 1)
+
+        // Mute again after the next sleep: reset again.
+        try report(.wokeUp)
+        await cards.waitForCheck(monitor)
+        #expect(monitor.pkcs11State == .ready && resets == 2)
+    }
+
+    @Test func aResetThatDoesNotHelpIsNotRepeated() async throws {
+        defer { cleanUp() }
+        let monitor = try muteCard(afterReset: PKCS11ProbeResult(state: .noToken))
+        monitor.module = Self.module
+        await cards.waitForCheck(monitor)
+        #expect(monitor.pkcs11State == .noToken && resets == 1)
+        // The reset itself may be reported as a change of the cards.
+        let report = try #require(cards.fake.report)
+        cards.fake.certificates = []
+        report(.tokensChanged)
+        cards.fake.certificates = [CardMonitorTests.certificate]
+        report(.tokensChanged)
+        await cards.waitForCheck(monitor)
+        #expect(monitor.pkcs11State == .noToken && checks.count == 3 && resets == 1)
+        report(.wokeUp)
+        await cards.waitForCheck(monitor)
+        #expect(resets == 2)
+    }
+
+    /// The check with the reset hangs: the card is still known to be missing, not ready.
+    @Test func aFailedCheckAfterTheResetSaysNothing() async throws {
+        defer { cleanUp() }
+        let failed = PKCS11ProbeResult(state: .failed(code: PKCS11ProbeResult.timedOutCode))
+        let monitor = try muteCard(afterReset: failed)
+        monitor.module = Self.module
+        await cards.waitForCheck(monitor)
+        #expect(monitor.pkcs11State == .noToken && monitor.needsReinsert && resets == 1)
+    }
+
+    @Test func noResetWhileAConnectionRuns() async throws {
+        defer { cleanUp() }
+        let monitor = try muteCard(afterReset: Self.ready)
+        var connected = true
+        monitor.mayReset = { !connected }
+        monitor.module = Self.module
+        await cards.waitForCheck(monitor)
+        #expect(monitor.pkcs11State == .noToken && resets == 0)
+        // Once it ended the card is checked again and reset.
+        connected = false
+        monitor.connectionEnded(cardNotFound: false)
+        await cards.waitForCheck(monitor)
+        #expect(monitor.pkcs11State == .ready && resets == 1)
+        // A connection that ended with a working card needs no check, one that did not find it does.
+        monitor.connectionEnded(cardNotFound: false)
+        #expect(!monitor.isChecking)
+        monitor.connectionEnded(cardNotFound: true)
+        #expect(monitor.isChecking)
+        await cards.waitForCheck(monitor)
+    }
+
+    /// The remote computer used the card while it was checked (after waking up): the check timed out.
+    @Test func aCheckThatFailedDuringAConnectionIsRepeatedAfterIt() async throws {
+        defer { cleanUp() }
+        let monitor = try muteCard(afterReset: Self.ready)
+        var recovered = 0
+        monitor.onRecovered = { recovered += 1 }
+        try cards.checkPrints(PKCS11ProbeResult(state: .failed(code: PKCS11ProbeResult.timedOutCode)))
+        monitor.module = Self.module
+        await cards.waitForCheck(monitor)
+        #expect(monitor.tokenReader == nil && resets == 0)
+        try cards.checkPrints(Self.ready)
+        monitor.connectionEnded(cardNotFound: false)
+        await cards.waitForCheck(monitor)
+        #expect(monitor.pkcs11State == .ready && monitor.tokenReader == "Reader 1" && resets == 0)
+        #expect(recovered == 1)
+    }
+
+    @Test func aWorkingCardIsNeverReset() async throws {
+        defer { cleanUp() }
+        let monitor = try muteCard(afterReset: Self.ready)
+        var recovered = 0
+        monitor.onRecovered = { recovered += 1 }
+        try cards.checkPrints(Self.ready)
+        monitor.module = Self.module
+        await cards.waitForCheck(monitor)
+        #expect(monitor.pkcs11State == .ready && resets == 0 && recovered == 0)
+    }
+
+    @Test func aPlatformWithoutResetsOnlyChecks() async throws {
+        defer { cleanUp() }
+        cards.fake.certificates = [CardMonitorTests.certificate]
+        let monitor = try cards.monitor()
+        monitor.module = Self.module
+        await cards.waitForCheck(monitor)
+        #expect(monitor.pkcs11State == .noToken && checks == ["--check-card \(Self.module)"])
+    }
+
+    // MARK: - The check process
+
+    @Test(arguments: [true, false], [true, false])
+    func theRequestTravelsAsArguments(resets: Bool, reads: Bool) {
+        let request = CardCheckRequest(module: "/m.dylib", resetsMuteCards: resets, readsCertificates: reads)
+        #expect(CardCheckRequest(arguments: request.arguments) == request)
+    }
+
+    @Test func otherArgumentsAreNoCheck() {
+        #expect(CardCheckRequest(arguments: []) == nil)
+        #expect(CardCheckRequest(arguments: ["--check-card"]) == nil)
+        #expect(CardCheckRequest(arguments: ["--askpass", "/m.dylib"]) == nil)
+        #expect(CardCheckRequest(module: "/nonexistent.dylib").run().hasPrefix("-1 0"))
+    }
+
+    /// Only a card that gives no reply at all is mute; any status (6D00 too) is an answer.
+    @Test func onlyACardWithoutAReplyIsMute() {
+        #expect(cg_card_is_mute(0, 0) == 1)
+        #expect(cg_card_is_mute(0, 2) == 0 && cg_card_is_mute(0, 10) == 0)
+        let sharingViolation = Int32(bitPattern: 0x8010_000B)
+        #expect(cg_card_is_mute(sharingViolation, 0) == 0)
+    }
+}

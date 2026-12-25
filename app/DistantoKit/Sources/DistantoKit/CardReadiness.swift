@@ -19,16 +19,19 @@ public struct InsertedCards: Equatable, Sendable {
     public var isChecking: Bool
     /// A card is in a reader, but its software found nothing on it (`AppModel.cardUnreadable`).
     public var isUnreadable: Bool
+    /// The card software knows the card (`CardMonitor.moduleSeesCard`), also without certificates.
+    public var isKnown: Bool
 
     public init(
         certificates: [CardCertificate] = [], isReading: Bool = false, needsReinsert: Bool = false,
-        isChecking: Bool = false, isUnreadable: Bool = false
+        isChecking: Bool = false, isUnreadable: Bool = false, isKnown: Bool = false
     ) {
         self.certificates = certificates
         self.isReading = isReading
         self.needsReinsert = needsReinsert
         self.isChecking = isChecking
         self.isUnreadable = isUnreadable
+        self.isKnown = isKnown
     }
 }
 
@@ -74,7 +77,7 @@ public enum CardReadiness: Equatable, Sendable {
         if CardCertificate.allLogonCertificatesExpired(cards.certificates, at: date) { return .expired }
         if cards.isReading { return .reading }
         if cards.isUnreadable, cards.certificates.isEmpty { return .unreadableCard }
-        return cards.certificates.isEmpty ? .noCard : .noSignInCertificate
+        return cards.certificates.isEmpty && !cards.isKnown ? .noCard : .noSignInCertificate
     }
 
     public var tone: StatusTone {

@@ -5,6 +5,14 @@ verze se číslují podle [Semantic Versioning](https://semver.org/lang/cs/). Ak
 
 ## [Unreleased]
 
+### Opraveno
+- Mac: karta nebo token, které po probuzení počítače přestaly odpovídat, se samy obnoví. Už je není potřeba
+  vytahovat a znovu zasouvat.
+- Mac: když systém nevydá certifikáty z vložené karty, Distanto si je přečte přímo přes software karty.
+- Problém s kartou se ukazuje jen jednou. Chyba posledního připojení „Na kartě nebyl nalezen certifikát“ zmizí,
+  jakmile karta zase funguje.
+- Mac: Distanto už neradí instalovat software karty, když nainstalovaný software kartu zná.
+
 ## [0.8.2] - 2026-12-16
 
 Opravné vydání pro Linux: Distanto jde znovu spustit a připojit na novějších systémech (např. Ubuntu 26.04 a 26.10)

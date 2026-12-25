@@ -184,6 +184,7 @@ a v souboru `~/.config/io.github.jk_sw.Distanto.plist`; smažte je, pokud je už
 | Hlášení | Co dělat |
 |---|---|
 | Na kartě nebyl nalezen certifikát | Vytáhněte kartu/token, znovu zasuňte a zkuste znovu. |
+| Karta teď není k přihlášení dostupná | Karta neodpovídá, např. po probuzení počítače. Na Macu ji Distanto nejdřív zkusí samo obnovit; když se hláška přesto ukáže, kartu/token vytáhněte a znovu zasuňte. |
 | Software pro čipovou kartu nebyl nalezen | Nainstalujte software určený pro vaši kartu – poradí vám s ním IT oddělení. |
 | Vloženou kartu nelze přečíst | Karta je ve čtečce, ale nainstalovaný software ji nezná (např. obecný OpenSC místo software od vydavatele karty), nebo jde o jinou kartu. Pokud je to vaše přihlašovací karta, nainstalujte software určený pro ni, případně kartu vytáhněte a znovu zasuňte. |
 | Chybný PIN | Zadejte správný PIN – opakované chyby kartu zablokují. |

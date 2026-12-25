@@ -17,7 +17,7 @@ enum Main {
         let arguments = CommandLine.arguments.dropFirst()
         if arguments.first == PINPrompt.argument {
             PINPrompt.run(arguments: Array(arguments.dropFirst()))
-        } else if arguments.first == CardMonitor.checkArgument, let module = arguments.dropFirst().first {
+        } else if let check = CardCheckRequest(arguments: Array(arguments)) {
             // Separate short-lived process: the middleware is loaded fresh and never stays in the app.
             // Its own process group: if the card driver hangs, Distanto stops it together with any
             // process the driver started (`CardMonitor.check`).
@@ -25,7 +25,7 @@ enum Main {
             // The card's driver may write to the output too: only the result goes there.
             let output = ReservedOutput.reserve()
             // The app may have stopped waiting (quit, a newer check): SIGPIPE then ends this process quietly.
-            try? output.write(contentsOf: Data((PKCS11Probe.probe(module: module).encoded + "\n").utf8))
+            try? output.write(contentsOf: Data((check.run() + "\n").utf8))
             exit(0)
         } else {
             if let running = SingleInstance.otherInstance() {

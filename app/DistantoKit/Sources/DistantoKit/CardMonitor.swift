@@ -1,52 +1,5 @@
-public import Foundation
+import Foundation
 public import Observation
-
-/// What the platform reports about the cards (`CardPlatform.watch`).
-public enum CardEvent: Sendable {
-    /// A card (token) was inserted or removed: the certificates may have changed.
-    case tokensChanged
-    /// The computer woke up: the middleware may need a moment, the cards are read again.
-    case wokeUp
-    /// A card is in some reader (`true`: being read or readable) or in none (`ReaderSlots`).
-    case cardInSomeReader(Bool)
-    /// A card was put in this reader (`true`) or taken out, or the reader was unplugged with it.
-    case reader(String, cardIn: Bool)
-}
-
-/// What the card monitor needs from the platform.
-public struct CardPlatform: Sendable {
-    /// The certificates with a private key on all inserted cards, read without the PIN.
-    public var readCertificates: @MainActor @Sendable () -> [CardCertificate]
-    /// Starts reporting the events; what it returns keeps the watching going (kept by the monitor).
-    public var watch: @MainActor @Sendable (@escaping @MainActor @Sendable (CardEvent) -> Void) -> AnyObject?
-    /// The app's executable, run with `CardMonitor.checkArgument` to check a card in its own process.
-    public var checkExecutable: URL?
-    /// Where no system store lists the card's certificates (Linux): the check reads them through the
-    /// module (`PKCS11CardReading`) and this describes them; `readCertificates` is then not used.
-    public var certificatesFromCheck: (@Sendable (PKCS11CardReading) -> [CardCertificate])?
-    /// How long a check may take before it is stopped (reading the certificates takes longer).
-    public var checkTimeout: Duration
-    public var logger: AppLogger
-    /// Shows a made-up card instead of the real ones (debug builds only: screenshots of the
-    /// documentation, UI tests).
-    public var demoCard: DemoCard?
-
-    public init(
-        readCertificates: @escaping @MainActor @Sendable () -> [CardCertificate],
-        watch: @escaping @MainActor @Sendable (@escaping @MainActor @Sendable (CardEvent) -> Void) -> AnyObject?,
-        checkExecutable: URL?, logger: AppLogger, demoCard: DemoCard? = nil,
-        certificatesFromCheck: (@Sendable (PKCS11CardReading) -> [CardCertificate])? = nil,
-        checkTimeout: Duration = PKCS11ProbeResult.checkTimeout
-    ) {
-        self.readCertificates = readCertificates
-        self.watch = watch
-        self.checkExecutable = checkExecutable
-        self.certificatesFromCheck = certificatesFromCheck
-        self.checkTimeout = checkTimeout
-        self.logger = logger
-        self.demoCard = demoCard
-    }
-}
 
 /// Watches smart cards and tokens (the platform reports them) and lists their sign-in
 /// certificates. Insertion and removal are reported by the system, so nothing is polled and the
@@ -64,6 +17,10 @@ public final class CardMonitor {
 
     /// Called after the set of inserted cards changed.
     public var onChange: (() -> Void)?
+    /// Called when the module sees the card again that it did not see before.
+    public var onRecovered: (() -> Void)?
+    /// Whether the cards may be reset now: not while a connection uses them.
+    public var mayReset: () -> Bool = { true }
     /// Called when a card was put in a reader (`true`) or taken out (`CardEvent.reader`).
     public var onReaderChange: ((String, Bool) -> Void)?
 
@@ -87,11 +44,35 @@ public final class CardMonitor {
             guard oldValue != module, demoCard == nil else { return }
             cardsGeneration += 1
             forgetCheck()  // it was the other module's
-            scheduleCheck()
+            if readsThroughModule {
+                // What the other module read. The system is known to give nothing: no need to wait again.
+                readsThroughModule = false
+                show([])
+                systemGaveNoCertificates()
+            } else {
+                scheduleCheck()
+                expectCertificates()  // reading may have given up without a module
+            }
         }
     }
     nonisolated public static let checkArgument = "--check-card"
     private var checkPending = false
+    /// The system gave no certificates of the card in the reader: the check reads them through the
+    /// module (`CardPlatform.certificatesFromModule`), until the system gives them or the card is gone.
+    private var readsThroughModule = false
+    /// The readers with a card in them, also a mute one (`CardEvent.reader`).
+    private var readersWithCard: Set<String> = []
+    private var hasCard: Bool { isCardInReader || !readersWithCard.isEmpty }
+    /// Reading through the module failed this many times in a row (another program may hold the card).
+    private var failedReads = 0
+    /// A card was put in beside one read through the module and is not read yet.
+    private var hasUnreadCard = false
+    /// Certificates of a card in a reader are awaited from the system (`scheduleGivingUp`).
+    private(set) var isWaiting = false
+    static let maximumFailedReads = 3
+    /// The card was reset and the module still did not see it: not again and again (a reset may be
+    /// reported as a change of the cards) until it was seen, the computer woke up or a connection ended.
+    private var resetTried = false
     /// A card came or went (`CardEvent.reader`) and the check of the cards now starts when the
     /// change settles (`tokensChanged`): until then no check tells about them.
     private var checkDue = false
@@ -112,18 +93,24 @@ public final class CardMonitor {
     /// A card is in some reader (`CardEvent.cardInSomeReader`), whether or not its software reads it.
     public private(set) var isCardInReader = false
     /// A card is in a reader, but the card software found nothing on it: no certificates, nothing being
-    /// read or checked any more, and the module (when it checked: Linux) saw no token or one without
-    /// certificates. Most likely the software does not know this card (a generic one, not the
-    /// issuer's), or it is another card. A check that failed (timed out, the card busy) or a module
-    /// that cannot be loaded says nothing about the card: not this.
+    /// read or checked any more, and the module (when it checked) saw no token or one without
+    /// certificates (Linux; on macOS see `moduleSeesCard`). Most likely the software does not know this
+    /// card (a generic one, not the issuer's), or it is another card. A check that failed (timed out, the
+    /// card busy) or a module that cannot be loaded says nothing about the card: not this.
     public var foundNothingOnCard: Bool {
         guard isCardInReader, certificates.isEmpty, !isReadingCard, !isCheckPending else { return false }
         switch pkcs11State {
-        case nil, .noToken, .ready: return true
+        case .ready: return !moduleSeesCard
+        case nil, .noToken: return true
         case .failed, .moduleNotLoadable: return false
         }
     }
+    /// The system gave no certificates, but its module knows the card (macOS): the card software is
+    /// installed and works, the card only has no certificate.
+    public var moduleSeesCard: Bool { readsThroughModule && pkcs11State == .ready }
     private var readingGiveUp: Task<Void, Never>?
+    /// How long the system may take to hand out certificates it already lists.
+    static let withheldGivesUpAfter: Duration = .seconds(3)
     /// Keeps the platform's watching going.
     private var watching: AnyObject?
     /// When a card was last taken out of a reader (`CardEvent.reader`).
@@ -148,19 +135,40 @@ public final class CardMonitor {
     }
 
     private func handle(_ event: CardEvent) {
+        // Whatever the order of the events: a card nobody reads or waits for is read in the end.
+        defer { expectCertificates() }
         switch event {
         case .tokensChanged:
             refresh()
         case .wokeUp:
+            resetTried = false
+            failedReads = 0
             // The middleware may need a moment after waking up: check again, also the same cards.
             if !refresh() { scheduleCheck() }
         case .cardInSomeReader(let present):
             cardInReader(present)
         case .reader(let reader, let cardIn):
-            if !cardIn { cardTakenOut() }
+            if cardIn {
+                readersWithCard.insert(reader)
+                cardPutIn()
+            } else {
+                readersWithCard.remove(reader)
+                cardTakenOut()
+                forgetCertificatesFromModule()
+            }
             cardsChanged(cardTakenOut: !cardIn)
             onReaderChange?(reader, cardIn)
         }
+    }
+
+    /// A connection ended. When its client did not find the card, or the last check did not find it
+    /// ready – while the connection ran the card is not reset, and the check may have timed out waiting
+    /// for the remote computer to finish with it – the card is checked now.
+    public func connectionEnded(cardNotFound: Bool) {
+        let ready = pkcs11State == nil || pkcs11State == .ready
+        guard demoCard == nil, cardNotFound || !ready else { return }
+        resetTried = false
+        scheduleCheck()
     }
 
     /// With the certificates from the check (Linux): a card put in or taken out of a reader (or
@@ -181,7 +189,7 @@ public final class CardMonitor {
         lastTakenOut = .now
         guard readingAgain else { return }
         readingAgain = false
-        readingGiveUp?.cancel()
+        stopWaiting()
         reading.gaveUp()
     }
 
@@ -193,7 +201,7 @@ public final class CardMonitor {
         isCardInReader = present
         readingAgain = false
         let fromCheck = platform.certificatesFromCheck != nil
-        readingGiveUp?.cancel()
+        stopWaiting()
         // A check of the cards now already told what is on them (the readers found at start, after
         // the first check): nothing is being read. Not when it found no card, but one is in a reader
         // now (put in right after it): that card is checked.
@@ -202,23 +210,51 @@ public final class CardMonitor {
         // A card came or went and the check of the cards now is due: being read until it ends.
         let read = !checkDue && (!certificates.isEmpty || known)
         if missed { refresh() }
+        // A card that answers again after a check did not find it is checked again.
+        if present, !fromCheck, !certificates.isEmpty || readsThroughModule, let pkcs11State, pkcs11State != .ready {
+            scheduleCheck()
+        }
         guard reading.cardInReader(present, hasCertificates: read) else { return }
         scheduleGivingUp()
     }
 
     /// Reading the card ends after a while even when no certificates come.
     private func scheduleGivingUp() {
-        readingGiveUp?.cancel()
+        stopWaiting()
+        isWaiting = true
         let fromCheck = platform.certificatesFromCheck != nil
         // With the certificates from the check, its result ends the reading; this only in case
         // (without a module no check runs).
-        let givesUpAfter =
+        var givesUpAfter =
             fromCheck && module != nil ? platform.checkTimeout + .seconds(5) : CardReadingState.givesUpAfter
+        if canReadThroughModule, platform.systemWithholdsCertificates() {
+            givesUpAfter = Self.withheldGivesUpAfter
+        }
         readingGiveUp = Task { [weak self] in
             try? await Task.sleep(for: givesUpAfter)
             guard !Task.isCancelled else { return }
-            self?.reading.gaveUp()
+            self?.systemGaveNoCertificates()
         }
+    }
+
+    private func stopWaiting() {
+        readingGiveUp?.cancel()
+        isWaiting = false
+    }
+
+    private var canReadThroughModule: Bool { platform.certificatesFromModule != nil && module != nil }
+
+    /// Reading took too long: the module may still read the card ("reading" until that check ends).
+    func systemGaveNoCertificates() {
+        stopWaiting()
+        hasUnreadCard = false
+        guard canReadThroughModule, hasCard, certificates.isEmpty || readsThroughModule else {
+            reading.gaveUp()
+            return
+        }
+        logger.info("The system gives no certificates of the card: reading them through the module")
+        readsThroughModule = true
+        scheduleCheck()
     }
 
     /// Re-reads the certificates of all inserted cards.
@@ -235,6 +271,15 @@ public final class CardMonitor {
             return true
         }
         let found = platform.readCertificates()
+        // Those read through the module stay while the system gives none and the card is not taken out.
+        if found.isEmpty, readsThroughModule {
+            // The card may answer again, or the module read it now.
+            guard let pkcs11State, pkcs11State != .ready, checkTask == nil else { return false }
+            scheduleCheck()
+            return true
+        }
+        readsThroughModule = false
+        hasUnreadCard = false
         guard found != certificates else { return false }
         use(found: found)
         return true
@@ -255,7 +300,7 @@ public final class CardMonitor {
         // was just taken out (another one stays in another reader): they were that card's.
         let justTakenOut = lastTakenOut.map { ContinuousClock.now - $0 < Self.takenOutWindow } ?? false
         if found.isEmpty, !certificates.isEmpty, isCardInReader, platform.certificatesFromCheck == nil,
-            !justTakenOut, reading.cardInReader(true, hasCertificates: false)
+            !readsThroughModule, !justTakenOut, reading.cardInReader(true, hasCertificates: false)
         {
             readingAgain = true
             scheduleGivingUp()
@@ -264,7 +309,7 @@ public final class CardMonitor {
         certificates = found
         confirmedSHA1s.formIntersection(found.map(\.sha1))
         reading.certificatesChanged(found: !found.isEmpty)
-        if !found.isEmpty { readingGiveUp?.cancel() }
+        if !found.isEmpty { stopWaiting() }
         onChange?()
     }
 
@@ -281,7 +326,7 @@ public final class CardMonitor {
         checkDue = false  // this one is of the cards now
         let fromCheck = platform.certificatesFromCheck
         // With the certificates from the check, it runs also without any known yet.
-        guard let module, fromCheck != nil || !certificates.isEmpty else {
+        guard let module, fromCheck != nil || readsThroughModule || !certificates.isEmpty else {
             forgetCheck()
             if fromCheck != nil, !certificates.isEmpty { use(found: []) }  // no module: no card to read
             return
@@ -291,15 +336,28 @@ public final class CardMonitor {
             return
         }
         let executable = platform.checkExecutable
-        let timeout = platform.checkTimeout
+        let describe = fromCheck ?? (readsThroughModule ? platform.certificatesFromModule : nil)
+        // On Linux the check always reads the certificates; it needs no option for that.
+        var request = CardCheckRequest(module: module, readsCertificates: fromCheck == nil && describe != nil)
+        let timeout = request.readsCertificates ? PKCS11CardReading.readTimeout : platform.checkTimeout
         checkGeneration = cardsGeneration
         let generation = cardsGeneration
         checkTask = Task { [weak self] in
-            let reading = await Self.check(module: module, executable: executable, timeout: timeout)
+            var reading = await request.result(from: executable, timeout: timeout)
+            let reset = request.mayNeedReset(reading.result.state) && self?.startReset(generation: generation) == true
+            if reset {
+                request.resetsMuteCards = true
+                let again = await request.result(from: executable, timeout: timeout)
+                // One that failed (timed out) says nothing: what the first one found stands.
+                if case .failed = again.result.state {} else { reading = again }
+            }
             var found: [CardCertificate]?
-            if let fromCheck { found = await Task.detached { fromCheck(reading) }.value }
+            if let describe {
+                let reading = reading
+                found = await Task.detached { describe(reading) }.value
+            }
             guard let self else { return }
-            use(reading.result, found: found, generation: generation)
+            use(reading.result, found: found, generation: generation, afterReset: reset)
             self.checkTask = nil
             if self.checkPending {
                 self.checkPending = false
@@ -308,9 +366,19 @@ public final class CardMonitor {
         }
     }
 
+    /// The module sees no card: whether to check once more, resetting a card that does not answer.
+    private func startReset(generation: Int) -> Bool {
+        guard platform.canResetCards, !resetTried, generation == cardsGeneration, mayReset() else { return false }
+        resetTried = true
+        logger.info("PKCS#11 check: no card, checking again after resetting a card that does not answer")
+        return true
+    }
+
     /// The result of a check of the cards of `generation` (dropped if they changed meanwhile), with
     /// the certificates it read (`certificatesFromCheck`).
-    private func use(_ result: PKCS11ProbeResult, found: [CardCertificate]?, generation: Int) {
+    private func use(
+        _ result: PKCS11ProbeResult, found: [CardCertificate]?, generation: Int, afterReset: Bool = false
+    ) {
         let reader = result.reader ?? "-"
         let state = result.state.encoded
         guard generation == cardsGeneration else {
@@ -319,24 +387,16 @@ public final class CardMonitor {
             return
         }
         logger.info("PKCS#11 check: \(public: state), reader \(public: reader)")
-        if let found {
-            // This check is of these cards: no other one is started for them. One that failed (timed
-            // out, crashed, the card busy) says nothing about them: the certificates stay. A module
-            // that cannot be loaded reaches no card: those read through another one go.
-            switch result.state {
-            case .ready, .noToken, .moduleNotLoadable:
-                logger.info("Certificates on the card: \(found.count)")
-                if found != certificates { show(found) }
-            case .failed:
-                break
-            }
-            reading.gaveUp()  // read (or failed): "reading the card" ends
-        }
+        if let found { use(found, of: result.state) }
         guard generation == cardsGeneration else { return }  // `onChange` set another module
+        let wasReady = pkcs11State == nil || pkcs11State == .ready
+        let recovered = result.state == .ready && (afterReset || !wasReady)
         pkcs11State = result.state
+        if result.state == .ready { resetTried = false }
         if result.state == .ready { confirmedSHA1s.formUnion(certificates.map(\.sha1)) }
         tokenReader = result.reader
         moduleInfo = result.info  // of this module and card only
+        if recovered { onRecovered?() }
     }
 
     /// The result of the last check; waits while a check is in progress or due after a card came or
@@ -358,76 +418,78 @@ public final class CardMonitor {
         }
         return pkcs11State.map { PKCS11ProbeResult(state: $0, reader: tokenReader, info: moduleInfo) }
     }
-
-    nonisolated private static func check(
-        module: String, executable: URL?, timeout: Duration
-    ) async -> PKCS11CardReading {
-        guard let executable else { return PKCS11CardReading(result: PKCS11ProbeResult(state: .moduleNotLoadable)) }
-        return await withCheckedContinuation { continuation in
-            let process = Process()
-            process.executableURL = executable
-            process.arguments = [checkArgument, module]
-            let pipe = Pipe()
-            process.standardOutput = pipe
-            process.standardError = FileHandle.nullDevice
-            // Read while it runs: the certificates may not fit in the pipe, and the check would wait.
-            let output = OutputBuffer()
-            pipe.fileHandleForReading.readabilityHandler = { handle in
-                // At the end of the output nothing more comes: stop asking (else it is asked again and again).
-                if !output.read({ handle.availableData }) { handle.readabilityHandler = nil }
-            }
-            process.terminationHandler = { finished in
-                // Not to the end of the output: a process the card driver started may hold the pipe.
-                output.finish { pipe.fileHandleForReading.readAvailableWithoutWaiting() }
-                pipe.fileHandleForReading.readabilityHandler = nil
-                continuation.resume(
-                    returning: PKCS11CardReading(
-                        processOutput: String(bytes: output.data, encoding: .utf8) ?? "",
-                        signal: finished.terminationReason == .uncaughtSignal ? finished.terminationStatus : nil))
-            }
-            do {
-                try process.run()
-            } catch {
-                pipe.fileHandleForReading.readabilityHandler = nil
-                continuation.resume(returning: PKCS11CardReading(result: PKCS11ProbeResult(state: .moduleNotLoadable)))
-                return
-            }
-            // A hanging card driver must not block connecting (`checkTimeout`). The check runs in its
-            // own process group (the app sets it when started with `checkArgument`), stopped as a
-            // whole: a process the driver started goes too (`ProcessGroup.kill`).
-            let group = process.processIdentifier
-            DispatchQueue.global().asyncAfter(deadline: .now() + .milliseconds(Int(timeout / .milliseconds(1)))) {
-                if process.isRunning { ProcessGroup.kill(leader: group) }
-            }
-        }
-    }
 }
 
-/// The output of the check process, collected while it runs (on the pipe's handler thread) and the
-/// rest when it ended, one after the other in order; nothing is read after the end.
-private final class OutputBuffer: @unchecked Sendable {
-    private let lock = NSLock()
-    private var collected = Data()
-    private var finished = false
-
-    var data: Data { lock.withLock { collected } }
-
-    /// `available`: what the pipe has now (it is readable, so this does not wait). Returns false at
-    /// the end of the output or after `finish`: nothing more to read here.
-    func read(_ available: () -> Data) -> Bool {
-        lock.withLock {
-            guard !finished else { return false }
-            let data = available()
-            collected.append(data)
-            return !data.isEmpty
-        }
+/// Reading the certificates through the module.
+extension CardMonitor {
+    /// They may be of the card taken out: the system says which are left, or they are read again.
+    private func forgetCertificatesFromModule() {
+        guard readsThroughModule else { return }
+        readsThroughModule = false
+        cardsGeneration += 1
+        forgetCheck()
+        hasUnreadCard = false
+        if !certificates.isEmpty { show([]) }
     }
 
-    /// `rest`: stops the reading on the handler thread and reads what is left without waiting.
-    func finish(_ rest: () -> Data) {
-        lock.withLock {
-            finished = true
-            collected.append(rest())
+    /// The system gives the certificates of a card put in, or they are read through the module after a
+    /// while: also of one put in beside a card read so (what a running check finds is then not all).
+    private func cardPutIn() {
+        guard canReadThroughModule else { return }
+        failedReads = 0
+        guard readsThroughModule else { return }
+        cardsGeneration += 1
+        hasUnreadCard = true
+    }
+
+    /// A card is in a reader, but its certificates are not known and nothing waits for them.
+    private func expectCertificates() {
+        guard canReadThroughModule, hasCard, !isWaiting,
+            hasUnreadCard || (certificates.isEmpty && !readsThroughModule)
+        else { return }
+        // A mute card is not being read, but the check after a while may reset it.
+        if isCardInReader { _ = reading.cardInReader(true, hasCertificates: !certificates.isEmpty) }
+        scheduleGivingUp()
+    }
+
+    /// Reading through the module failed (timed out, the driver crashed, another program holds the
+    /// card) and no certificates are known: tried again a few times. Returns whether it will be.
+    private func readAgain(after state: PKCS11CardState) -> Bool {
+        guard case .failed = state else {
+            failedReads = 0
+            return false
         }
+        guard readsThroughModule, certificates.isEmpty, hasCard else { return false }
+        failedReads += 1
+        guard failedReads < Self.maximumFailedReads else { return false }
+        scheduleGivingUp()
+        return true
+    }
+
+    /// The card is in the reader and known to the system or its software, but cannot be used now: it
+    /// has to be inserted again. (A check that failed says nothing about certificates already known.)
+    public var needsReinsert: Bool {
+        if !certificates.isEmpty { return pkcs11State == .noToken }
+        guard hasCard, !isReadingCard, !isCheckPending, case .failed(let code) = pkcs11State else { return false }
+        return readsThroughModule || code > 0  // Linux: the card's software reported an error
+    }
+
+    /// The certificates a check read (`certificatesFromCheck`, `certificatesFromModule`).
+    private func use(_ found: [CardCertificate], of state: PKCS11CardState) {
+        // This check is of these cards: no other one is started for them. One that failed (timed
+        // out, crashed, the card busy) says nothing about them: the certificates stay. A module
+        // that cannot be loaded reaches no card: those read through another one go.
+        switch state {
+        // Read through the module (macOS): a card not seen for a moment keeps them, as those the
+        // system lists, and is told to be inserted again.
+        case .noToken where readsThroughModule: break
+        case .ready, .noToken, .moduleNotLoadable:
+            logger.info("Certificates on the card: \(found.count)")
+            if found != certificates { show(found) }
+        case .failed:
+            break
+        }
+        // Read (or failed): "reading the card" ends, unless it is tried again.
+        if !readAgain(after: state) { reading.gaveUp() }
     }
 }
