@@ -8,6 +8,8 @@ verze se číslují podle [Semantic Versioning](https://semver.org/lang/cs/). Ak
 ### Opraveno
 - Mac: karta nebo token, které po probuzení počítače přestaly odpovídat, se samy obnoví. Už je není potřeba
   vytahovat a znovu zasouvat.
+- Mac: když se vzdálená plocha po probuzení počítače obnovuje, nevadí jí karta, která přestala odpovídat. Dřív se
+  obnovení nepodařilo a bylo potřeba připojit se znovu.
 - Mac: když systém nevydá certifikáty z vložené karty, Distanto si je přečte přímo přes software karty.
 - Problém s kartou se ukazuje jen jednou. Chyba posledního připojení „Na kartě nebyl nalezen certifikát“ zmizí,
   jakmile karta zase funguje.

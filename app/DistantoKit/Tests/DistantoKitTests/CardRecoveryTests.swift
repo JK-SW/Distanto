@@ -87,8 +87,10 @@ struct CardRecoveryTests {
         await cards.waitForCheck(monitor)
         #expect(monitor.pkcs11State == .noToken && resets == 0)
         // Once it ended the card is checked again and reset.
+        #expect(monitor.needsReinsert)
         connected = false
         monitor.connectionEnded(cardNotFound: false)
+        #expect(monitor.isChecking && !monitor.needsReinsert)  // not told before the new check
         await cards.waitForCheck(monitor)
         #expect(monitor.pkcs11State == .ready && resets == 1)
         // A connection that ended with a working card needs no check, one that did not find it does.
@@ -195,6 +197,24 @@ struct CardRecoveryTests {
         try report(.reader("Reader 2", cardIn: false))
         await cards.waitForCheck(monitor)
         #expect(monitor.pkcs11State == .ready && resets == 2)
+    }
+
+    /// The card answers again while the check after a connection runs: it is checked once more.
+    @Test func aCardAnsweringDuringTheCheckAfterAConnectionIsCheckedAgain() async throws {
+        defer { cleanUp() }
+        let monitor = try muteCard(afterReset: PKCS11ProbeResult(state: .noToken))
+        var connected = true
+        monitor.mayReset = { !connected }
+        monitor.module = Self.module
+        await cards.waitForCheck(monitor)
+        connected = false
+        monitor.connectionEnded(cardNotFound: false)
+        try cards.checkPrints(PKCS11ProbeResult(state: .noToken))
+        try report(.cardInSomeReader(false))
+        try report(.cardInSomeReader(true))
+        await cards.waitForCheck(monitor)
+        // Before the connection ended, after it (with the reset), and for the card answering again.
+        #expect(checks.count == 4 && resets == 1)
     }
 
     @Test func aWorkingCardIsNeverReset() async throws {

@@ -165,8 +165,7 @@ public final class CardMonitor {
     /// ready – while the connection ran the card is not reset, and the check may have timed out waiting
     /// for the remote computer to finish with it – the card is checked now.
     public func connectionEnded(cardNotFound: Bool) {
-        let ready = pkcs11State == nil || pkcs11State == .ready
-        guard demoCard == nil, cardNotFound || !ready else { return }
+        guard demoCard == nil, cardNotFound || ![nil, .ready].contains(pkcs11State) else { return }
         resetTried = false
         scheduleCheck()
     }
@@ -471,8 +470,9 @@ extension CardMonitor {
 
     /// The card is in the reader and known to the system or its software, but cannot be used now: it
     /// has to be inserted again. (A check that failed says nothing about certificates already known.)
+    /// Not told while a check runs: the card may answer again (reset by the client, or by this check).
     public var needsReinsert: Bool {
-        if !certificates.isEmpty { return pkcs11State == .noToken }
+        if !certificates.isEmpty { return pkcs11State == .noToken && !isCheckPending }
         guard hasCard, !isReadingCard, !isCheckPending, case .failed(let code) = pkcs11State else { return false }
         return readsThroughModule || code > 0  // Linux: the card's software reported an error
     }
