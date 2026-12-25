@@ -16,7 +16,7 @@ final class CardReaderWatcher {
 
     private let manager = TKSmartCardSlotManager.default
     private var namesObservation: NSKeyValueObservation?
-    private var slotObservations: [String: NSKeyValueObservation] = [:]
+    private var slotObservations: [String: KeptObservation<TKSmartCardSlot>] = [:]
     private var slots = ReaderSlots()
     private var cardPresent = false
 
@@ -51,11 +51,28 @@ final class CardReaderWatcher {
 
     private func observe(_ slot: TKSmartCardSlot, named name: String) {
         typealias StateHandler = @Sendable (TKSmartCardSlot, NSKeyValueObservedChange<TKSmartCardSlot.State>) -> Void
+        // Every reported state counts, in order: a card quickly replaced by another one was taken out.
+        // The main queue keeps the order of the system's queue (tasks do not promise it).
         let handler: StateHandler = { [weak self] slot, _ in
             let state = slot.state
-            Task { @MainActor in self?.slot(name, changedTo: state) }
+            let reported = ObjectIdentifier(slot)
+            DispatchQueue.main.async {
+                MainActor.assumeIsolated {
+                    // Not a state of a slot the reader had before.
+                    guard let self, let kept = self.slotObservations[name]?.object,
+                        ObjectIdentifier(kept) == reported
+                    else { return }
+                    self.slot(name, changedTo: state)
+                }
+            }
         }
-        slotObservations[name] = slot.observe(\.state, options: [.initial], changeHandler: handler)
+        // The slot has to be kept: nobody else does, and it would report no change.
+        slotObservations[name] = KeptObservation(of: slot) {
+            $0.observe(\.state, options: [], changeHandler: handler)
+        }
+        // The first state is read here, after the observing started and before any reported change is
+        // handled (`.initial` would report it on this thread, and a change could overtake it).
+        self.slot(name, changedTo: slot.state)
     }
 
     private func slot(_ name: String, changedTo state: TKSmartCardSlot.State) {

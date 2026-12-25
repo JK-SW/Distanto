@@ -73,17 +73,32 @@ struct ReaderSlotsTests {
             pauses.append(slots.lookedUp("Reader", found: false, stillListed: true) ?? .zero)
         }
         #expect(pauses == [.seconds(4), .seconds(8), .seconds(16), .seconds(30), .seconds(30)])
-        // Found and reporting a state: the pauses start again.
+        // Found and usable for a while: the pauses start again.
+        let start = ContinuousClock.now
         _ = slots.listed(["Reader"])
         _ = slots.lookedUp("Reader", found: true, stillListed: true)
-        _ = slots.reader("Reader", changedTo: .empty)
-        _ = slots.listed(["Reader"])
-        _ = slots.reader("Reader", changedTo: .missing)
+        _ = slots.reader("Reader", changedTo: .empty, at: start)
+        let gone = slots.reader("Reader", changedTo: .missing, at: start + ReaderSlots.settledAfter)
+        #expect(gone.lookAgain == .zero)
         _ = slots.listed(["Reader"])
         #expect(slots.lookedUp("Reader", found: false, stillListed: true) == .seconds(1))
         // Gone from the list: nothing to look for.
         _ = slots.listed([])
         #expect(slots.lookedUp("Reader", found: false, stillListed: false) == nil)
+    }
+
+    /// Slots that report a card first and go missing right after are not looked up in a tight loop.
+    @Test func slotsThatKeepGoingMissingAreLookedUpWithPauses() {
+        var slots = ReaderSlots()
+        let start = ContinuousClock.now
+        var pauses: [Duration?] = []
+        for _ in 0..<4 {
+            _ = slots.listed(["Reader"])
+            _ = slots.lookedUp("Reader", found: true, stillListed: true)
+            _ = slots.reader("Reader", changedTo: .validCard, at: start)
+            pauses.append(slots.reader("Reader", changedTo: .missing, at: start + .milliseconds(100)).lookAgain)
+        }
+        #expect(pauses == [.zero, .seconds(1), .seconds(2), .seconds(4)])
     }
 
     /// A reader being looked up is not looked up twice.

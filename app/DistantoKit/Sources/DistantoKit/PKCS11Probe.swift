@@ -184,8 +184,9 @@ public struct PKCS11ProbeResult: Equatable, Sendable {
 }
 
 public enum PKCS11Probe {
-    /// Loads the module, looks at the tokens (no login, no PIN) and unloads it. Takes seconds with
-    /// some middleware, so call it off the main thread – preferably in a separate process.
+    /// Loads the module, looks at the tokens (no login, no PIN). Takes seconds with some
+    /// middleware, and the module stays loaded (its threads may still run): call it in a separate,
+    /// short-lived process.
     public static func probe(module: String) -> PKCS11ProbeResult {
         var result = cg_card_probe(module)
         let state = PKCS11CardState(error: result.error, tokens: Int(result.tokens))

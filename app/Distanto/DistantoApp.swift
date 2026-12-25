@@ -26,7 +26,9 @@ enum Main {
             let output = ReservedOutput.reserve()
             // The app may have stopped waiting (quit, a newer check): SIGPIPE then ends this process quietly.
             try? output.write(contentsOf: Data((check.run() + "\n").utf8))
-            exit(0)
+            // Not `exit`: a thread of the card's module may still run, and the libraries' cleanup would
+            // free what it uses.
+            _exit(0)
         } else {
             if let running = SingleInstance.otherInstance() {
                 // A second copy (another location, `open -n`) would share the log files, the

@@ -43,6 +43,10 @@ public struct ReaderSlots: Equatable, Sendable {
     private var lookingUp: Set<String> = []
     /// Lookups in a row that found no usable slot, for the pause before the next one.
     private var failures: [String: Int] = [:]
+    /// When each watched reader's slot reported its first usable state.
+    private var usableSince: [String: ContinuousClock.Instant] = [:]
+    /// A slot usable this long was a real one: when it goes missing, the pauses start again.
+    static let settledAfter: Duration = .seconds(5)
     /// The longest pause between lookups of a reader that stays listed without a usable slot.
     public static let longestPause: Duration = .seconds(30)
 
@@ -62,6 +66,7 @@ public struct ReaderSlots: Equatable, Sendable {
             if states[gone]?.cardIn == true { changes.append(Change(reader: gone, cardIn: false)) }
             watched.remove(gone)
             states[gone] = nil
+            usableSince[gone] = nil
         }
         failures = failures.filter { names.contains($0.key) }
         let lookUp = names.subtracting(watched).subtracting(lookingUp).sorted()
@@ -81,7 +86,9 @@ public struct ReaderSlots: Equatable, Sendable {
 
     /// A watched reader's state. - Returns: the card's change, if any, and the pause before looking
     /// the reader up again when its slot went missing (`.zero`: at once).
-    public mutating func reader(_ name: String, changedTo state: State) -> (change: Change?, lookAgain: Duration?) {
+    public mutating func reader(
+        _ name: String, changedTo state: State, at now: ContinuousClock.Instant = .now
+    ) -> (change: Change?, lookAgain: Duration?) {
         // A state queued before the reader was forgotten must not bring it back.
         guard watched.contains(name) else { return (nil, nil) }
         let had = states[name]
@@ -92,11 +99,14 @@ public struct ReaderSlots: Equatable, Sendable {
             // Missing after it was there: the reader went away, a new slot may be listed already.
             // Missing at once: looked up too early, look again after a pause.
             guard had != nil else { return (change, failed(name)) }
-            failures[name] = nil
+            // At once only the first time: slots that keep going missing soon are looked up with pauses.
+            let settled = usableSince.removeValue(forKey: name).map { now - $0 >= Self.settledAfter } ?? false
+            guard settled || failures[name] == nil else { return (change, failed(name)) }
+            failures[name] = 0
             return (change, .zero)
         }
         states[name] = state
-        failures[name] = nil
+        if had == nil { usableSince[name] = now }
         // The first state of a reader is no change, unless it already holds a card (plugged in with one).
         let changed = had.map { $0.cardIn != state.cardIn } ?? state.cardIn
         return (changed ? Change(reader: name, cardIn: state.cardIn) : nil, nil)

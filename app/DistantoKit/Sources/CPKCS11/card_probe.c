@@ -228,7 +228,7 @@ static cg_card_probe_result probe(const char* module_path, cg_certificate_matche
 	if (rv != CKR_OK && rv != CKR_CRYPTOKI_ALREADY_INITIALIZED)
 	{
 		result.error = (long)rv;
-		goto unload;
+		return result;
 	}
 
 	CK_INFO library;
@@ -327,6 +327,9 @@ static cg_card_probe_result probe(const char* module_path, cg_certificate_matche
 
 finalize:
 	(void)p11->C_Finalize(NULL);
+	/* An initialized module stays loaded: a thread of its own may still run (ProID+, e.g. when the card is
+	 * taken out meanwhile), and without the module's code it crashes. The process is short-lived. */
+	return result;
 unload:
 	dlclose(module);
 	return result;
