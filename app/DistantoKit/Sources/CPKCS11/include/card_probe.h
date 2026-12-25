@@ -54,7 +54,9 @@ typedef void (*cg_certificate_visitor)(const unsigned char* der, unsigned long l
 
 /// Like `cg_card_probe`, and passes every certificate of every present token to `visit` (read in a
 /// session without logging in: takes seconds with some middleware). Platforms without a system
-/// certificate store (Linux) list the card's certificates this way.
+/// certificate store (Linux) list the card's certificates this way. If no certificate was read
+/// because a token could not be read, or only a part of a token's, `error` says so. A card the module
+/// does not recognize does not count in `tokens`.
 cg_card_probe_result cg_card_probe_reading(const char* module_path, cg_certificate_visitor visit,
                                            void* context);
 

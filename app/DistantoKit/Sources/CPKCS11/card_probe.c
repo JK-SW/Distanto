@@ -39,14 +39,22 @@ static int has_key(CK_FUNCTION_LIST_PTR p11, CK_SESSION_HANDLE session, unsigned
 /// Called for a certificate of a token; nonzero stops.
 typedef int (*certificate_handler)(const unsigned char* der, unsigned long length, int has_key, void* context);
 
+/// Whether the call failed because of the card or its driver, not because of the object asked about.
+static int is_failure(CK_RV rv)
+{
+	return rv != CKR_OK && rv != CKR_ATTRIBUTE_SENSITIVE && rv != CKR_ATTRIBUTE_TYPE_INVALID &&
+	       rv != CKR_BUFFER_TOO_SMALL;
+}
+
 /// The handles of all certificate objects of the session's token (freed by the caller), or NULL.
 static CK_OBJECT_HANDLE* find_certificates(CK_FUNCTION_LIST_PTR p11, CK_SESSION_HANDLE session, CK_ULONG* count,
-                                           int* cut_off)
+                                           int* cut_off, CK_RV* error)
 {
 	*count = 0;
 	CK_OBJECT_CLASS certificate_class = CKO_CERTIFICATE;
 	CK_ATTRIBUTE search[] = { { CKA_CLASS, &certificate_class, sizeof(certificate_class) } };
-	if (p11->C_FindObjectsInit(session, search, 1) != CKR_OK)
+	*error = p11->C_FindObjectsInit(session, search, 1);
+	if (*error != CKR_OK)
 		return NULL;
 	CK_ULONG capacity = 16;
 	CK_OBJECT_HANDLE* objects = malloc(capacity * sizeof(*objects));
@@ -70,7 +78,8 @@ static CK_OBJECT_HANDLE* find_certificates(CK_FUNCTION_LIST_PTR p11, CK_SESSION_
 			objects = larger;
 		}
 		CK_ULONG found = 0;
-		if (p11->C_FindObjects(session, objects + *count, capacity - *count, &found) != CKR_OK || found == 0)
+		*error = p11->C_FindObjects(session, objects + *count, capacity - *count, &found);
+		if (*error != CKR_OK || found == 0)
 			break;
 		*count += found;
 	}
@@ -80,22 +89,33 @@ static CK_OBJECT_HANDLE* find_certificates(CK_FUNCTION_LIST_PTR p11, CK_SESSION_
 
 /// Passes the DER value of the certificates of the token in the slot to `handle` (no login) until it
 /// returns nonzero, and returns that. With `look_for_keys` it also says whether a key is on the
-/// token with the certificate (`has_key`, more searches), else it passes 0.
+/// token with the certificate (`has_key`, more searches), else it passes 0. `error` (may be NULL) gets
+/// the PKCS#11 value when the token could not be read at all: that is no token without certificates.
 static int each_certificate(CK_FUNCTION_LIST_PTR p11, CK_SLOT_ID slot, int look_for_keys, int* cut_off,
-                            certificate_handler handle, void* context)
+                            CK_RV* error, certificate_handler handle, void* context)
 {
 	CK_SESSION_HANDLE session = CK_INVALID_HANDLE;
-	if (p11->C_OpenSession(slot, CKF_SERIAL_SESSION, NULL, NULL, &session) != CKR_OK)
+	CK_RV rv = p11->C_OpenSession(slot, CKF_SERIAL_SESSION, NULL, NULL, &session);
+	if (rv != CKR_OK)
+	{
+		if (error)
+			*error = rv;
 		return 0;
+	}
 	CK_ULONG count = 0;
-	CK_OBJECT_HANDLE* objects = find_certificates(p11, session, &count, cut_off);
+	CK_OBJECT_HANDLE* objects = find_certificates(p11, session, &count, cut_off, &rv);
+	if (error && rv != CKR_OK)
+		*error = rv;
 	int stop = 0;
 	unsigned char value[MAX_CERTIFICATE_LENGTH];
 	unsigned char id[MAX_ID_LENGTH];
 	for (CK_ULONG index = 0; objects && index < count && !stop; index++)
 	{
 		CK_ATTRIBUTE attribute = { CKA_VALUE, value, sizeof(value) };
-		if (p11->C_GetAttributeValue(session, objects[index], &attribute, 1) != CKR_OK ||
+		rv = p11->C_GetAttributeValue(session, objects[index], &attribute, 1);
+		if (error && is_failure(rv))
+			*error = rv;
+		if (rv != CKR_OK ||
 		    attribute.ulValueLen == CK_UNAVAILABLE_INFORMATION || attribute.ulValueLen > sizeof(value))
 			continue;
 		int key = 0;
@@ -131,29 +151,32 @@ static int token_has_certificate(CK_FUNCTION_LIST_PTR p11, CK_SLOT_ID slot, cg_c
                                  void* context)
 {
 	matching matcher = { matches, context };
-	return each_certificate(p11, slot, 0, NULL, match_one, &matcher) != 0;
+	return each_certificate(p11, slot, 0, NULL, NULL, match_one, &matcher) != 0;
 }
 
 typedef struct {
 	cg_certificate_visitor visit;
 	CK_SLOT_ID slot;
 	void* context;
+	unsigned long visited;
 } visiting;
 
 static int visit_one(const unsigned char* der, unsigned long length, int has_key, void* context)
 {
 	visiting* visitor = context;
+	visitor->visited++;
 	visitor->visit(der, length, visitor->slot, has_key, visitor->context);
 	return 0;
 }
 
 /// Passes every certificate of the token in the slot to the visitor (no login), saying whether a key
-/// is with it.
-static void visit_certificates(CK_FUNCTION_LIST_PTR p11, CK_SLOT_ID slot, cg_certificate_visitor visit,
-                               void* context, int* cut_off)
+/// is with it. Returns how many; `error` as for `each_certificate`.
+static unsigned long visit_certificates(CK_FUNCTION_LIST_PTR p11, CK_SLOT_ID slot, cg_certificate_visitor visit,
+                               void* context, int* cut_off, CK_RV* error)
 {
-	visiting visitor = { visit, slot, context };
-	(void)each_certificate(p11, slot, 1, cut_off, visit_one, &visitor);
+	visiting visitor = { visit, slot, context, 0 };
+	(void)each_certificate(p11, slot, 1, cut_off, error, visit_one, &visitor);
+	return visitor.visited;
 }
 
 /* Copies a blank padded PKCS#11 text field into a NUL terminated string without the padding. */
@@ -232,6 +255,7 @@ static cg_card_probe_result probe(const char* module_path, cg_certificate_matche
 	if (slot_count > 0)
 	{
 		CK_ULONG chosen = 0;
+		CK_ULONG described = 0;
 		if (slot_count > 1 && matches)
 		{
 			for (CK_ULONG index = 0; index < slot_count; index++)
@@ -270,11 +294,32 @@ static cg_card_probe_result probe(const char* module_path, cg_certificate_matche
 		}
 		if (visit)
 		{
+			CK_RV failed = CKR_OK;
+			unsigned long visited = 0;
+			int partly_read = 0;
+			result.tokens = 0;
 			for (CK_ULONG index = 0; index < slot_count; index++)
-				visit_certificates(p11, slots[index], visit, visit_context, &result.certificates_cut_off);
+			{
+				CK_RV error = CKR_OK;
+				const unsigned long count = visit_certificates(p11, slots[index], visit, visit_context,
+				                                               &result.certificates_cut_off, &error);
+				/* A card this module does not know is none of its tokens. */
+				if (error == CKR_TOKEN_NOT_RECOGNIZED)
+					continue;
+				if (result.tokens++ == 0)
+					described = index;
+				visited += count;
+				if (error == CKR_OK)
+					continue;
+				failed = error;
+				partly_read |= count > 0;
+			}
+			/* What another token holds is still worth having, a part of a token's certificates is not. */
+			if (failed != CKR_OK && (visited == 0 || partly_read))
+				result.error = (long)failed;
 		}
 		CK_SLOT_INFO slot;
-		if (p11->C_GetSlotInfo(slots[0], &slot) == CKR_OK)
+		if (p11->C_GetSlotInfo(slots[described], &slot) == CKR_OK)
 		{
 			copy_padded(result.slot_description, slot.slotDescription, sizeof(slot.slotDescription));
 		}

@@ -80,6 +80,9 @@ static CK_RV open_session(CK_SLOT_ID slot, CK_FLAGS flags, CK_VOID_PTR applicati
                           CK_SESSION_HANDLE_PTR session)
 {
 	(void)slot, (void)flags, (void)application, (void)notify;
+#ifdef SESSION_ERROR
+	return SESSION_ERROR;
+#endif
 	*session = 1;
 	return CKR_OK;
 }
@@ -110,6 +113,10 @@ static CK_RV find(CK_SESSION_HANDLE session, CK_OBJECT_HANDLE_PTR found, CK_ULON
 {
 	(void)session;
 	*count = 0;
+#ifdef FIND_ERROR_AT
+	if (wanted_class == CKO_CERTIFICATE && next >= FIND_ERROR_AT)
+		return CKR_DEVICE_ERROR;
+#endif
 	for (; next < OBJECTS && maximum > 0; next++)
 	{
 		if (objects[next].class == wanted_class && (!wanted_id[0] || strcmp(objects[next].id, wanted_id) == 0))

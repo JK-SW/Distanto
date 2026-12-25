@@ -176,6 +176,12 @@ public final class AppModel {
             // The card check that follows loads the module: check it first (cached while unchanged).
             self?.refreshMiddleware()
         }
+        cards.mayReset = { [weak self] in self?.session.isRunning != true }
+        cards.onRecovered = { [weak self] in
+            // The card works again: that the last connection did not find it is no longer true.
+            guard let self, session.phase == .ended(.failed(.noCertificate)) else { return }
+            session.clearFinished()
+        }
         cards.onReaderChange = { [weak self] reader, present in
             self?.session.cardInReader(reader, present: present)
         }
@@ -193,6 +199,7 @@ public final class AppModel {
             defer { sessionReachedDesktop = false }
             onClientEnded?()
             securityOutcome(end)
+            cards.connectionEnded(cardNotFound: end == .failed(.noCertificate))
             // Only after a normal disconnect from a working session, never after an error.
             if sessionReachedDesktop, end == .closedByUser, donation.isDue() { showsDonationOffer = true }
             // After an error the gateway may be the reason; a normal end needs no check. Not after
@@ -287,7 +294,7 @@ public final class AppModel {
                 // Not a check of a card the module confirmed already (after waking up): it stays ready.
                 isChecking: cards.isCheckPending
                     && !(signInCertificate.map { cards.confirmedSHA1s.contains($0.sha1) } ?? false),
-                isUnreadable: cardUnreadable),
+                isUnreadable: cardUnreadable, isKnown: cards.moduleSeesCard),
             signInCertificate: signInCertificate, at: Date())
     }
 
@@ -482,10 +489,8 @@ extension AppModel {
         moduleChecker.checkedSignature(ofModuleAt: path)
     }
 
-    /// The system lists the card but the middleware's PKCS#11 module does not see it.
-    public var cardNeedsReinsert: Bool {
-        cards.pkcs11State == .noToken && !cards.certificates.isEmpty
-    }
+    /// The card is there but cannot be used until it is inserted again (`CardMonitor.needsReinsert`).
+    public var cardNeedsReinsert: Bool { cards.needsReinsert }
 
     /// A card is in a reader, but the card software found nothing on it (`CardMonitor.foundNothingOnCard`).
     public var cardUnreadable: Bool { cards.foundNothingOnCard }

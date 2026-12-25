@@ -45,7 +45,8 @@ let package = Package(
     dependencies: packageDependencies,
     targets: [
         // Minimal PKCS#11 access (public domain pkcs11.h) to check a card without a PIN.
-        .target(name: "CPKCS11"),
+        .target(
+            name: "CPKCS11", linkerSettings: [.linkedFramework("PCSC", .when(platforms: [.macOS]))]),
         // System calls the platform module does not offer (the access control lists on Linux).
         .target(name: "CSystem"),
         .target(name: "DistantoKit", dependencies: kitDependencies, swiftSettings: strict),

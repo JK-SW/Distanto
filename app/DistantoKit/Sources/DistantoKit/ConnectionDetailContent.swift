@@ -30,9 +30,11 @@ public struct ConnectionDetailContent: Equatable, Sendable {
         let phase = running || isLastAttempt ? phase : nil
         showsOverview = phase?.connectionStep == nil
         missingGateway = profile.gateway == nil
-        session = SessionStatus(phase: phase, stopping: running && stopping)
         gatewayUnreachable = !running && gateway == .unreachable
         card = !running && readiness.needsNotice ? readiness : nil
+        // "No certificate found" says the same as the card's own notice, which is about now.
+        let told = phase == .ended(.failed(.noCertificate)) && card != nil && readiness.certificate == nil
+        session = told ? nil : SessionStatus(phase: phase, stopping: running && stopping)
         self.newVersion = running ? nil : newVersion
         self.donationOffer = !running && donationOffer
     }

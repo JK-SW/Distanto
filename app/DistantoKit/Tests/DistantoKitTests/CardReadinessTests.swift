@@ -16,13 +16,13 @@ struct CardReadinessTests {
     func evaluate(
         moduleProblem: ModuleProblem? = nil, hasMiddleware: Bool = true, needsReinsert: Bool = false,
         signIn: CardCertificate? = nil, certificates: [CardCertificate] = [], isReading: Bool = false,
-        isChecking: Bool = false, isUnreadable: Bool = false
+        isChecking: Bool = false, isUnreadable: Bool = false, isKnown: Bool = false
     ) -> CardReadiness {
         CardReadiness.evaluate(
             moduleProblem: moduleProblem, hasMiddleware: hasMiddleware,
             cards: InsertedCards(
                 certificates: certificates, isReading: isReading, needsReinsert: needsReinsert, isChecking: isChecking,
-                isUnreadable: isUnreadable),
+                isUnreadable: isUnreadable, isKnown: isKnown),
             signInCertificate: signIn, at: now)
     }
 
@@ -111,6 +111,7 @@ struct CardReadinessTests {
     @Test func aCardTheSoftwareCannotRead() {
         #expect(evaluate(isUnreadable: true) == .unreadableCard)
         #expect(evaluate(isReading: true, isUnreadable: true) == .reading)
+        #expect(evaluate(isKnown: true) == .noSignInCertificate)
         let signature = CardCertificate(tokenID: "t", holderName: "x", sha1: "", extendedKeyUsages: [])
         #expect(evaluate(certificates: [signature], isUnreadable: true) == .noSignInCertificate)
         #expect(evaluate(hasMiddleware: false, isUnreadable: true) == .noMiddleware)

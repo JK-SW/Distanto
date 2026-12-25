@@ -155,6 +155,22 @@ struct ConnectionDetailContentTests {
         #expect(try Self.content(.connected, running: true, stopping: true).session == .stopping(hadDesktop: true))
     }
 
+    /// The card's notice says why no certificate was found, so the failure is not told beside it;
+    /// a card that works or only expires soon does not explain it.
+    @MainActor @Test func aCardProblemIsToldOnce() throws {
+        let failed = SessionPhase.ended(.failed(.noCertificate))
+        for readiness in [CardReadiness.needsReinsert, .unreadableCard, .noCard] {
+            let shown = try Self.content(failed, readiness: readiness)
+            #expect(shown.session == nil && shown.card == readiness)
+        }
+        let card = CardMonitorTests.certificate
+        for readiness in [CardReadiness.ready(card, expiresInDays: nil), .ready(card, expiresInDays: 3), .reading] {
+            #expect(try Self.content(failed, readiness: readiness).session == .failed(.noCertificate))
+        }
+        let other = try Self.content(.ended(.failed(.wrongPIN)), readiness: .needsReinsert)
+        #expect(other.session == .failed(.wrongPIN) && other.card == .needsReinsert)
+    }
+
     /// A failure belongs to the connection that failed: another one selected afterwards shows none.
     @Test func aFailureOnlyForItsConnection() throws {
         let failed = SessionPhase.ended(.failed(.wrongPIN))

@@ -25,6 +25,8 @@ struct CardMonitorTests {
         extendedKeyUsages: [CardCertificate.smartCardLogonOID])
 
     var checkResult: URL { directory.appending(path: "result") }
+    /// What a check that resets mute cards prints.
+    var resetResult: URL { directory.appending(path: "after-reset") }
     /// Created by the card check once it read its result.
     var checkStarted: URL { directory.appending(path: "started") }
     /// A line for each card check that ran.
@@ -48,7 +50,8 @@ struct CardMonitorTests {
     ///   - fromCheck: the certificates come from the check (Linux): each one's DER is its holder's name.
     func monitor(
         checkOutput: PKCS11ProbeResult? = nil, checkTakes: String = "0", demoCard: DemoCard? = nil,
-        fromCheck: Bool = false, checkTimeout: Duration = PKCS11ProbeResult.checkTimeout
+        fromCheck: Bool = false, checkTimeout: Duration = PKCS11ProbeResult.checkTimeout,
+        configure: (inout CardPlatform) -> Void = { _ in }
     ) throws -> CardMonitor {
         let script = directory.appending(path: "check.sh")
         try checkPrints(checkOutput ?? PKCS11ProbeResult(state: .noToken))
@@ -57,15 +60,16 @@ struct CardMonitorTests {
         let check = """
             [ "$1" = "\(CardMonitor.checkArgument)" ] || exit 1
             result=$(cat '\(checkResult.path)')
+            case "$*" in *--reset-mute-cards*) result=$(cat '\(resetResult.path)') ;; esac
             touch '\(checkStarted.path)'
-            echo "$2" >> '\(checksRun.path)'
+            echo "$*" >> '\(checksRun.path)'
             sleep \(checkTakes)
             printf '%s' "$result"
 
             """
         try writeScript(check, to: script)
         let fake = fake
-        let platform = CardPlatform(
+        var platform = CardPlatform(
             readCertificates: {
                 fake.reads += 1
                 return fake.certificates
@@ -76,6 +80,7 @@ struct CardMonitorTests {
             },
             checkExecutable: script, logger: .none, demoCard: demoCard,
             certificatesFromCheck: fromCheck ? Self.describe : nil, checkTimeout: checkTimeout)
+        configure(&platform)
         return CardMonitor(platform: platform)
     }
 
