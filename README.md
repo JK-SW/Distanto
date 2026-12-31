@@ -101,7 +101,7 @@ adresy brány a počítače v popisu a na snímcích nahraďte např. `gateway.e
 
 [PolyForm Shield 1.0.0](LICENSE): Distanto smí kdokoli zdarma používat (i firmy a úřady), zkoumat a upravovat,
 nesmí ho ale nabízet ani prodávat jako vlastní či konkurenční produkt. Platí pro celý repozitář včetně úprav FreeRDP
-v `patches/freerdp`. Verze vydané pod názvem CardGate (do 0.7.4) zůstávají pod Apache License 2.0. Příspěvky
+v `patches/freerdp`. Verze do 0.7.4 zůstávají pod Apache License 2.0. Příspěvky
 (pull requesty) se přijímají po odsouhlasení [CLA](CLA.md).
 
 Aplikace obsahuje upravený klient

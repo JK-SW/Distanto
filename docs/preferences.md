@@ -6,10 +6,6 @@ with a configuration profile (MDM) for that domain. Quit and reopen Distanto aft
 On Linux the same keys (except Sparkle's) are in the file `~/.config/io.github.jk_sw.Distanto.plist`
 of each user; see [Linux](#linux).
 
-Up to version 0.7.4 the app was called CardGate and used the domain `io.github.jk-sw.cardgate`.
-Distanto takes over that domain's values once, at its first start; a configuration profile for the
-former domain must be changed to the new one.
-
 ## Settings window
 
 The switches in **Distanto → Settings…**. All are on unless set to `NO`.

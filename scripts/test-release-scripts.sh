@@ -451,35 +451,21 @@ else
   expect "feed without a build" 1 'the published feed has no build number' "$TMP/empty.xml" "$TMP/test.key"
   expect "other signing key" 1 'wrong signing key' none "$TMP/other.key"
 
-  # Without $PUBLISHED_APPCAST the published feed is looked up on GitHub: the renamed feed, or the
-  # former one (appcast.xml) while the renamed one does not exist yet (404); any other answer
-  # stops the release. A fake `curl` answers the status check with $FAKE_STATUS and serves build 81
-  # as the renamed feed and build 78 as the former one.
+  # Without $PUBLISHED_APPCAST the published feed is read from GitHub; any failure stops the
+  # release. A fake `curl` serves build 81 with $FAKE_STATUS 200, else it fails as `curl -f` does.
   mkdir -p "$TMP/bin-curl"
   cat >"$TMP/bin-curl/curl" <<'CURL'
 #!/bin/bash
 url="${*: -1}"
-if [[ " $* " == *" -w "* ]]; then
-  [[ "$FAKE_STATUS" == 000 ]] && exit 6
-  printf '%s' "$FAKE_STATUS"
-  exit 0
-fi
-case "$url" in
-  https://github.com/JK-SW/Distanto/releases/latest/download/distanto-appcast.xml) build=81 ;;
-  https://github.com/JK-SW/Distanto/releases/latest/download/appcast.xml) build=78 ;;
-  *) exit 22 ;;
-esac
-printf '<rss><channel><item><sparkle:version>%s</sparkle:version></item></channel></rss>\n' "$build"
+[[ "$url" == https://github.com/JK-SW/Distanto/releases/latest/download/distanto-appcast.xml ]] || exit 3
+[[ "$FAKE_STATUS" == 200 ]] || exit 22
+printf '<rss><channel><item><sparkle:version>81</sparkle:version></item></channel></rss>\n'
 CURL
   chmod +x "$TMP/bin-curl/curl"
   FAKE_BIN="$TMP/bin-curl" FAKE_STATUS=200 \
-    expect "renamed feed published" 1 'build 80 is not higher than build 81' "" "$TMP/test.key"
+    expect "published feed" 1 'build 80 is not higher than build 81' "" "$TMP/test.key"
   FAKE_BIN="$TMP/bin-curl" FAKE_STATUS=404 \
-    expect "only the former feed published" 0 '<sparkle:version>80</sparkle:version>' "" "$TMP/test.key"
-  FAKE_BIN="$TMP/bin-curl" FAKE_STATUS=500 \
-    expect "feed check fails" 1 'cannot check the published feed' "" "$TMP/test.key"
-  FAKE_BIN="$TMP/bin-curl" FAKE_STATUS=000 \
-    expect "feed check without network" 1 '(HTTP 000)' "" "$TMP/test.key"
+    expect "published feed missing" 1 'cannot read the published feed' "" "$TMP/test.key"
 fi
 
 ((FAILED == 0)) || die "release script tests failed"

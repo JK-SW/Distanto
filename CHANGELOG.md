@@ -47,6 +47,10 @@ verze se číslují podle [Semantic Versioning](https://semver.org/lang/cs/). Ak
 - Vytažení karty během její kontroly už nezpůsobí hlášení, že se Distanto neočekávaně ukončilo.
 - Mac: Distanto už neradí instalovat software karty, když nainstalovaný software kartu zná.
 
+### Odebráno
+- Mac: přechod ze starší aplikace CardGate (verze 0.7.4 a starší). Kdo ji ještě má, stáhne si Distanto ručně a připojení
+  v něm zadá znovu.
+
 ## [0.8.2] - 2026-12-16
 
 Opravné vydání pro Linux: Distanto jde znovu spustit a připojit na novějších systémech (např. Ubuntu 26.04 a 26.10)

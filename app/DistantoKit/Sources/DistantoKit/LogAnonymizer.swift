@@ -9,8 +9,6 @@ public struct LogAnonymizer: Sendable {
     public static let mask = "***"
     /// The client's window title: "<name> – Distanto" (`FreeRDPCommand`).
     static let titleSuffix = " – Distanto"
-    /// Also the suffix of logs written before the rename (`RenameMigration` moved them over).
-    static let titleSuffixes = [titleSuffix, " – " + RenameMigration.formerName]
 
     /// Names of hosts and domains, longest first: a domain inside a full name goes with it.
     private(set) var terms: [String]
@@ -51,9 +49,7 @@ public struct LogAnonymizer: Sendable {
             copy.terms += Self.hostTerms(Self.withoutPort(String(gateway)), ownName: false)
         }
         // Up to the suffix: the name itself may contain " /".
-        if let title = value("/title:"),
-            let end = Self.titleSuffixes.compactMap({ title.range(of: $0) }).min(by: { $0.lowerBound < $1.lowerBound })
-        {
+        if let title = value("/title:"), let end = title.range(of: Self.titleSuffix) {
             copy.titles.append(String(title[..<end.lowerBound]))
         }
         copy.terms = Self.sorted(copy.terms)
@@ -99,9 +95,7 @@ public struct LogAnonymizer: Sendable {
         // Principals and addresses: "user@EXAMPLE.COM", "TERMSRV/pc01@EXAMPLE.COM".
         text = Self.replace(#"[A-Za-z0-9._%+/$-]+@[A-Za-z0-9.-]+"#, in: text, with: Self.mask)
         for title in titles {
-            for suffix in Self.titleSuffixes {
-                text = text.replacingOccurrences(of: title + suffix, with: Self.mask + suffix)
-            }
+            text = text.replacingOccurrences(of: title + Self.titleSuffix, with: Self.mask + Self.titleSuffix)
         }
         for term in terms {
             // Whole names only: not "pc01" inside "pc012" or "server" inside ERRINFO_SERVER_….

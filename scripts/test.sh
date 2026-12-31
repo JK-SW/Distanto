@@ -8,7 +8,7 @@ log "SwiftLint"
 swiftlint lint --strict --quiet
 
 log "swift-format"
-swift format lint --strict -r app/DistantoKit/Sources app/DistantoKit/Tests app/Distanto app/DistantoUITests app/RenameBridge \
+swift format lint --strict -r app/DistantoKit/Sources app/DistantoKit/Tests app/Distanto app/DistantoUITests \
   app/DistantoLinux/Sources app/DistantoLinux/Tests app/DistantoLinux/Package.swift
 
 log "Unit tests (DistantoKit)"
@@ -27,13 +27,6 @@ codesign --verify --deep --strict "$BUILD/DerivedData/Build/Products/Debug/Dista
 checks="$(/usr/libexec/PlistBuddy -c 'Print :SUEnableAutomaticChecks' \
   "$BUILD/DerivedData/Build/Products/Debug/Distanto.app/Contents/Info.plist" 2>/dev/null || true)"
 [[ "$checks" == true ]] || die "Info.plist: SUEnableAutomaticChecks is '$checks', not true"
-
-log "Transitional update build (RenameBridge)"
-xcodebuild -project app/Distanto.xcodeproj -scheme RenameBridge -configuration Debug \
-  -destination "platform=macOS,arch=arm64" -derivedDataPath "$BUILD/DerivedData" -quiet build
-bridge="$BUILD/DerivedData/Build/Products/Debug/CardGate.app"
-codesign --verify --deep --strict "$bridge"
-[[ -x "$bridge/Contents/Resources/Distanto.app/Contents/MacOS/Distanto" ]] || die "the bridge does not carry Distanto.app"
 
 "$ROOT/scripts/test-release-scripts.sh"
 "$ROOT/scripts/test-linux-texts.sh"
