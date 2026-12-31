@@ -144,22 +144,35 @@ private final class ContextMenu {
         g_object_unref(UnsafeMutableRawPointer(section))
     }
 
-    /// The popover belongs to `widget` until it closed.
-    func open(over widget: Widget?, at point: GdkRectangle) {
+    /// Opens at the point of the list. The popover belongs to the box around the list until it closed: a
+    /// list box cannot remove a child that is no row, clearing or closing it would never end.
+    func open(over list: Widget?, at point: GdkRectangle) {
+        let holder = gtk_widget_get_ancestor(list, gtk_box_get_type())
+        var (inList, inHolder) = (graphene_point_t(x: Float(point.x), y: Float(point.y)), graphene_point_t())
+        guard let holder, gtk_widget_compute_point(list, holder, &inList, &inHolder) != 0 else { return }
         let popover = gtk_popover_menu_new_from_model(
             UnsafeMutableRawPointer(menu)?.assumingMemoryBound(to: GMenuModel.self))
         g_object_unref(UnsafeMutableRawPointer(menu))
         gtk_widget_insert_action_group(popover, "connection", OpaquePointer(actions))
         g_object_unref(UnsafeMutableRawPointer(actions))
-        gtk_widget_set_parent(popover, widget)
+        gtk_widget_set_parent(popover, holder)
+        g_object_ref(UnsafeMutableRawPointer(popover))  // the window may close first; given back in "closed"
         gtk_popover_set_has_arrow(cast(popover), 0)
         gtk_widget_set_halign(popover, GTK_ALIGN_START)
         var point = point
+        (point.x, point.y) = (Int32(inHolder.x), Int32(inHolder.y))
         gtk_popover_set_pointing_to(cast(popover), &point)
         // The chosen item's action runs only after the popover closed: it is removed later.
-        on(popover, "closed") { Task { @MainActor in gtk_widget_unparent(popover) } }
+        on(popover, "closed") {
+            Task { @MainActor in
+                if gtk_widget_get_parent(popover) != nil { gtk_widget_unparent(popover) }
+                g_object_unref(UnsafeMutableRawPointer(popover))
+            }
+        }
         // GTK adds the separators of the sections only when idle: opened right away, the menu would be
         // too short for its last item.
-        whenIdle { gtk_popover_popup(cast(popover)) }
+        whenIdle {
+            if gtk_widget_get_parent(popover) != nil { gtk_popover_popup(cast(popover)) }
+        }
     }
 }
