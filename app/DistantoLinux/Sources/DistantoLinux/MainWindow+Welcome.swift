@@ -82,7 +82,6 @@ extension MainWindow {
 
     /// The file is read into the editor, where the user checks it and saves (`AppModel.importRDP`).
     func chooseRDPFile() {
-        guard !model.isBusy else { return }
         let dialog = gtk_file_dialog_new()
         let filter = gtk_file_filter_new()
         gtk_file_filter_set_name(filter, ConnectionList.rdpFiles.translated())

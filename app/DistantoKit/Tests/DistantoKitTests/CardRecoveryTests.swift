@@ -138,6 +138,25 @@ struct CardRecoveryTests {
         #expect(checks.count == 2)
     }
 
+    /// The check after waking up did not find the card and the connection goes on: others may start.
+    @Test func theCardIsCheckedAgainForAnotherConnection() async throws {
+        defer { cleanUp() }
+        let monitor = try muteCard(afterReset: Self.ready)
+        var connected = true
+        monitor.mayReset = { !connected }
+        monitor.module = Self.module
+        await cards.waitForCheck(monitor)
+        #expect(monitor.needsReinsert)
+        try cards.checkPrints(Self.ready)
+        monitor.checkAgainDuringConnection()
+        #expect(monitor.isChecking && !monitor.needsReinsert)
+        await cards.waitForCheck(monitor)
+        #expect(monitor.pkcs11State == .ready && resets == 0 && checks.count == 2)
+        monitor.checkAgainDuringConnection()  // it works
+        #expect(!monitor.isChecking)
+        connected = false
+    }
+
     /// The module may wait for a card taken out for a long time: nothing is checked without a card, and
     /// one put in again is not kept waiting.
     @Test func aCheckOfACardTakenOutIsStopped() async throws {

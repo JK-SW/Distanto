@@ -33,6 +33,8 @@ extension SessionFailure {
 /// What the main window shows about the session (`nil`: nothing – no attempt yet, or the user
 /// closed the session).
 public enum SessionStatus: Equatable, Sendable {
+    /// Another connection (its name) uses the card first.
+    case waiting(for: String)
     /// Cancel or Disconnect was chosen and the client is quitting.
     case stopping(hadDesktop: Bool)
     /// A connection attempt: the steps, `current` in progress (`ConnectionStep`).
@@ -60,7 +62,7 @@ public enum SessionStatus: Equatable, Sendable {
 
     public var tone: StatusTone {
         switch self {
-        case .stopping, .steps: .neutral
+        case .waiting, .stopping, .steps: .neutral
         case .connected: .success
         case .reconnecting: .info
         case .failed(let failure): failure.tone

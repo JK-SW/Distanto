@@ -5,6 +5,22 @@ verze se číslují podle [Semantic Versioning](https://semver.org/lang/cs/). Ak
 
 ## [Unreleased]
 
+### Přidáno
+- Připojení k více počítačům najednou. Karta je přihlašuje jedno po druhém, PIN se zadává pro každé zvlášť a okno PINu
+  ukazuje, pro které připojení je.
+- Přepínání mezi vzdálenými plochami tlačítky s názvy připojení v záhlaví okna (na Linuxu v liště připojení), nebo
+  zkratkou levý Control + Option + Shift + N (na Linuxu Ctrl + Alt + Shift + N).
+- Tlačítko **Zobrazit Distanto** ve vzdálené ploše (také zkratka s písmenem H).
+- Seznam připojení ukazuje, které je připojené, připojuje se nebo skončilo chybou. Poklepáním se připojíte nebo
+  zobrazíte jeho plochu.
+- Mac: nabídka ikony v Docku ukazuje všechny otevřené plochy.
+- Distanto řekne, když kartu právě používá jiné připojení nebo program.
+
+### Změněno
+- Seznam připojení jde používat i během připojení: vybírat, přidávat, importovat a upravovat (kromě toho, které běží).
+- Každé připojení má svůj log a uchovává se jich deset (dřív pět).
+- Linux: zavření okna Distanto se během připojení nejdřív zeptá a pak připojení ukončí.
+
 ### Opraveno
 - Mac: karta nebo token, které po probuzení počítače přestaly odpovídat, se samy obnoví. Už je není potřeba
   vytahovat a znovu zasouvat.

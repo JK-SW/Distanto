@@ -25,6 +25,14 @@ struct HelperIntegrationTests {
         #expect(try Self.clientContains(marker), "FreeRDP no longer logs '\(marker)'")
     }
 
+    /// Distanto brings the window forward the user asked for in a remote desktop (patch 0037).
+    @Test(
+        .enabled(if: helper != nil),
+        arguments: DesktopSwitcher.logMarkers + ["FREERDP_TITLEBAR_APP", "FREERDP_TITLEBAR_RECONNECTING"])
+    func clientContainsDesktopSwitcherMarker(_ marker: String) throws {
+        #expect(try Self.clientContains(marker), "FreeRDP lacks '\(marker)'")
+    }
+
     /// Texts of patches that cannot be tested without a session: their loss (e.g. a FreeRDP update
     /// that no longer applies them) must not go unnoticed.
     @Test(

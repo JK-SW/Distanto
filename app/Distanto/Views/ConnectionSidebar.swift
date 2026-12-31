@@ -21,13 +21,19 @@ struct ConnectionSidebar: View {
                 Text(shared: ConnectionList.title)
             }
         }
-        // While a connection starts or runs, the selected one must not change.
-        .disabled(model.isBusy)
+        // A double click (or Return) shows the connection's remote desktop, or connects.
+        .contextMenu(forSelectionType: UUID.self) { ids in
+            if let row = model.connections.rows.first(where: { ids.contains($0.id) }) {
+                Button(shared: ConnectionCommand.editConnection.title) { model.beginEditing(row.profile) }
+                    .disabled(model.isActive(row.profile))
+            }
+        } primaryAction: { ids in
+            if let id = ids.first { model.open(id) }
+        }
         .safeAreaInset(edge: .bottom, spacing: 0) {
             VStack(spacing: 6) {
                 CardStatusTile()
                 HStack {
-                    // A new or imported connection would become the selected one while another runs.
                     Button {
                         model.beginNewProfile()
                     } label: {
@@ -50,7 +56,6 @@ struct ConnectionSidebar: View {
                 }
                 .buttonStyle(.borderless)
                 .padding(.horizontal, 6)
-                .disabled(model.isBusy)
             }
             .padding(10)
         }
@@ -65,7 +70,11 @@ private struct ConnectionRow: View {
     @Environment(AppModel.self) private var model
     let row: ConnectionList.Row
 
+    /// It runs: its settings must not change.
+    private var isActive: Bool { model.isActive(row.profile) }
+
     var body: some View {
+        let status = model.rowStatus(of: row.id)
         HStack(spacing: 6) {
             Label {
                 VStack(alignment: .leading, spacing: 1) {
@@ -75,6 +84,9 @@ private struct ConnectionRow: View {
                         .font(.caption)
                         .foregroundStyle(.secondary)
                         .lineLimit(1)
+                    if let status {
+                        ConnectionRowStatusView(status: status)
+                    }
                 }
             } icon: {
                 Image(systemName: "desktopcomputer")
@@ -84,24 +96,35 @@ private struct ConnectionRow: View {
             .layoutPriority(1)
             Spacer(minLength: 4)
             Button {
-                edit()
+                model.beginEditing(row.profile)
             } label: {
                 Image(systemName: "slider.horizontal.3")
             }
             .buttonStyle(.borderless)
+            .disabled(isActive)
             .help(Text(shared: ConnectionCommand.editConnection.title))
             .accessibilityLabel(Text(shared: ConnectionCommand.editConnection.title))
             .accessibilityIdentifier("connection.edit")
         }
         .padding(.vertical, 3)
-        .contextMenu {
-            Button(shared: ConnectionCommand.editConnection.title) { edit() }
-                .disabled(model.isBusy)
-        }
     }
+}
 
-    private func edit() {
-        model.beginEditing(row.profile)
+/// How the connection is doing, below its computer.
+private struct ConnectionRowStatusView: View {
+    let status: ConnectionRowStatus
+
+    var body: some View {
+        HStack(spacing: 5) {
+            Circle()
+                .fill(status.tone.color)
+                .frame(width: 7, height: 7)
+                .accessibilityHidden(true)
+            Text(shared: status.title)
+                .lineLimit(1)
+        }
+        .font(.caption)
+        .accessibilityIdentifier("connection.status")
     }
 }
 

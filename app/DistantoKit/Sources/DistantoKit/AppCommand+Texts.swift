@@ -28,6 +28,10 @@ public enum MainMenu {
 public enum QuitQuestion {
     public static let title: LocalizedText = "Quit Distanto and disconnect?"
     public static let message: LocalizedText = "The remote desktop connection will be closed."
+    /// With several connections open.
+    public static func message(connections: Int) -> LocalizedText {
+        connections > 1 ? "\(connections) connections will be closed." : message
+    }
     public static let quit: LocalizedText = "Quit and Disconnect"
     public static let cancel: LocalizedText = "Cancel"
 }

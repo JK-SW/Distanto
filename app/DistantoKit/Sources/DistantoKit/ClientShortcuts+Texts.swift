@@ -1,6 +1,8 @@
 extension ClientShortcut {
     public var action: LocalizedText {
         switch self {
+        case .nextDesktop: "Go to the next remote desktop"
+        case .showDistanto: "Show the Distanto window"
         case .toggleFullScreen: "Switch between window and full screen"
         case .disconnect: "Disconnect"
         case .minimize: "Minimize the window"

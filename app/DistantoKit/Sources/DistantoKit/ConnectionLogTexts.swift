@@ -21,9 +21,23 @@ extension ConnectionLog {
 
     static let readerGoneCodes = ["SCARD_E_NO_SERVICE", "SCARD_E_READER_UNAVAILABLE", "SCARD_E_UNKNOWN_READER"]
 
+    /// Whether the client waits for a card another program holds: `true` from the line on, `false`
+    /// when the wait is over, `nil` for other lines.
+    static func cardWait(in line: String) -> Bool? {
+        if line.contains(cardInUse) { return true }
+        return cardWaitOver.contains(where: line.contains) ? false : nil
+    }
+
+    /// The remote computer sends the card a command (Windows reads its certificates or signs in).
+    static let cardCommand = "SCardTransmit"
+
+    private static let cardInUse = "is used by another program, waiting"
+    private static let cardWaitOver = ["the smart card in reader '", "no longer waiting for the smart card"]
+
     /// Texts of the client log this view depends on (the parser's are in `SessionLogParser.logMarkers`).
     /// Format strings appear as written in the source ("%s").
     public static let logMarkers = [
+        cardCommand,
         "This build does not support AAD security",
         "warn_credential_args",
         "Implement neon optimized version",
@@ -57,5 +71,7 @@ extension ConnectionLog {
         "confirmed by its fingerprint, replacing the stored one",
         "verified by Kerberos, replacing the stored one",
         "Terminate with",
+        "the smart card in reader '%s' is used by another program, waiting",
+        "no longer waiting for the smart card",
     ]
 }

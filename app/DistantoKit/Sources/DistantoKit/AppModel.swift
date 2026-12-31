@@ -88,7 +88,7 @@ public struct AppPlatform {
     }
 }
 
-/// State of the whole app: profiles, the profile being edited and the running session.
+/// State of the whole app: profiles, the profile being edited and the sessions.
 @MainActor
 @Observable
 public final class AppModel {
@@ -102,19 +102,30 @@ public final class AppModel {
     /// Error shown in an alert.
     public var alert: AppAlert?
 
-    public let session: SessionController
+    /// The connections started since the app runs, each with its running or last session.
+    public internal(set) var sessions: [ConnectionSession] = []
+    /// The connections waiting to sign in, in their order (`startNext`).
+    @ObservationIgnored var queue: [UUID] = []
+    /// The app is quitting (`stopAll`): nothing starts any more.
+    @ObservationIgnored var isEnding = false
+    /// The selected connection's session; one that never runs before it was started.
+    public var session: SessionController { session(of: selectedProfile?.id)?.controller ?? idleSession }
+    @ObservationIgnored private let idleSession: SessionController
+    @ObservationIgnored let sessionPlatform: SessionPlatform
+    @ObservationIgnored private let pinDialogs = PINDialogRelay()
+    /// The desktops the clients were told about last (`updateDesktops`).
+    @ObservationIgnored var shownDesktops: [DesktopSwitcher.Desktop] = []
+    /// A client did not find the card while another connection still used it.
+    @ObservationIgnored var cardNotFound = false
     public let cards: CardMonitor
     @ObservationIgnored let platform: AppPlatform
-    private let donation: DonationPrompt
+    let donation: DonationPrompt
     /// What automatic connection security remembered per connection.
     public let securityMemory: SecurityMemory
-    /// The connection being made or last made and its security, for what follows its outcome.
-    public private(set) var lastAttempt: (profile: ConnectionProfile, security: SecurityPlan)?
     /// Card certificates (SHA-1) whose root CA was not found on this network (`pkinitAnchor`).
     public var pkinitLookupFailed: Set<String> = []
     /// The one-time offer to support the author is shown (after a disconnect, see `DonationPrompt`).
     public private(set) var showsDonationOffer = false
-    private var sessionReachedDesktop = false
     /// A newer released version to tell the user about (Linux, `NewVersionCheck`).
     public internal(set) var newVersion: String?
     let versionCheck: NewVersionCheck?
@@ -131,11 +142,16 @@ public final class AppModel {
     /// Status and interfaces of the network as last reported, to react only to real changes.
     private var networkSignature: String?
     private var networkSettling: Task<Void, Never>?
-    /// The remote desktop was shown, and the session ended (with or without reaching it).
-    public var onDesktopShown: (() -> Void)?
-    public var onClientEnded: (() -> Void)?
-    /// The log button in the remote desktop window's title bar was clicked.
+    /// A connection's remote desktop was shown, and its session ended (with or without reaching it).
+    public var onDesktopShown: ((UUID) -> Void)?
+    public var onClientEnded: ((UUID, SessionEnd) -> Void)?
+    /// The log button in a remote desktop's window was clicked; its connection is selected.
     public var onShowLog: (() -> Void)?
+    /// Distanto's button in a remote desktop's window was clicked. On Linux with what lets the window
+    /// come forward (`DesktopSwitcher.Request`), empty on macOS.
+    public var onShowMainWindow: ((String) -> Void)?
+    /// Show Desktop was clicked in Distanto's window: the connection whose remote desktop it is.
+    @ObservationIgnored public var onOpenDesktop: ((UUID) -> Void)?
     /// Opens the log window (a SwiftUI action, set by the main window's view).
     @ObservationIgnored public var openLogWindow: (() -> Void)?
     /// Opens the main window again after it was closed (as `openLogWindow`).
@@ -147,7 +163,7 @@ public final class AppModel {
     private let store: ProfileStore?
     /// The connections must not be saved over (`ProfileStore.Loaded.canSave`).
     @ObservationIgnored private var profilesReadOnly = false
-    private let clientConfig: FreeRDPClientConfig?
+    let clientConfig: FreeRDPClientConfig?
     private let locator: PKCS11ModuleLocator
     @ObservationIgnored private var moduleChecker: ModuleTrustChecker
     var logger: AppLogger { platform.logger }
@@ -156,7 +172,8 @@ public final class AppModel {
 
     public init(platform: AppPlatform) {
         self.platform = platform
-        session = SessionController(platform: platform.session)
+        sessionPlatform = pinDialogs.platform(platform.session)
+        idleSession = SessionController(platform: sessionPlatform)
         cards = CardMonitor(platform: platform.cards)
         donation = DonationPrompt(defaults: platform.defaults)
         versionCheck = platform.newVersions.map {
@@ -172,40 +189,20 @@ public final class AppModel {
         checkGateway(force: true)  // also when launched in the background (no activation)
         cards.onChange = { [weak self] in
             // A new card makes an old "no certificate" error irrelevant.
-            self?.session.clearFinished()
+            self?.sessions.forEach { $0.controller.clearFinished() }
             // The card check that follows loads the module: check it first (cached while unchanged).
             self?.refreshMiddleware()
         }
-        cards.mayReset = { [weak self] in self?.session.isRunning != true }
+        cards.mayReset = { [weak self] in self?.sessions.contains(where: \.controller.isRunning) != true }
         cards.onRecovered = { [weak self] in
             // The card works again: that the last connection did not find it is no longer true.
-            guard let self, session.phase == .ended(.failed(.noCertificate)) else { return }
-            session.clearFinished()
+            for session in self?.sessions ?? []
+            where session.controller.phase == .ended(.failed(.noCertificate)) {
+                session.controller.clearFinished()
+            }
         }
         cards.onReaderChange = { [weak self] reader, present in
-            self?.session.cardInReader(reader, present: present)
-        }
-        session.onConnected = { [weak self] in
-            self?.sessionReachedDesktop = true
-            self?.gatewayCheck?.cancel()  // a result from before the connection is outdated
-            self?.gatewayStatus = .reachable  // the connection just proved it
-            self?.donation.recordSuccessfulConnection()
-            self?.rememberNegotiatedSecurity()
-            self?.onDesktopShown?()
-        }
-        session.onShowLog = { [weak self] in self?.onShowLog?() }
-        session.onEnded = { [weak self] end in
-            guard let self else { return }
-            defer { sessionReachedDesktop = false }
-            onClientEnded?()
-            securityOutcome(end)
-            cards.connectionEnded(cardNotFound: end == .failed(.noCertificate))
-            // Only after a normal disconnect from a working session, never after an error.
-            if sessionReachedDesktop, end == .closedByUser, donation.isDue() { showsDonationOffer = true }
-            // After an error the gateway may be the reason; a normal end needs no check. Not after
-            // "gateway unreachable": the port may answer while HTTPS fails (e.g. a middlebox that
-            // resets TLS), and the check would clear the error the user has just been shown.
-            if end != .closedByUser, end != .failed(.gatewayUnreachable) { checkGateway(force: true) }
+            self?.sessions.forEach { $0.controller.cardInReader(reader, present: present) }
         }
         // Network changes (Wi-Fi off, cable plugged in, VPN, another Wi-Fi network – its router
         // differs) may change whether the gateway is reachable.
@@ -225,16 +222,24 @@ public final class AppModel {
         networkSettling = Task { [weak self] in
             try? await Task.sleep(for: .seconds(1))
             guard !Task.isCancelled else { return }
-            self?.checkGateway(force: true)
+            self?.checkGateway(force: true, networkChanged: true)
         }
     }
 
     /// Checks in the background whether the selected connection's gateway port can be reached
     /// (`GatewayReachability`, scheduled by `GatewayCheckSchedule`), so a problem with the internet,
     /// the address or a firewall shows before Connect. Never while connected.
-    public func checkGateway(force: Bool = false) {
-        guard !platform.skipsGatewayCheck, !session.isRunning else { return }
+    /// - Parameter networkChanged: a failed attempt that said the gateway is unreachable is outdated
+    ///   once the port answers. Not after another check: the port may answer while HTTPS fails, and the
+    ///   user may just have been brought to the failure.
+    public func checkGateway(force: Bool = false, networkChanged: Bool = false) {
+        guard !platform.skipsGatewayCheck else { return }
         let gateway = selectedProfile?.gateway
+        if gateway != gatewaySchedule.gateway {  // also while the connection runs: it is another one's
+            gatewayCheck?.cancel()
+            gatewayStatus = nil
+        }
+        guard !session.isRunning else { return }
         let decision = gatewaySchedule.decide(gateway: gateway, force: force)
         if decision.resetStatus {
             gatewayCheck?.cancel()
@@ -249,12 +254,20 @@ public final class AppModel {
             else { return }
             self.logger.info("Gateway port \(hashed: gateway): \(public: result)")
             self.gatewayStatus = result
-            // A failed attempt that said the gateway is unreachable is outdated once it is back.
-            if result == .reachable, self.session.phase == .ended(.failed(.gatewayUnreachable)) {
+            if networkChanged, result == .reachable, self.session.phase == .ended(.failed(.gatewayUnreachable)) {
                 self.session.clearFinished()
             }
         }
     }
+
+    /// A connection through this gateway was just made: a check from before is outdated.
+    func gatewayAnswered(_ gateway: HostAddress) {
+        guard gateway == selectedProfile?.gateway else { return }
+        gatewayCheck?.cancel()
+        gatewayStatus = .reachable
+    }
+
+    func offerDonation() { showsDonationOffer = true }
 
     /// The support offer was used or closed; it is never shown again.
     public func finishDonationOffer(openingPage: Bool) {
@@ -271,7 +284,8 @@ public final class AppModel {
         case .ready, .checking: break  // Connect waits for the check
         default: return false
         }
-        return !isBusy && selectedProfile?.gateway != nil
+        guard let profile = selectedProfile else { return false }
+        return !isBusy && profile.gateway != nil && sameComputer(as: profile) == nil
     }
 
     /// The gateway check to show: none during a session (it would be stale) or after this
@@ -298,10 +312,14 @@ public final class AppModel {
             signInCertificate: signInCertificate, at: Date())
     }
 
-    /// A connection is starting (Connect waits for the card check) or running: the selected
-    /// connection must not change (picker, Edit, New, Import).
-    public var isBusy: Bool {
-        session.isRunning || isPreparingConnection
+    /// The selected connection starts, waits or runs.
+    public var isBusy: Bool { session(of: selectedProfile?.id)?.isActive == true }
+
+    /// The buttons of a failed attempt that connect again work: not while the connection runs or
+    /// another one uses its computer.
+    public var canConnectAgain: Bool {
+        guard let profile = selectedProfile else { return false }
+        return !isBusy && sameComputer(as: profile) == nil
     }
 
     /// The certificate the selected connection signs in with.
@@ -309,8 +327,8 @@ public final class AppModel {
         cards.signInCertificate(preferredSHA1: selectedProfile?.certificateSHA1)
     }
 
-    /// Connect was clicked and waits for the card check to finish.
-    public internal(set) var isPreparingConnection = false  // set by tests
+    /// Connect was clicked for the selected connection and waits for the card check to finish.
+    public var isPreparingConnection: Bool { session(of: selectedProfile?.id)?.isPreparing == true }
 
     public private(set) var moduleProblem: ModuleProblem?
 
@@ -325,7 +343,9 @@ public final class AppModel {
         connections = ConnectionList(profiles: loaded.profiles, selectedID: loaded.selectedID)
         profilesReadOnly = !loaded.canSave
         guard let problem = loaded.problem else {
-            securityMemory.keepOnly(profiles)  // only after reading every profile
+            // Only after reading every profile.
+            securityMemory.keepOnly(profiles)
+            clientConfig?.removeConnections(except: Set(profiles.map(\.id)))
             return
         }
         logger.error("Loading profiles: \(public: problem)")
@@ -334,8 +354,7 @@ public final class AppModel {
 
     /// The user picked another connection.
     public func select(_ id: UUID?) {
-        // The running connection stays the selected one.
-        guard !isBusy, connections.select(id) else { return }
+        guard connections.select(id) else { return }
         selectionChanged()
     }
 
@@ -344,6 +363,13 @@ public final class AppModel {
         persist()
         refreshMiddleware()
         checkGateway(force: true)
+        cards.checkAgainDuringConnection()
+    }
+
+    /// The user came to the app's window.
+    public func windowActivated() {
+        checkGateway()
+        cards.checkAgainDuringConnection()
     }
 
     private func persist() {
@@ -362,16 +388,15 @@ public final class AppModel {
     /// The hidden setting offers keeping an idle session active in the editor.
     var keepSessionActiveAvailable: Bool { SessionOptions.keepSessionActiveAvailable(in: platform.defaults) }
 
-    /// A new or edited connection would change the selected one while a connection starts or runs.
     public func beginNewProfile() {
-        guard !isBusy else { return }
         editing = ProfileEditor(
             profile: nil, defaultName: platform.newConnectionName(),
             keepSessionActiveAvailable: keepSessionActiveAvailable)
     }
 
+    /// Not a connection that starts or runs: it would go on with the settings from before.
     public func beginEditing(_ profile: ConnectionProfile) {
-        guard !isBusy else { return }
+        guard !isActive(profile) else { return }
         editing = ProfileEditor(
             profile: profile, defaultName: profile.name, keepSessionActiveAvailable: keepSessionActiveAvailable)
     }
@@ -384,9 +409,13 @@ public final class AppModel {
     }
 
     public func delete(_ profile: ConnectionProfile) {
+        guard !isActive(profile) else { return }
+        sessions.removeAll { $0.id == profile.id }
+        queue.removeAll { $0 == profile.id }
         let selectionMoved = connections.delete(profile)
         securityMemory.forget(for: profile)
         if profiles.isEmpty { securityMemory.forgetAnchors() }
+        if !profilesReadOnly { clientConfig?.removeConnections(except: Set(profiles.map(\.id))) }
         editing = nil
         if selectionMoved { selectionChanged() } else { persist() }
     }
@@ -398,17 +427,27 @@ public final class AppModel {
             (moduleProblem, middleware, cards.module) = (nil, nil, nil)
             return
         }
-        let configured = selectedProfile?.pkcs11Module
-        let approvals = moduleApprovals
-        // The module is loaded into the client and sees the PIN (`ModuleTrust`).
-        let (module, problem) = ModuleProblem.evaluate(
-            configured: configured, resolved: locator.resolve(configured: configured)
-        ) { moduleChecker.trust(ofModuleAt: $0, approvals: approvals) }
+        let (module, problem) = evaluateModule(of: selectedProfile)
         moduleProblem = problem
         middleware =
             locator.installed.first { $0.modulePath == module }
             ?? module.map { .init(name: URL(filePath: $0).lastPathComponent, modulePath: $0) }
-        cards.module = middleware?.modulePath
+        // A connection being prepared signs in through its own, whichever one is selected.
+        if let prepared = sessions.lazy.compactMap(\.preparing).first {
+            cards.module = evaluateModule(of: prepared).module
+        } else {
+            cards.module = middleware?.modulePath
+        }
+    }
+
+    /// The card's module the connection uses, if it may be loaded: it is loaded into the client and
+    /// sees the PIN (`ModuleTrust`).
+    func evaluateModule(of profile: ConnectionProfile?) -> (module: String?, problem: ModuleProblem?) {
+        let configured = profile?.pkcs11Module
+        let approvals = moduleApprovals
+        return ModuleProblem.evaluate(configured: configured, resolved: locator.resolve(configured: configured)) {
+            moduleChecker.trust(ofModuleAt: $0, approvals: approvals)
+        }
     }
 
     private var moduleApprovals: ModuleApprovals {
@@ -422,64 +461,6 @@ public final class AppModel {
         logger.info("Module approved by the user: \(hashed: path)")
         moduleApprovals.approve(path: path, sha256: sha256)
         refreshMiddleware()
-    }
-
-    /// - Parameter confirmingCertificate: the changed computer certificate the user trusts
-    ///   (`trustNewComputerCertificate`), for this attempt only.
-    public func connect(confirmingCertificate: String? = nil) {
-        guard let profile = selectedProfile, !isPreparingConnection else { return }
-        refreshMiddleware()
-        guard profile.gateway != nil else {
-            // Saved by an older version, which allowed connecting without a gateway.
-            alert = .gatewayMissing  // Connect is disabled without a gateway; a safety net
-            return
-        }
-        guard let module = middleware?.modulePath else {
-            // A module problem (e.g. the module changed and needs approval) is shown in the window.
-            if moduleProblem == nil { alert = .noMiddleware }
-            return
-        }
-        let executable = platform.client
-        guard let clientConfig, FileManager.default.isExecutableFile(atPath: executable.path(percentEncoded: false))
-        else {
-            alert = .clientMissing
-            return
-        }
-        isPreparingConnection = true
-        Task {
-            defer { isPreparingConnection = false }
-            // The card check (PKCS#11) may still run right after inserting the card or starting.
-            let card = await cards.currentState()
-            if card?.state == .noToken { return }
-            guard let certificate = signInCertificate else { return }
-            let (kerberos, plan) = await connectionSecurity(for: profile, certificate: certificate)
-            guard let security = plan else {
-                alert = .nlaUnavailable  // it could only fail, without saying why, or connect weaker
-                return
-            }
-            do {
-                try clientConfig.install(for: profile, kerberos: kerberos)
-            } catch {
-                logger.error("Cannot write the client settings: \(public: error)")
-                alert = .clientSettingsNotSaved
-                return
-            }
-            let options = SessionOptions(defaults: platform.defaults, question: platform.disconnectQuestion())
-            do throws(FreeRDPCommand.BuildError) {
-                var command = try FreeRDPCommand(
-                    executable: executable, profile: profile, pkcs11Module: module,
-                    config: clientConfig, askPass: platform.askPass(module), screen: platform.screen(),
-                    certificateSHA1: certificate.sha1, smartCardReader: card?.reader, options: options,
-                    security: security, confirmedCertificate: confirmingCertificate, displays: platform.displays(),
-                    titleBar: platform.titleBarControls())
-                command.environment.merge(platform.clientDebugEnvironment) { _, debug in debug }
-                lastAttempt = (profile, security)
-                session.connect(command, gateway: profile.gateway, preventSleep: options.preventSleep)
-            } catch {
-                logger.error("Cannot build the client command: \(public: error)")
-                alert = AppAlert(error)
-            }
-        }
     }
 }
 

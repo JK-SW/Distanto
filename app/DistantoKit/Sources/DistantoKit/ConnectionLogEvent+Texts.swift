@@ -42,6 +42,7 @@ private struct LogMessage {
         case .reconnected: "The connection was restored."
         case .reconnectFailed(let failure):
             "A reconnection attempt failed: \(failure.title)"
+        case .cardInUse: "Another connection or program is using the card. Waiting…"
         case .cardRemoved: "The card was removed from the reader."
         case .cardInserted: "The card is back in the reader."
         case .scaleChanged(let percent?):

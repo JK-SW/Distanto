@@ -38,6 +38,7 @@ tento způsob přihlášení k bráně neumí. Distanto ano, včetně přihláš
 - Zabezpečení připojení k počítači NLA, TLS nebo Zabezpečení RDP, automaticky to nejsilnější, které
   počítač přijme; s NLA stačí jeden PIN i pro přihlášení do Windows.
 - Přihlášení do Windows kartou, nebo jménem a heslem tam, kde Windows na počítači kartu nepřijme.
+- Připojení k více počítačům najednou s přepínáním přímo v okně vzdálené plochy.
 - Celá obrazovka, více monitorů, změna měřítka plochy za běhu, schránka (na Macu i soubory), zvuk, přesměrování karty
   do vzdálené plochy.
 - Udržení připojení a obnovení po krátkém výpadku sítě bez nového PINu; počítač během připojení neusne.

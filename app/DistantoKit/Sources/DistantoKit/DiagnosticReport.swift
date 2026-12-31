@@ -25,6 +25,15 @@ public struct DiagnosticReport: Equatable, Sendable {
         self.sections = sections
     }
 
+    /// With another value of an item (one read later than the rest).
+    public func replacing(_ item: String, in section: String, with value: String) -> DiagnosticReport {
+        var report = self
+        for index in report.sections.indices where report.sections[index].title == section {
+            report.sections[index].items = report.sections[index].items.map { $0.0 == item ? (item, value) : $0 }
+        }
+        return report
+    }
+
     /// "[Mac]\nmacOS: 26.2\n…", sections separated by an empty line.
     public var text: String {
         sections.map { section in

@@ -102,6 +102,20 @@ available in Windows (e.g. for signing).
    the connection settings again.
 5. On the Mac the Distanto window comes back when you disconnect or close the remote desktop.
 
+**Several computers at once:** start another connection the same way as the first one. **Show Distanto** in the
+remote desktop's title bar (on Linux in the connection bar) takes you back to the Distanto window: select another
+connection there and click **Connect** (or double-click it in the list).
+- The card signs connections in one after another: the next one waits in the queue while the previous one uses
+  the card, then continues by itself. Windows reads the card even after the desktop opens, so it may take a minute or two. You enter the PIN for each connection; the PIN dialog shows which one it is for.
+- Switch between the desktops with the buttons named after the connections in the remote desktop's title bar (on Linux
+  in the connection bar). With more than three desktops, or in a narrow window, one button with a list takes their
+  place. A keyboard shortcut goes to the next desktop too.
+- The list of connections shows how each one is doing. Double-click a connected one, or click **Show Desktop**, to go
+  to its desktop.
+- On the Mac the Dock icon and ⌘Tab return to the desktop you used last. Right-click the icon to choose any of them,
+  the Distanto window or to disconnect.
+- You cannot connect to the same computer twice: Windows would hand the first session over to the second connection.
+
 **Clipboard** (when it is on in the connection's settings): text and images copy between your computer and Windows
 both ways. Files too on the Mac – a file copied in the Finder pastes in Windows Explorer, and back. On Linux files copy
 to Windows only for now (copy in the file manager, paste in Explorer); from Windows to Linux they do not yet.
@@ -125,7 +139,7 @@ by default:
 Client hotkeys (full screen, disconnect…) use **left Control + left Option + left Shift** (on Linux
 **Ctrl + Alt + Shift**) plus a key (e.g. **Return** = full screen). **+** and **−** increase or decrease the
 scale of the remote desktop by one step, **0** goes back to the scale set for the connection (the keypad works
-too). The button with a keyboard in the Distanto window's title bar lists them all.
+too). **N** goes to the next remote desktop, **H** shows the Distanto window. The button with a keyboard in the Distanto window's title bar lists them all.
 
 ## Updates
 
@@ -227,7 +241,7 @@ anonymous diagnostic information (`diagnostics.txt`: app and system versions, co
 card's software and type, connection settings without addresses) – to send it to your IT department. The
 computer's and gateway's names, the connection's name and the Windows account are replaced with `***` in
 the archive, so it can be sent as it is. The log never contains the PIN.
-The logs of the last five connections are also in the folder `~/Library/Logs/Distanto` (on Linux
+The logs of the last ten connections are also in the folder `~/Library/Logs/Distanto` (on Linux
 `~/.local/state/distanto/logs`).
 
 Report a bug or an idea in [Issues](https://github.com/JK-SW/Distanto/issues) and attach the archive from

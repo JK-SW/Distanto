@@ -17,6 +17,8 @@ extension MainWindow {
         var summary: ConnectionSummary?
         var button: SessionButton
         var enabled: Bool
+        /// Show Desktop above that button.
+        var showsDesktopButton: Bool
         /// What a failure's advice and action depend on; only with a failure (else every change in
         /// it would draw the steps again).
         var failureContext: FailureContext?
@@ -42,15 +44,20 @@ extension MainWindow {
         let notices: [Widget?] = [
             content.missingGateway ? missingGatewayNotice(profile) : nil,
             content.session.flatMap { sessionStatus($0, context: shown.failureContext ?? FailureContext()) },
+            content.cardInUse ? informationNotice(.cardInUse) : nil,
+            content.sameComputer.flatMap { informationNotice(.sameComputer($0)) },
             content.gatewayUnreachable ? gatewayNotice() : nil,
             content.card.flatMap(cardNotice),
             content.newVersion.flatMap(newVersionNotice),
             content.donationOffer ? donationOffer() : nil,
         ].filter { $0 != nil }
+        let buttons = [
+            shown.showsDesktopButton ? showDesktopButton() : nil, connectButton(shown.button, enabled: shown.enabled),
+        ].filter { $0 != nil }
         return centered(
             [header, overview].filter { $0 != nil }
                 + (notices.isEmpty ? [] : [box(GTK_ORIENTATION_VERTICAL, spacing: 10, notices)])
-                + [connectButton(shown.button, enabled: shown.enabled)])
+                + [box(GTK_ORIENTATION_VERTICAL, spacing: 10, buttons)])
     }
 
     func sessionStatus(_ status: SessionStatus, context: FailureContext) -> Widget? {
@@ -63,6 +70,13 @@ extension MainWindow {
             let line = box(GTK_ORIENTATION_HORIZONTAL, spacing: 8, [mark, title])
             gtk_widget_set_halign(line, GTK_ALIGN_CENTER)
             return line
+        case .waiting(let connection):
+            return notice(
+                icon: nil, status.tone,
+                [
+                    label(status.title?.translated() ?? "", "heading", wraps: true),
+                    label(SessionStatus.waitingDetail(for: connection).translated(), "dim-label", wraps: true),
+                ])
         case .stopping, .reconnecting:
             let title = status.title?.translated() ?? ""
             return notice(icon: nil, status.tone, [label(title, "heading", wraps: true)])
@@ -110,14 +124,24 @@ extension MainWindow {
             let button = gtk_button_new_with_label(action.title.translated())
             gtk_widget_set_halign(button, GTK_ALIGN_START)
             on(button, "clicked") { [weak self] in self?.perform(action) }
-            noticeButtons.append(button)
+            failureButtons.append(button)
             lines.append(button)
         }
         return notice(icon: failure.symbol.iconName, failure.tone, lines)
     }
 
+    /// The buttons of the notices work only while the connection could start.
+    func enableNoticeButtons() {
+        for button in noticeButtons {
+            gtk_widget_set_sensitive(button, model.isBusy ? 0 : 1)
+        }
+        for button in failureButtons {
+            gtk_widget_set_sensitive(button, model.canConnectAgain ? 1 : 0)
+        }
+    }
+
     private func perform(_ action: FailureAction) {
-        guard !model.isBusy else { return }
+        guard model.canConnectAgain else { return }
         switch action {
         case .trustNewComputerCertificate: model.trustNewComputerCertificate()
         case .connectWithWeakerSecurity: model.connectWithWeakerSecurity()
@@ -138,6 +162,13 @@ extension MainWindow {
         noticeButtons.append(edit)
         lines.append(edit)
         return self.notice(icon: "security-medium-symbolic", notice.tone, lines)
+    }
+
+    /// The card in use, another connection to the same computer.
+    func informationNotice(_ notice: ConnectionNotice) -> Widget? {
+        var lines = [label(notice.title.translated(), "heading", wraps: true)]
+        if let message = notice.message { lines.append(label(message.translated(), "dim-label", wraps: true)) }
+        return self.notice(icon: "dialog-information-symbolic", notice.tone, lines)
     }
 
     /// The gateway did not answer the check while idle.

@@ -10,8 +10,40 @@ public struct FreeRDPClientConfig: Sendable {
     /// Value for `XDG_CONFIG_HOME`.
     public let directory: URL
 
+    /// The folder with the certificates of the computers trusted before, when it is not this
+    /// configuration's own (`forConnection`).
+    let sharedCertificates: URL?
+
     public init(directory: URL) {
+        self.init(directory: directory, sharedCertificates: nil)
+    }
+
+    private init(directory: URL, sharedCertificates: URL?) {
         self.directory = directory
+        self.sharedCertificates = sharedCertificates
+    }
+
+    /// The configuration of one connection: several may run at once, each with its own Kerberos
+    /// realm and settings. The certificates of the computers stay common to all (a computer trusted
+    /// in one connection is trusted in another one to it).
+    public func forConnection(_ id: UUID) -> FreeRDPClientConfig {
+        FreeRDPClientConfig(
+            directory: connections.appending(path: id.uuidString, directoryHint: .isDirectory),
+            sharedCertificates: certificatesURL)
+    }
+
+    private var connections: URL { directory.appending(path: "connections", directoryHint: .isDirectory) }
+    /// Where FreeRDP keeps the certificates (`freerdp/server`).
+    var certificatesURL: URL { directory.appending(path: "freerdp/server", directoryHint: .isDirectory) }
+
+    /// Deletes the configurations of connections that no longer exist, never the certificates (the
+    /// link to them goes, not what it leads to).
+    public func removeConnections(except kept: Set<UUID>) {
+        let files = FileManager.default
+        let found = (try? files.contentsOfDirectory(at: connections, includingPropertiesForKeys: nil)) ?? []
+        for folder in found where !(UUID(uuidString: folder.lastPathComponent).map(kept.contains) ?? true) {
+            try? files.removeItem(at: folder)
+        }
     }
 
     /// `~/Library/Application Support/Distanto/FreeRDP`
@@ -111,8 +143,9 @@ public struct FreeRDPClientConfig: Sendable {
         try FileManager.default.createDirectory(
             at: sdlConfigURL.deletingLastPathComponent(), withIntermediateDirectories: true)
         try encoder.encode(config).write(to: sdlConfigURL, options: .atomic)
-        // The link points to this copy of the app, wherever it is now.
         let fileManager = FileManager.default
+        try linkSharedCertificates()
+        // The link points to this copy of the app, wherever it is now.
         if (try? fileManager.destinationOfSymbolicLink(atPath: kerberosPluginsLink.path(percentEncoded: false))) != nil
             || fileManager.fileExists(atPath: kerberosPluginsLink.path(percentEncoded: false))
         {
@@ -127,6 +160,26 @@ public struct FreeRDPClientConfig: Sendable {
         let kerberosConfig = Self.kerberosConfig(
             plugins: kerberosPluginsLink, realm: kerberos.realm, anchor: kerberosAnchorURL)
         try Data(kerberosConfig.utf8).write(to: kerberosConfigURL, options: .atomic)
+    }
+
+    /// `freerdp/server` of a connection leads to the common folder.
+    private func linkSharedCertificates() throws {
+        guard let sharedCertificates else { return }
+        let files = FileManager.default
+        try files.createDirectory(at: sharedCertificates, withIntermediateDirectories: true)
+        let link = certificatesURL.path(percentEncoded: false).trimmingSuffix("/")
+        let target = sharedCertificates.path(percentEncoded: false).trimmingSuffix("/")
+        if let current = try? files.destinationOfSymbolicLink(atPath: link) {
+            if current == target { return }
+            try files.removeItem(atPath: link)
+        }
+        try files.createSymbolicLink(atPath: link, withDestinationPath: target)
+    }
+}
+
+extension String {
+    fileprivate func trimmingSuffix(_ suffix: String) -> String {
+        hasSuffix(suffix) ? String(dropLast(suffix.count)) : self
     }
 }
 

@@ -33,7 +33,9 @@ extension TitleBarControls {
         #endif
         self.init(
             scale: translate(Self.scaleHelp), smaller: translate(Self.smaller), larger: translate(Self.larger),
-            connectionScale: translate(Self.connectionScale), log: translate(LogWindow.title), bar: bar)
+            connectionScale: translate(Self.connectionScale), log: translate(LogWindow.title),
+            app: translate(WindowCommand.showDistanto),
+            reconnecting: translate(ConnectionRowStatus.reconnecting.title), bar: bar)
     }
 
     /// The connection bar's (Linux) short label of the log button.

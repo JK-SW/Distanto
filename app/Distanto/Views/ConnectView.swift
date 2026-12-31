@@ -114,6 +114,12 @@ private struct ConnectionDetail: View {
                 if let status = shown.session {
                     SessionStatusView(status: status)
                 }
+                if shown.cardInUse {
+                    InformationNotice(notice: .cardInUse)
+                }
+                if let other = shown.sameComputer {
+                    InformationNotice(notice: .sameComputer(other))
+                }
                 if shown.gatewayUnreachable {
                     let notice = ConnectionNotice.gatewayUnreachable
                     NoticeView(
@@ -128,8 +134,13 @@ private struct ConnectionDetail: View {
                 DonationOfferView()
                     .transition(.opacity)
             }
-            ConnectButton()
-                .padding(.top, 4)
+            VStack(spacing: 10) {
+                if model.selectedDesktop != nil {
+                    ShowDesktopButton()
+                }
+                ConnectButton()
+            }
+            .padding(.top, 4)
         }
         .frame(maxWidth: ConnectionDetailWidth.content)
     }
@@ -154,15 +165,32 @@ private struct ConnectionDetail: View {
     }
 }
 
+/// The remote desktop of the connection (or of the one to the same computer) comes forward.
+private struct ShowDesktopButton: View {
+    @Environment(AppModel.self) private var model
+
+    var body: some View {
+        Button {
+            model.openSelectedDesktop()
+        } label: {
+            Text(shared: WindowCommand.showDesktop).frame(minWidth: 220)
+        }
+        .buttonStyle(.borderedProminent)
+        .controlSize(.extraLarge)
+        .keyboardShortcut(.defaultAction)
+        .accessibilityIdentifier("showDesktop")
+    }
+}
+
 private struct ConnectButton: View {
     @Environment(AppModel.self) private var model
 
     var body: some View {
-        let button = SessionButton(phase: model.session.phase, running: model.session.isRunning)
+        let button = model.sessionButton
         if button != .connect {
             // Until the desktop is shown there is nothing to disconnect: the attempt is cancelled.
             Button(role: .destructive) {
-                model.session.stop()
+                model.stopSelected()
             } label: {
                 Text(shared: button.title).frame(minWidth: 220)
             }
@@ -184,10 +212,21 @@ private struct ConnectButton: View {
             }
             .buttonStyle(.borderedProminent)
             .controlSize(.extraLarge)
-            .keyboardShortcut(.defaultAction)
+            // Show Desktop has it with the desktop of a connection to the same computer.
+            .keyboardShortcut(model.selectedDesktop == nil ? .defaultAction : nil)
             .disabled(!model.isReadyToConnect)
             .accessibilityIdentifier("connect")
         }
+    }
+}
+
+private struct InformationNotice: View {
+    let notice: ConnectionNotice
+
+    var body: some View {
+        NoticeView(
+            tone: notice.tone, systemImage: "info.circle.fill", title: Text(shared: notice.title),
+            message: notice.message.map { Text(shared: $0) })
     }
 }
 
@@ -217,6 +256,11 @@ struct SessionStatusView: View {
 
     var body: some View {
         switch status {
+        case .waiting(let connection):
+            NoticeView(
+                tone: status.tone, systemImage: nil,
+                title: Text(shared: SessionStatus.waitingTitle),
+                message: Text(shared: SessionStatus.waitingDetail(for: connection)), inProgress: true)
         case .stopping(let hadDesktop):
             NoticeView(
                 tone: status.tone, systemImage: nil,

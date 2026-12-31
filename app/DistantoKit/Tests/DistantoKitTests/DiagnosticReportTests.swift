@@ -13,6 +13,20 @@ struct DiagnosticReportTests {
         #expect(report.text == "[Mac]\nmacOS: Version 26.2\nModel: Mac15,3\n\n[Card]\nModule: Example Corp\n")
     }
 
+    /// The readers on Linux are read after the rest.
+    @Test func replacesOneValue() {
+        let report = DiagnosticReport(sections: [
+            .init("Mac", [("Readers", "other")]), .init("Card", [("Readers", "?"), ("Module", "Example")]),
+        ])
+        #expect(
+            report.replacing("Readers", in: "Card", with: "Reader 1")
+                == DiagnosticReport(sections: [
+                    .init("Mac", [("Readers", "other")]),
+                    .init("Card", [("Readers", "Reader 1"), ("Module", "Example")]),
+                ]))
+        #expect(report.replacing("Readers", in: "Nothing", with: "x") == report)
+    }
+
     @Test func pathWithoutTheUserName() {
         #expect(DiagnosticReport.anonymizedPath("/Users/jane/lib/m.dylib", home: "/Users/jane") == "~/lib/m.dylib")
         #expect(DiagnosticReport.anonymizedPath("/Users/janet/m.dylib", home: "/Users/jane") == "/Users/janet/m.dylib")

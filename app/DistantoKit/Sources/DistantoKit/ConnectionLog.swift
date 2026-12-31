@@ -35,6 +35,8 @@ public enum ConnectionLogEvent: Equatable, Sendable {
     case reconnected
     /// An attempt to restore the connection failed for a reason the user can act on (e.g. no card).
     case reconnectFailed(SessionFailure)
+    /// Another remote desktop or program holds the card; the client waits for it (patch 0036).
+    case cardInUse
     /// The card was taken out of the reader redirected to the computer, or put back.
     case cardRemoved
     case cardInserted
@@ -290,6 +292,7 @@ public struct ConnectionLog: Equatable, Sendable {
     private mutating func event(in line: String) -> ConnectionLogEvent? {
         if let event = reconnectEvent(in: line) { return event }
         if interrupted { return nil }  // the steps of reconnecting
+        if Self.cardWait(in: line) == true { return .cardInUse }
         return sessionProblem(in: line) ?? connectionStep(in: line)
     }
 

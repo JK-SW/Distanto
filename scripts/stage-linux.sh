@@ -77,6 +77,9 @@ grep -q "the user chose Disconnect in the connection bar" "$STAGE/usr/lib/distan
 # The smoke test finds the bar's buttons by this line (scripts/smoke-headless.sh).
 grep -q "connection bar layout: " "$STAGE/usr/lib/distanto/bin/sdl-freerdp" \
   || die "the client does not log where the connection bar's buttons are (patch 0030)"
+# Patch 0037: built with xdg_activation, without which no other window comes forward on Wayland.
+grep -q "xdg_activation_v1" "$STAGE/usr/lib/distanto/bin/sdl-freerdp" \
+  || die "the client cannot bring another remote desktop forward on Wayland (patch 0037)"
 for file in usr/lib/distanto/bin/sdl-freerdp usr/share/distanto/Localizable.xcstrings \
   usr/share/distanto/icons/hicolor/scalable/actions/distanto-card-symbolic.svg; do
   [[ -f "$STAGE/$file" ]] || die "$file is missing"

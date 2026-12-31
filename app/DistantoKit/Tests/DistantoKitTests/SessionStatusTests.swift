@@ -92,9 +92,10 @@ extension AppCatalogTests {
         texts += ConnectionStep.allCases.flatMap { [$0.title, $0.hint] }.compactMap { $0 }
         texts += [ConnectionStep.State.done, .inProgress].compactMap(\.accessibilityValue)
         texts += [SessionButton.connect, .cancel, .disconnect].map(\.title)
-        texts += [ConnectionNotice.missingGateway, .gatewayUnreachable].flatMap { [$0.title, $0.message] }.compactMap {
-            $0
-        }
+        texts += [ConnectionNotice.missingGateway, .gatewayUnreachable, .cardInUse].flatMap { [$0.title, $0.message] }
+            .compactMap {
+                $0
+            }
         texts += [DonationOffer.message, DonationOffer.support, DonationOffer.close]
         var profile = ConnectionProfile(name: "x", computer: try HostAddress(parsing: "pc.corp.example"))
         let certificate = CardCertificate(

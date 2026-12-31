@@ -22,7 +22,8 @@ struct SessionOptionsTextsTests {
             TitleBarControls(locale: Locale(identifier: "en")) { $0.key }
                 == TitleBarControls(
                     scale: "Scale of the remote desktop", smaller: "Smaller", larger: "Larger",
-                    connectionScale: "Scale When Connected", log: LogWindow.title.key, bar: bar))
+                    connectionScale: "Scale When Connected", log: LogWindow.title.key,
+                    app: "Show Distanto", reconnecting: "Reconnecting…", bar: bar))
         #if os(macOS)
             #expect(DisconnectQuestion.detail.key == "You can turn off this question in Distanto → Settings.")
         #else
