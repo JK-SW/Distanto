@@ -159,6 +159,11 @@ extension ProfileEditor {
         return Message(text: "Enter the full path of the module, starting with /, without commas.", isError: true)
     }
 
+    /// Above the buttons while the same connection exists already (`sameConnection`).
+    public var sameConnectionMessage: LocalizedText? {
+        sameConnection.map { "The connection \($0.name) has the same settings. Change something besides the name." }
+    }
+
     private static func message(_ error: HostAddress.ParseError?, empty: LocalizedText) -> Message? {
         switch error {
         case nil: nil
@@ -204,6 +209,8 @@ extension ProfileEditor {
     public enum Action: CaseIterable, Sendable {
         /// Only for a saved connection; asks first (`deleteQuestion`).
         case delete
+        /// Only for a saved connection, disabled after a change (`canDuplicate`, `duplicateHelp`).
+        case duplicate
         case cancel
         /// Disabled while the form is invalid (`canSave`).
         case save
@@ -213,6 +220,7 @@ extension ProfileEditor {
         public var title: LocalizedText {
             switch self {
             case .delete: "Delete Connection…"
+            case .duplicate: "Duplicate"
             case .cancel: "Cancel"
             case .save: "Save"
             case .confirmDelete: "Delete"
@@ -220,7 +228,12 @@ extension ProfileEditor {
         }
     }
 
-    public static let deleteQuestion: LocalizedText = "Delete this connection?"
+    /// Why Duplicate is disabled; `nil` while it works.
+    public var duplicateHelp: LocalizedText? { canDuplicate ? nil : "Save the changes first." }
+
+    nonisolated public static func deleteQuestion(_ profile: ConnectionProfile) -> LocalizedText {
+        "Delete the connection \(profile.name)?"
+    }
 }
 
 extension DisplaySettings.Mode {

@@ -81,6 +81,51 @@ func onDoubleClick(_ widget: Widget?, _ action: @escaping @MainActor () -> Void)
     gtk_widget_add_controller(widget, gesture)
 }
 
+private final class PointAction {
+    let action: @MainActor (Double, Double) -> Void
+    init(_ action: @escaping @MainActor (Double, Double) -> Void) { self.action = action }
+}
+
+private let secondaryClickSignal: Pressed = { gesture, _, x, y, data in
+    let (gesture, action) = (Int(bitPattern: gesture), Int(bitPattern: data))
+    MainActor.assumeIsolated {
+        guard let data = UnsafeMutableRawPointer(bitPattern: action) else { return }
+        gtk_gesture_set_state(OpaquePointer(bitPattern: gesture), GTK_EVENT_SEQUENCE_CLAIMED)
+        Unmanaged<PointAction>.fromOpaque(data).takeUnretainedValue().action(x, y)
+    }
+}
+
+/// Calls `action` with where the widget was right-clicked.
+@MainActor
+func onSecondaryClick(_ widget: Widget?, _ action: @escaping @MainActor (Double, Double) -> Void) {
+    let gesture = gtk_gesture_click_new()
+    gtk_gesture_single_set_button(cast(gesture), guint(GDK_BUTTON_SECONDARY))
+    g_signal_connect_data(
+        UnsafeMutableRawPointer(gesture), "pressed", unsafeBitCast(secondaryClickSignal, to: GCallback.self),
+        Unmanaged.passRetained(PointAction(action)).toOpaque(),
+        { data, _ in data.map { Unmanaged<PointAction>.fromOpaque($0).release() } }, GConnectFlags(rawValue: 0))
+    gtk_widget_add_controller(widget, gesture)
+}
+
+/// Calls `action` when the widget or something in it has the focus and the user presses the keys that
+/// open a context menu (Menu, Shift+F10).
+@MainActor
+func onMenuKey(_ widget: Widget?, _ action: @escaping @MainActor () -> Void) {
+    let callback: GtkShortcutFunc = { _, _, data in
+        let action = Int(bitPattern: data)
+        MainActor.assumeIsolated { run(action, argument: 0) }
+        return 1
+    }
+    let shortcut = gtk_shortcut_new(
+        gtk_shortcut_trigger_parse_string("Menu|<Shift>F10"),
+        gtk_callback_action_new(
+            callback, Unmanaged.passRetained(SignalAction { _ in action() }).toOpaque(),
+            { data in data.map { Unmanaged<SignalAction>.fromOpaque($0).release() } }))
+    let controller = gtk_shortcut_controller_new()
+    gtk_shortcut_controller_add_shortcut(cast(controller), shortcut)
+    gtk_widget_add_controller(widget, controller)
+}
+
 /// `close-request` of a window: whether it stays open.
 private typealias CloseRequest = @convention(c) (gpointer?, gpointer?) -> gboolean
 private let closeRequestSignal: CloseRequest = { _, data in
@@ -109,6 +154,19 @@ func onCloseRequest(_ window: Widget?, staysOpen: @escaping @MainActor () -> Boo
 private func run(_ action: Int, argument: Int) {
     guard let data = UnsafeMutableRawPointer(bitPattern: action) else { return }
     Unmanaged<SignalAction>.fromOpaque(data).takeUnretainedValue().action(UnsafeMutableRawPointer(bitPattern: argument))
+}
+
+/// Runs `action` once GTK has nothing else to do.
+@MainActor
+func whenIdle(_ action: @escaping @MainActor () -> Void) {
+    g_idle_add_full(
+        G_PRIORITY_LOW,
+        { data in
+            let action = Int(bitPattern: data)
+            MainActor.assumeIsolated { run(action, argument: 0) }
+            return 0  // once
+        }, Unmanaged.passRetained(SignalAction { _ in action() }).toOpaque(),
+        { data in data.map { Unmanaged<SignalAction>.fromOpaque($0).release() } })
 }
 
 @MainActor

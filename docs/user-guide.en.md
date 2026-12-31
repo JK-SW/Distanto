@@ -60,7 +60,9 @@ The package adds Distanto's repository to the system, so new versions come with 
    Click **Save**.
 
 You can have several connections: they are listed on the left. Edit one with the button next to its
-name; add another with **New Connection…** below the list.
+name; add another with **New Connection…** below the list. A right click on a connection opens a menu, where
+you can also duplicate or delete it. The copy opens for editing and can be saved once it differs from the other
+connections in something besides the name.
 
 Settings you rarely change are under **Advanced** (click to open; card certificate, security, sign-in to
 Windows and card module). Leave **Security** at **Automatic**: Distanto uses the strongest security the

@@ -99,6 +99,42 @@ final class DistantoUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Welcome to Distanto"].waitForExistence(timeout: 5))
     }
 
+    /// The menu of a connection: its copy is saved once something besides the name differs.
+    func testDuplicatesAndDeletesFromTheMenu() {
+        let app = launch()
+        openNewConnection(app)
+        addConnection(app, name: "Office", computer: "pc01.example.com")
+
+        app.outlines.staticTexts["Office"].rightClick()
+        app.menuItems["Duplicate Connection"].click()
+        let computer = app.textFields["profile.computer"]
+        XCTAssertTrue(computer.waitForExistence(timeout: 5))
+        XCTAssertEqual(app.textFields["profile.name"].value as? String, "Office 2")
+        XCTAssertFalse(app.buttons["Save"].isEnabled, "the same settings")
+        computer.click()
+        computer.typeKey("a", modifierFlags: .command)
+        computer.typeText("pc02.example.com")
+        app.buttons["Save"].click()
+        let copy = app.outlines.staticTexts["Office 2"]
+        XCTAssertTrue(copy.waitForExistence(timeout: 5))
+
+        copy.rightClick()
+        app.menuItems["Delete Connection…"].click()
+        app.windows.buttons["Delete"].firstMatch.click()
+        XCTAssertTrue(copy.waitForNonExistence(timeout: 5))
+        XCTAssertTrue(app.outlines.staticTexts["Office"].exists)
+
+        // Duplicate in the editor opens another one.
+        app.buttons["connection.edit"].click()
+        let duplicate = app.buttons["profile.duplicate"]
+        XCTAssertTrue(duplicate.waitForExistence(timeout: 5))
+        duplicate.click()
+        let name = app.textFields["profile.name"]
+        let copied = NSPredicate(format: "value == 'Office 2'")
+        XCTAssertEqual(XCTWaiter.wait(for: [expectation(for: copied, evaluatedWith: name)], timeout: 5), .completed)
+        app.buttons["Cancel"].click()
+    }
+
     func testConnectionsSurviveARestart() {
         var app = launch()
         XCTAssertTrue(app.buttons["Set Up Connection"].waitForExistence(timeout: 10))

@@ -26,6 +26,8 @@ final class ProfileEditorDialog {
     /// The connected displays, followed while the editor is open (`followDisplays`).
     private var displays: [ConnectedDisplay] = []
     private var displaysHandler: gulong = 0
+    private var duplicate: Widget?
+    private var sameConnection: Widget?
     private var signInNote: Widget?
     private var securityRow: Widget?
     private var certificates: Choice<String?>?
@@ -44,7 +46,7 @@ final class ProfileEditorDialog {
         add(displayGroup(), to: page)
         add(sharingGroup(), to: page)
         add(advancedGroup(), to: page)
-        if !editor.isNew { add(deleteGroup(), to: page) }
+        if !editor.isNew { add(savedConnectionGroup(), to: page) }
 
         let header = adw_header_bar_new()
         adw_header_bar_set_show_start_title_buttons(cast(header), 0)
@@ -59,6 +61,10 @@ final class ProfileEditorDialog {
 
         let toolbar = adw_toolbar_view_new()
         adw_toolbar_view_add_top_bar(cast(toolbar), header)
+        let banner = adw_banner_new("")
+        sameConnection = banner
+        adw_banner_set_use_markup(cast(banner), 0)
+        adw_toolbar_view_add_top_bar(cast(toolbar), banner)
         adw_toolbar_view_set_content(cast(toolbar), page)
         let dialog = adw_dialog_new()
         g_object_ref_sink(UnsafeMutableRawPointer(dialog))
@@ -101,6 +107,13 @@ final class ProfileEditorDialog {
             gtk_widget_set_tooltip_text(
                 securityRow, editor.securityHelp.map { $0.translated() }.joined(separator: " "))
             gtk_widget_set_sensitive(save, editor.canSave ? 1 : 0)
+            let same = editor.sameConnectionMessage
+            if let same { adw_banner_set_title(cast(sameConnection), same.translated()) }
+            adw_banner_set_revealed(cast(sameConnection), same == nil ? 0 : 1)
+            if let duplicate {
+                gtk_widget_set_sensitive(duplicate, editor.canDuplicate ? 1 : 0)
+                gtk_widget_set_tooltip_text(duplicate, editor.duplicateHelp?.translated())
+            }
             show(editor.computerMessage, in: computerMessage, for: computerRow)
             show(editor.gatewayMessage, in: gatewayMessage, for: gatewayRow)
             show(editor.moduleMessage, in: moduleMessage, for: moduleRow)
@@ -273,33 +286,6 @@ final class ProfileEditorDialog {
         return certificates
     }
 
-    private func deleteGroup() -> Widget? {
-        let group = adw_preferences_group_new()
-        let delete = styled(
-            gtk_button_new_with_label(ProfileEditor.Action.delete.title.translated()), "destructive-action")
-        gtk_widget_set_halign(delete, GTK_ALIGN_START)
-        on(delete, "clicked") { [weak self] in self?.confirmDelete() }
-        adw_preferences_group_add(cast(group), delete)
-        return group
-    }
-
-    private func confirmDelete() {
-        let question = adw_alert_dialog_new(ProfileEditor.deleteQuestion.translated(), nil)
-        adw_alert_dialog_add_response(cast(question), "cancel", ProfileEditor.Action.cancel.title.translated())
-        adw_alert_dialog_add_response(cast(question), "delete", ProfileEditor.Action.confirmDelete.title.translated())
-        adw_alert_dialog_set_response_appearance(cast(question), "delete", ADW_RESPONSE_DESTRUCTIVE)
-        adw_alert_dialog_set_close_response(cast(question), "cancel")
-        on(
-            question, "response",
-            with: { [weak self] response in
-                guard let self, let response, String(cString: response.assumingMemoryBound(to: CChar.self)) == "delete",
-                    let profile = model.profiles.first(where: { $0.id == self.editor.id })
-                else { return }
-                model.delete(profile)  // closes the editor
-            })
-        adw_dialog_present(cast(question), cast(dialog))
-    }
-
     // MARK: - Rows
 
     private func group(_ section: ProfileEditor.Section) -> Widget? {
@@ -357,6 +343,24 @@ final class ProfileEditorDialog {
 }
 
 extension ProfileEditorDialog {
+    /// What else can be done with a connection that is saved.
+    fileprivate func savedConnectionGroup() -> Widget? {
+        let group = adw_preferences_group_new()
+        let duplicate = gtk_button_new_with_label(ProfileEditor.Action.duplicate.title.translated())
+        self.duplicate = duplicate
+        on(duplicate, "clicked") { [weak self] in self?.model.duplicateEdited() }  // another editor opens
+        let delete = styled(
+            gtk_button_new_with_label(ProfileEditor.Action.delete.title.translated()), "destructive-action")
+        on(delete, "clicked") { [weak self] in
+            guard let self, let profile = model.profiles.first(where: { $0.id == self.editor.id }) else { return }
+            DeleteQuestion.ask(profile, over: cast(dialog)) { [weak self] confirmed in
+                if confirmed { self?.model.delete(profile) }  // closes the editor
+            }
+        }
+        adw_preferences_group_add(cast(group), box(GTK_ORIENTATION_HORIZONTAL, spacing: 12, [duplicate, delete]))
+        return group
+    }
+
     /// The display for full screen: shown as the editor decides, with the connected displays.
     fileprivate func showDisplays() {
         fullScreenDisplays?.replaceOptions(with: displayOptions(), selected: editor.fullScreenDisplay)

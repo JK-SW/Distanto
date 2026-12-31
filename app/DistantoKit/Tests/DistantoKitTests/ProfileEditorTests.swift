@@ -111,7 +111,7 @@ extension AppCatalogTests {
         var texts = ProfileEditor.Section.allCases.flatMap { [$0.title, $0.footer] }
         texts += ProfileEditor.Field.allCases.flatMap { [$0.title, $0.placeholder, $0.help] }
         texts += ProfileEditor.Action.allCases.map(\.title)
-        texts += [ProfileEditor.importWarning, ProfileEditor.keepSessionActiveNote, ProfileEditor.deleteQuestion]
+        texts += [ProfileEditor.importWarning, ProfileEditor.keepSessionActiveNote]
         texts += [ProfileEditor.automatic, ProfileEditor.mainDisplay, ProfileEditor.automaticCertificate]
         texts += [ProfileEditor.certificateNotOnCard, ProfileEditor.automaticWindowSize(locale: .texts(in: "en"))]
         texts += DisplaySettings.Mode.allCases.map(\.title) + WindowsSignIn.allCases.map(\.title)

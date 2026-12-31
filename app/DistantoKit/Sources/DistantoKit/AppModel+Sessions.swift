@@ -85,7 +85,9 @@ extension AppModel {
     }
 
     /// Something is open over the main window that must not disappear with it.
-    public var isMainWindowInUse: Bool { editing != nil || isImportingRDP || alert != nil }
+    public var isMainWindowInUse: Bool {
+        editing != nil || isImportingRDP || alert != nil || askingToDelete != nil
+    }
 
     /// Show Desktop on the selected connection's page.
     public func openSelectedDesktop() {

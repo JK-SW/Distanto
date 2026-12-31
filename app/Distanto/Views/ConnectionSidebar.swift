@@ -22,10 +22,13 @@ struct ConnectionSidebar: View {
             }
         }
         // A double click (or Return) shows the connection's remote desktop, or connects.
+        // A right click below the connections: without one.
         .contextMenu(forSelectionType: UUID.self) { ids in
-            if let row = model.connections.rows.first(where: { ids.contains($0.id) }) {
-                Button(shared: ConnectionCommand.editConnection.title) { model.beginEditing(row.profile) }
-                    .disabled(model.isActive(row.profile))
+            if let id = ids.first {
+                connectionMenu(id)
+            } else {
+                Button(shared: ConnectionCommand.newConnection.title) { model.beginNewProfile() }
+                Button(shared: ConnectionCommand.importRDPFile.title) { model.isImportingRDP = true }
             }
         } primaryAction: { ids in
             if let id = ids.first { model.open(id) }
@@ -58,6 +61,21 @@ struct ConnectionSidebar: View {
                 .padding(.horizontal, 6)
             }
             .padding(10)
+        }
+    }
+
+    @ViewBuilder private func connectionMenu(_ id: UUID) -> some View {
+        let sections = model.menu(of: id)
+        ForEach(sections.indices, id: \.self) { index in
+            if index > 0 { Divider() }
+            ForEach(sections[index], id: \.command) { item in
+                Button(role: item.command == .delete ? .destructive : nil) {
+                    model.perform(item.command, on: id)
+                } label: {
+                    Text(shared: item.command.title)
+                }
+                .disabled(!item.isEnabled)
+            }
         }
     }
 

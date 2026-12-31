@@ -13,12 +13,16 @@ verze se číslují podle [Semantic Versioning](https://semver.org/lang/cs/). Ak
 - Tlačítko **Zobrazit Distanto** ve vzdálené ploše (také zkratka s písmenem H).
 - Seznam připojení ukazuje, které je připojené, připojuje se nebo skončilo chybou. Poklepáním se připojíte nebo
   zobrazíte jeho plochu.
+- Kliknutí pravým tlačítkem v seznamu připojení otevře nabídku: připojit, zobrazit plochu, odpojit, upravit, duplikovat
+  a smazat. Ve volném místě pod připojeními nabídne nové připojení a import.
+- Duplikování připojení, z nabídky i z úprav připojení.
 - Mac: nabídka ikony v Docku ukazuje všechny otevřené plochy.
 - Distanto řekne, když kartu právě používá jiné připojení nebo program.
 
 ### Změněno
 - Seznam připojení jde používat i během připojení: vybírat, přidávat, importovat a upravovat (kromě toho, které běží).
 - Každé připojení má svůj log a uchovává se jich deset (dřív pět).
+- Dvě připojení, která se liší jen názvem, už nejde uložit. Distanto řekne, které připojení má stejné nastavení.
 - Linux: zavření okna Distanto se během připojení nejdřív zeptá a pak připojení ukončí.
 
 ### Opraveno

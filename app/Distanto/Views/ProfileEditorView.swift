@@ -191,6 +191,14 @@ struct ProfileEditorView: View {
             .formStyle(.grouped)
 
             Divider()
+            if let text = editor.sameConnectionMessage {
+                Label(shared: text, systemImage: "info.circle")
+                    .font(.callout)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding([.horizontal, .top])
+                    .accessibilityIdentifier("profile.sameConnection")
+            }
             HStack {
                 if !editor.isNew {
                     Button(role: .destructive) {
@@ -198,6 +206,10 @@ struct ProfileEditorView: View {
                     } label: {
                         Text(shared: ProfileEditor.Action.delete.title)
                     }
+                    Button(shared: ProfileEditor.Action.duplicate.title) { model.duplicateEdited() }
+                        .disabled(!editor.canDuplicate)
+                        .help(Text(shared: editor.duplicateHelp ?? ""))
+                        .accessibilityIdentifier("profile.duplicate")
                 }
                 Spacer()
                 Button(role: .cancel) {
@@ -219,14 +231,18 @@ struct ProfileEditorView: View {
         .onReceive(Self.displaysChanged) { _ in displays = ConnectedDisplay.current }
         // Within the main window's smallest size (the form scrolls).
         .frame(height: 420)
-        .confirmationDialog(Text(shared: ProfileEditor.deleteQuestion), isPresented: $confirmDelete) {
+        .confirmationDialog(
+            Text(shared: savedProfile.map(ProfileEditor.deleteQuestion) ?? ""), isPresented: $confirmDelete
+        ) {
             Button(role: .destructive) {
-                if let profile = model.profiles.first(where: { $0.id == editor.id }) { model.delete(profile) }
+                if let savedProfile { model.delete(savedProfile) }
             } label: {
                 Text(shared: ProfileEditor.Action.confirmDelete.title)
             }
         }
     }
+
+    private var savedProfile: ConnectionProfile? { model.profiles.first { $0.id == editor.id } }
 
     private func title(_ field: ProfileEditor.Field) -> Text { Text(shared: field.title) }
 
