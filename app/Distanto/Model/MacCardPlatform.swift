@@ -22,7 +22,7 @@ extension CardPlatform {
             watch: { report in MacCardWatch(logger: logger, report: report) },
             checkExecutable: Bundle.main.executableURL, logger: logger, demoCard: demoCard)
         platform.certificatesFromModule = MacCardWatch.certificates(readThroughModule:)
-        platform.systemWithholdsCertificates = MacCardWatch.systemWithholdsCertificates
+        platform.systemWithholdsCertificates = { MacCardWatch.systemWithholdsCertificates() }
         platform.canResetCards = true
         return platform
     }
@@ -66,7 +66,7 @@ private final class MacCardWatch {
         report(.tokensChanged)
     }
 
-    static func readCertificates() -> [CardCertificate] {
+    nonisolated static func readCertificates() -> [CardCertificate] {
         let query: [String: Any] = [
             kSecClass as String: kSecClassIdentity,
             kSecAttrAccessGroup as String: kSecAttrAccessGroupToken,
@@ -97,7 +97,7 @@ private final class MacCardWatch {
 
     /// The system lists identities of a card but does not hand them out (seen with ProID+): asked for
     /// their attributes it gives some, asked for the identities themselves none.
-    static func systemWithholdsCertificates() -> Bool {
+    nonisolated static func systemWithholdsCertificates() -> Bool {
         let query: [String: Any] = [
             kSecClass as String: kSecClassIdentity,
             kSecAttrAccessGroup as String: kSecAttrAccessGroupToken,

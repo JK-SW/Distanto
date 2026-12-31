@@ -27,8 +27,9 @@ public struct CardPlatform: Sendable {
     /// read through the module instead, once the system gave none for a card in a reader.
     public var certificatesFromModule: (@Sendable (PKCS11CardReading) -> [CardCertificate])?
     /// The system lists a card's certificates but does not hand them out (`readCertificates` gives
-    /// none): no point in waiting for them long.
-    public var systemWithholdsCertificates: @MainActor @Sendable () -> Bool = { false }
+    /// none): no point in waiting for them long. Not called on the main actor: it may block until the
+    /// card's software is done with the card (`BlockingQuestion`).
+    public var systemWithholdsCertificates: @Sendable () -> Bool = { false }
     /// A card the module does not see may be mute after the computer slept: the check can reset it
     /// (`CardCheckRequest.resetsMuteCards`).
     public var canResetCards = false

@@ -1,0 +1,737 @@
+--- a/libfreerdp/core/smartcardlogon.c
++++ b/libfreerdp/core/smartcardlogon.c
+@@ -28,8 +28,14 @@
+ #include <winpr/crypto.h>
+ #include <winpr/path.h>
+ #include <winpr/sysinfo.h>
+-#ifdef __APPLE__
++#ifndef _WIN32
+ #include <winpr/smartcard.h>
++#include <winpr/synch.h>
++#include <winpr/thread.h>
++#include <winpr/interlocked.h>
++#endif
++#ifdef __APPLE__
++#include <time.h>
+ #endif
+ 
+ #include <freerdp/log.h>
+@@ -537,6 +543,14 @@
+ }
+ #endif /* _WIN32 */
+ 
++#ifndef _WIN32
++/* Whether the last reading in this thread got every certificate of the card, at least one, usable
++ * or not. */
++static WINPR_TLS BOOL card_read_whole = FALSE;
++/* From how many cards it got a certificate. */
++static WINPR_TLS size_t card_read_count = 0;
++#endif
++
+ WINPR_ATTR_NODISCARD
+ static BOOL list_provider_keys(WINPR_ATTR_UNUSED const rdpSettings* settings,
+                                NCRYPT_PROV_HANDLE provider, LPCWSTR csp, LPCWSTR scope,
+@@ -550,9 +564,16 @@
+ 	SmartcardCertInfo** cert_list = *pcerts;
+ 	size_t count = *pcount;
+ 
+-	while (NCryptEnumKeys(provider, scope, &keyName, &enumState, NCRYPT_SILENT_FLAG) ==
+-	       ERROR_SUCCESS)
++	SECURITY_STATUS enumStatus = ERROR_SUCCESS;
++	BOOL readAny = FALSE;
++	BOOL readFailed = FALSE;
++	size_t cards = 0;
++	char lastCard[64] = WINPR_C_ARRAY_INIT;
++
++	while ((enumStatus = NCryptEnumKeys(provider, scope, &keyName, &enumState,
++	                                    NCRYPT_SILENT_FLAG)) == ERROR_SUCCESS)
+ 	{
++		BOOL read = FALSE;
+ 		NCRYPT_KEY_HANDLE phKey = 0;
+ 		PBYTE certBytes = nullptr;
+ 		DWORD dwFlags = NCRYPT_SILENT_FLAG;
+@@ -674,6 +695,19 @@
+ 		}
+ 
+ #ifndef _WIN32
++		read = TRUE;
++		readAny = TRUE;
++		{
++			/* "\\<slot>\\<id>", slot by slot */
++			char card[sizeof(lastCard)] = WINPR_C_ARRAY_INIT;
++			const char* end = strchr(&cert->keyName[1], '\\');
++			const size_t length = end ? (size_t)(end - cert->keyName) : 0;
++			if (length < sizeof(card))
++				memcpy(card, cert->keyName, length);
++			if ((cards == 0) || (strcmp(card, lastCard) != 0))
++				cards++;
++			memcpy(lastCard, card, sizeof(lastCard));
++		}
+ 		if (!build_pkinit_args(provider, cert))
+ 		{
+ 			WLog_ERR(TAG, "error build pkinit args");
+@@ -695,6 +729,8 @@
+ 		haveError = FALSE;
+ 
+ 	endofloop:
++		if (!read)
++			readFailed = TRUE;
+ 		free(certBytes);
+ 		NCryptFreeBuffer(keyName);
+ 		if (phKey)
+@@ -709,6 +745,10 @@
+ 		}
+ 	}
+ 
++#ifndef _WIN32
++	card_read_whole = readAny && !readFailed && (enumStatus == NTE_NO_MORE_ITEMS);
++	card_read_count = cards;
++#endif
+ 	ret = TRUE;
+ out:
+ 	if (count == 0)
+@@ -757,6 +797,8 @@
+ 		}
+ 	}
+ 
++	card_read_whole = (card_cache_count > 0);
++	card_read_count = SIZE_MAX; /* the reading for the gateway found the certificate */
+ 	WLog_INFO(TAG,
+ 	          "smart card certificates read for the gateway reused, not read again (%" PRIuz
+ 	          " of %" PRIuz " usable)",
+@@ -1183,63 +1225,384 @@
+ 	return (status == SCARD_S_SUCCESS) && (length < 2);
+ }
+ 
++#endif
++
++#ifndef _WIN32
++/* Without the time the computer slept: on macOS GetTickCount64 counts it, on Linux it does not. */
++static UINT64 card_awake_time(void)
++{
++#ifdef __APPLE__
++	return clock_gettime_nsec_np(CLOCK_UPTIME_RAW) / 1000000ull;
++#else
++	return GetTickCount64();
++#endif
++}
++
++/* Another program - also the client of another connection, whose remote computer reads the card -
++ * may hold the card for many seconds, longer than the PKCS#11 module waits: then it finds nothing
++ * on the card. The card is free when it could be had at once for a while: a remote computer
++ * signing in takes it many times in a row. */
++#define CARD_WAIT_MAX_MS 60000
++#define CARD_WAIT_OTHER_READERS_MS 5000
++#define CARD_WAIT_QUIET_MS 3000
++#define CARD_WAIT_STEP_MS 250
++#define CARD_WAIT_HELD_MS 200
++#define CARD_WAIT_HELD_CONNECTING_MS 1000 /* powering the card up takes a moment too */
++
++typedef enum
++{
++	CARD_NOTHING_DONE,
++	CARD_WAS_RESET,
++	CARD_IS_FREE
++} CardRecovery;
++
++/* The calls below wait as long as another program holds the card, and nothing ends that: they run
++ * in a thread of their own, left behind when the user cancels or the time is up. One for each
++ * reader: a card in use does not keep the one in another reader from being reset. */
++#define CARD_MAX_READERS 16
++
++typedef struct
++{
++	volatile LONG owners;
++	volatile LONG reached; /* the card could be had at least once */
++	HANDLE stop;
++	HANDLE done;
++	char* reader;
++	BOOL mayReset;
++	BOOL mayWait;
++	CardRecovery result;
++} CardRecoveryJob;
++
++static void card_recovery_job_release(CardRecoveryJob* job)
++{
++	if (!job || (InterlockedDecrement(&job->owners) > 0))
++		return;
++	if (job->stop)
++		(void)CloseHandle(job->stop);
++	if (job->done)
++		(void)CloseHandle(job->done);
++	free(job->reader);
++	free(job);
++}
++
+ WINPR_ATTR_NODISCARD
+-static BOOL smartcard_reset_if_mute(SCARDCONTEXT context, const char* reader)
++static BOOL card_recovery_stopped(const CardRecoveryJob* job)
+ {
+-	BOOL rc = FALSE;
++	return WaitForSingleObject(job->stop, 0) != WAIT_TIMEOUT;
++}
++
++#ifdef __APPLE__
++/* Returns whether the card did not answer. Not once the job was given up: another attempt may be
++ * reading the card. */
++WINPR_ATTR_NODISCARD
++static BOOL smartcard_reset_if_mute(const CardRecoveryJob* job, SCARDHANDLE card, DWORD protocol,
++                                    CardRecovery* result)
++{
++	const DWORD protocols = SCARD_PROTOCOL_T0 | SCARD_PROTOCOL_T1;
++
++	if (!job->mayReset || card_recovery_stopped(job) || !smartcard_is_mute(card, protocol) ||
++	    card_recovery_stopped(job))
++		return FALSE;
++
++	const LONG status =
++	    SCardReconnect(card, SCARD_SHARE_SHARED, protocols, SCARD_RESET_CARD, &protocol);
++	WLog_WARN(TAG, "the smart card in reader '%s' does not answer, resetting it: %s", job->reader,
++	          SCardGetErrorString(status));
++	*result = (status == SCARD_S_SUCCESS) ? CARD_WAS_RESET : CARD_NOTHING_DONE;
++	return TRUE;
++}
++#endif
++
++WINPR_ATTR_NODISCARD
++static CardRecovery smartcard_recover_card(CardRecoveryJob* job, SCARDCONTEXT context)
++{
++	const char* reader = job->reader;
++	CardRecovery rc = CARD_NOTHING_DONE;
++	BOOL used = FALSE;
++	BOOL connected = FALSE;
+ 	SCARDHANDLE card = 0;
+ 	DWORD protocol = 0;
+ 	const DWORD protocols = SCARD_PROTOCOL_T0 | SCARD_PROTOCOL_T1;
++	UINT64 since = 0;
+ 
+-	/* Shared: never waits for exclusive use, and fails when another program has it. */
+-	if (SCardConnectA(context, reader, SCARD_SHARE_SHARED, protocols, &card, &protocol) !=
+-	    SCARD_S_SUCCESS)
+-		return FALSE;
++	do
++	{
++		LONG status = SCARD_S_SUCCESS;
++		BOOL held = FALSE;
++		const UINT64 before = card_awake_time();
++
++		if (!connected)
++		{
++			status =
++			    SCardConnectA(context, reader, SCARD_SHARE_SHARED, protocols, &card, &protocol);
++			connected = (status == SCARD_S_SUCCESS);
++#ifdef __APPLE__
++			if (connected && smartcard_reset_if_mute(job, card, protocol, &rc))
++				break;
++#endif
++			if (!job->mayWait)
++				break;
++			held = connected && (card_awake_time() - before >= CARD_WAIT_HELD_CONNECTING_MS);
++			since = card_awake_time();
++		}
++		else
++		{
++			status = SCardBeginTransaction(card);
++			held = (card_awake_time() - before >= CARD_WAIT_HELD_MS);
++			if (status == SCARD_S_SUCCESS)
++			{
++				(void)SCardEndTransaction(card, SCARD_LEAVE_CARD);
++				(void)InterlockedExchange(&job->reached, 1);
++			}
++			else if (status == SCARD_W_RESET_CARD)
++			{
++				held = TRUE;
++				status = SCardReconnect(card, SCARD_SHARE_SHARED, protocols, SCARD_LEAVE_CARD,
++				                        &protocol);
++			}
++		}
++
++		if ((status == SCARD_E_SHARING_VIOLATION) || (status == SCARD_W_RESET_CARD))
++			held = TRUE;
++		else if (status != SCARD_S_SUCCESS)
++			break; /* no card, or taken out */
++
++		if (held)
++		{
++			if (!used)
++				WLog_INFO(TAG, "the smart card in reader '%s' is used by another program, waiting",
++				          reader);
++			used = TRUE;
++			since = card_awake_time();
++		}
++		else if (card_awake_time() - since >= CARD_WAIT_QUIET_MS)
++		{
++			/* Also when it was not seen in use: it may have been given back just before. */
++			if (used)
++				WLog_INFO(TAG, "the smart card in reader '%s' is free", reader);
++#ifdef __APPLE__
++			/* It could not be asked while it was in use. */
++			if (smartcard_reset_if_mute(job, card, protocol, &rc))
++				break;
++#endif
++			rc = CARD_IS_FREE;
++			break;
++		}
++	} while (WaitForSingleObject(job->stop, CARD_WAIT_STEP_MS) == WAIT_TIMEOUT);
+ 
+-	if (smartcard_is_mute(card, protocol))
++	if (connected)
++		(void)SCardDisconnect(card, SCARD_LEAVE_CARD);
++	return rc;
++}
++
++static DWORD WINAPI smartcard_recovery_thread(LPVOID arg)
++{
++	CardRecoveryJob* job = arg;
++	SCARDCONTEXT context = 0;
++
++	if (SCardEstablishContext(SCARD_SCOPE_SYSTEM, nullptr, nullptr, &context) == SCARD_S_SUCCESS)
+ 	{
+-		const LONG status =
+-		    SCardReconnect(card, SCARD_SHARE_SHARED, protocols, SCARD_RESET_CARD, &protocol);
+-		rc = (status == SCARD_S_SUCCESS);
+-		WLog_WARN(TAG, "the smart card in reader '%s' does not answer, resetting it: %s", reader,
+-		          SCardGetErrorString(status));
++		job->result = smartcard_recover_card(job, context);
++		(void)SCardReleaseContext(context);
+ 	}
+-	(void)SCardDisconnect(card, SCARD_LEAVE_CARD);
+-	return rc;
++	(void)SetEvent(job->done);
++	card_recovery_job_release(job);
++	return 0;
+ }
+ 
+-/* Resets the cards that do not answer in the readers used (`/smartcard:<reader>`, else all; also
+- * all when none has that name: after a sign-in with NLA it is the module's name of its slot, which
+- * need not be the reader's). No PIN is involved. Returns whether any card was reset. */
+ WINPR_ATTR_NODISCARD
+-static BOOL smartcard_reset_mute_cards(const char* wanted)
++static CardRecoveryJob* card_recovery_job_start(const char* reader, BOOL mayReset, BOOL mayWait)
++{
++	CardRecoveryJob* job = calloc(1, sizeof(CardRecoveryJob));
++	if (!job)
++		return nullptr;
++	job->owners = 1;
++	job->mayReset = mayReset;
++	job->mayWait = mayWait;
++	job->stop = CreateEventA(nullptr, TRUE, FALSE, nullptr);
++	job->done = CreateEventA(nullptr, TRUE, FALSE, nullptr);
++	job->reader = _strdup(reader);
++	if (job->stop && job->done && job->reader)
++	{
++		(void)InterlockedIncrement(&job->owners);
++		HANDLE thread = CreateThread(nullptr, 0, smartcard_recovery_thread, job, 0, nullptr);
++		if (thread)
++		{
++			(void)CloseHandle(thread);
++			return job;
++		}
++		(void)InterlockedDecrement(&job->owners);
++	}
++	card_recovery_job_release(job);
++	return nullptr;
++}
++
++/* The readers used and the time waited for their cards. */
++typedef struct
++{
++	UINT64 start;
++	BOOL mayWait;
++	size_t count;
++	CardRecoveryJob* jobs[CARD_MAX_READERS]; /* nullptr: ended */
++	BOOL wasReset[CARD_MAX_READERS];
++} CardRecoverySet;
++
++static void card_recovery_end(CardRecoverySet* set, size_t index)
++{
++	CardRecoveryJob* job = set->jobs[index];
++	set->jobs[index] = nullptr;
++	if (job)
++		(void)SetEvent(job->stop);
++	card_recovery_job_release(job);
++}
++
++static void card_recovery_end_all(CardRecoverySet* set)
++{
++	for (size_t i = 0; i < set->count; i++)
++		card_recovery_end(set, i);
++}
++
++/* Whether one of the readers has the name asked for. */
++WINPR_ATTR_NODISCARD
++static BOOL card_reader_listed(const char* readers, const char* wanted)
++{
++	for (const char* reader = readers; wanted && *reader; reader += strlen(reader) + 1)
++	{
++		if (strstr(reader, wanted))
++			return TRUE;
++	}
++	return FALSE;
++}
++
++/* Whether the last reading got the certificates of the cards in all readers used (those
++ * card_recovery_start waits for): a card that does not answer may be missing in the module's list.
++ */
++WINPR_ATTR_NODISCARD
++static BOOL card_all_read(const rdpSettings* settings)
+ {
+-	BOOL rc = FALSE;
+ 	SCARDCONTEXT context = 0;
+ 	char readers[4096] = WINPR_C_ARRAY_INIT;
+ 	DWORD length = sizeof(readers) - 2; /* the list always ends */
++	const char* wanted = freerdp_settings_get_string(settings, FreeRDP_ReaderName);
++	size_t present = 0;
+ 
+-	if (SCardEstablishContext(SCARD_SCOPE_SYSTEM, nullptr, nullptr, &context) != SCARD_S_SUCCESS)
++	if (!card_read_whole)
+ 		return FALSE;
+-
++	if (freerdp_settings_get_bool(settings, FreeRDP_SmartcardEmulation))
++		return TRUE;
++	if (SCardEstablishContext(SCARD_SCOPE_SYSTEM, nullptr, nullptr, &context) != SCARD_S_SUCCESS)
++		return TRUE;
+ 	if (SCardListReadersA(context, nullptr, readers, &length) == SCARD_S_SUCCESS)
+ 	{
+-		BOOL listed = FALSE;
+-		for (const char* reader = readers; wanted && *reader; reader += strlen(reader) + 1)
++		const BOOL listed = card_reader_listed(readers, wanted);
++		for (char* reader = readers; *reader; reader += strlen(reader) + 1)
+ 		{
+-			if (strstr(reader, wanted))
+-				listed = TRUE;
++			SCARD_READERSTATEA state = WINPR_C_ARRAY_INIT;
++			if (listed && !strstr(reader, wanted))
++				continue;
++			state.szReader = reader;
++			if ((SCardGetStatusChangeA(context, 0, &state, 1) == SCARD_S_SUCCESS) &&
++			    (state.dwEventState & SCARD_STATE_PRESENT))
++				present++;
+ 		}
++	}
++	(void)SCardReleaseContext(context);
++	return card_read_count >= present;
++}
++
++/* Starts for the readers used (`/smartcard:<reader>`, else all; also all when none has that name:
++ * after a sign-in with NLA it is the module's name of its slot, which need not be the reader's). In
++ * that case with several readers the card in use may be another one: it is not waited for. */
++static void card_recovery_start(CardRecoverySet* set, const rdpSettings* settings)
++{
++	SCARDCONTEXT context = 0;
++	char readers[4096] = WINPR_C_ARRAY_INIT;
++	DWORD length = sizeof(readers) - 2; /* the list always ends */
++	const char* wanted = freerdp_settings_get_string(settings, FreeRDP_ReaderName);
++
++	set->start = card_awake_time();
++	if (freerdp_settings_get_bool(settings, FreeRDP_SmartcardEmulation))
++		return;
++	if (SCardEstablishContext(SCARD_SCOPE_SYSTEM, nullptr, nullptr, &context) != SCARD_S_SUCCESS)
++		return;
++	if (SCardListReadersA(context, nullptr, readers, &length) == SCARD_S_SUCCESS)
++	{
++		const BOOL listed = card_reader_listed(readers, wanted);
++		size_t present = 0;
+ 		for (const char* reader = readers; *reader; reader += strlen(reader) + 1)
++			present++;
++		set->mayWait = !wanted || listed || (present == 1);
++		for (const char* reader = readers; *reader && (set->count < ARRAYSIZE(set->jobs));
++		     reader += strlen(reader) + 1)
+ 		{
+ 			if (listed && !strstr(reader, wanted))
+ 				continue;
+-			if (smartcard_reset_if_mute(context, reader))
+-				rc = TRUE;
++			set->jobs[set->count] = card_recovery_job_start(reader, TRUE, set->mayWait);
++			if (set->jobs[set->count])
++				set->count++;
+ 		}
+ 	}
+ 	(void)SCardReleaseContext(context);
+-	return rc;
++}
++
++/* Waits until a card that did not answer was reset or one is free. Unless nothing was done, the
++ * cards should be read again; when that finds nothing, the next call waits for the other ones. */
++WINPR_ATTR_NODISCARD
++static CardRecovery card_recovery_next(CardRecoverySet* set, const rdpContext* context)
++{
++	CardRecovery rc = CARD_NOTHING_DONE;
++
++	/* A card is reset once: one that stays silent is not reset again before the next attempt, but
++	 * it may be in use now. Not watched while it was read. */
++	for (size_t i = 0; i < set->count; i++)
++	{
++		if (!set->jobs[i] || !set->wasReset[i])
++			continue;
++		CardRecoveryJob* job = card_recovery_job_start(set->jobs[i]->reader, FALSE, set->mayWait);
++		card_recovery_end(set, i);
++		set->jobs[i] = job;
++		set->wasReset[i] = FALSE;
++	}
++
++	for (;;)
++	{
++		BOOL running = FALSE;
++		BOOL reached = FALSE;
++		for (size_t i = 0; i < set->count; i++)
++		{
++			const CardRecoveryJob* job = set->jobs[i];
++			if (!job)
++				continue;
++			if (WaitForSingleObject(job->done, 0) != WAIT_OBJECT_0)
++			{
++				running = TRUE;
++				reached = reached || job->reached;
++				continue;
++			}
++			if (job->result == CARD_WAS_RESET)
++			{
++				set->wasReset[i] = TRUE;
++				rc = CARD_WAS_RESET;
++				continue;
++			}
++			if ((job->result == CARD_IS_FREE) && (rc == CARD_NOTHING_DONE))
++				rc = CARD_IS_FREE;
++			card_recovery_end(set, i);
++		}
++		if (!running || (rc != CARD_NOTHING_DONE))
++			return rc;
++
++		const BOOL cancelled = freerdp_shall_disconnect_context(context);
++		const UINT64 waited = card_awake_time() - set->start;
++		if (cancelled || (waited >= (set->mayWait ? CARD_WAIT_MAX_MS : CARD_WAIT_OTHER_READERS_MS)))
++		{
++			WLog_INFO(TAG, "no longer waiting for the smart card after %" PRIu64 " ms", waited);
++			card_recovery_end_all(set);
++			/* In use again and again, but free in between: reading it may work. */
++			return (reached && !cancelled) ? CARD_IS_FREE : CARD_NOTHING_DONE;
++		}
++		Sleep(100);
++	}
+ }
+ #endif
+ 
+@@ -1255,23 +1618,40 @@
+ 	WINPR_ASSERT(instance);
+ 	WINPR_ASSERT(settings);
+ 
++#ifndef _WIN32
++	card_read_whole = FALSE;
++	card_read_count = 0;
++#endif
+ 	if (!smartcard_enumerateCerts(settings, &cert_list, &count, gateway))
+ 		return FALSE;
+ 
+-#ifdef __APPLE__
+-	/* Mostly on a reconnect after the computer slept. Once: a card that stays silent is not reset
+-	 * again before the next attempt. */
+-	if ((count < 1) && !freerdp_settings_get_bool(settings, FreeRDP_SmartcardEmulation) &&
+-	    smartcard_reset_mute_cards(freerdp_settings_get_string(settings, FreeRDP_ReaderName)))
+-	{
+-		smartcardCertList_Free(cert_list, count);
+-		cert_list = nullptr;
+-		count = 0;
+-		/* Failed: told below as no certificate found, as without the reset. */
+-		if (!smartcard_enumerateCerts(settings, &cert_list, &count, gateway))
++#ifndef _WIN32
++	/* A card could not be read (whole): it does not answer (mostly on a reconnect after the
++	 * computer slept) or another program holds it. Those that were read have no usable
++	 * certificate: once all were, there is nothing to wait for. */
++	if ((count < 1) && !card_all_read(settings))
++	{
++		CardRecoverySet recovery = WINPR_C_ARRAY_INIT;
++		card_recovery_start(&recovery, settings);
++		while (count < 1)
++		{
++			const CardRecovery done = card_recovery_next(&recovery, context);
++			if (done == CARD_NOTHING_DONE)
++				break;
++			smartcardCertList_Free(cert_list, count);
++			cert_list = nullptr;
+ 			count = 0;
+-		WLog_INFO(TAG, "smart card read again after the reset: %" PRIuz " usable certificate(s)",
+-		          count);
++			card_read_whole = FALSE;
++			card_read_count = 0;
++			/* Failed: told below as no certificate found. */
++			if (!smartcard_enumerateCerts(settings, &cert_list, &count, gateway))
++				count = 0;
++			WLog_INFO(TAG, "smart card read again after %s: %" PRIuz " usable certificate(s)",
++			          (done == CARD_WAS_RESET) ? "the reset" : "waiting for it", count);
++			if (card_all_read(settings))
++				break;
++		}
++		card_recovery_end_all(&recovery);
+ 	}
+ #endif
+ 
+--- a/libfreerdp/core/gateway/rdg_sc.c
++++ b/libfreerdp/core/gateway/rdg_sc.c
+@@ -27,6 +27,7 @@
+ #include <openssl/evp.h>
+ 
+ #include <winpr/crt.h>
++#include <winpr/synch.h>
+ #include <freerdp/log.h>
+ 
+ #include "rdg_sc.h"
+@@ -229,6 +230,16 @@
+ 	}
+ 
+ 	rv = sc->p11->C_OpenSession((CK_SLOT_ID)slotId, CKF_SERIAL_SESSION, NULL, NULL, &sc->session);
++	if (rv == CKR_DEVICE_ERROR)
++	{
++		/* The card or the reader answered garbage: it does again in a moment. The PIN was not used
++		 * yet; the login below is never repeated. */
++		WLog_INFO(TAG, "C_OpenSession(slot %" PRIu32 ") failed 0x%08lx, trying once more", slotId,
++		          (unsigned long)rv);
++		Sleep(1000);
++		rv = sc->p11->C_OpenSession((CK_SLOT_ID)slotId, CKF_SERIAL_SESSION, NULL, NULL,
++		                            &sc->session);
++	}
+ 	if (rv != CKR_OK)
+ 	{
+ 		WLog_ERR(TAG, "C_OpenSession(slot %" PRIu32 ") failed 0x%08lx", slotId, (unsigned long)rv);
+--- a/libfreerdp/core/gateway/rdg.c
++++ b/libfreerdp/core/gateway/rdg.c
+@@ -1747,6 +1747,8 @@
+ 	                         tls->port, TRUE, timeout);
+ }
+ 
++#define RDG_MAX_IDLE_BEFORE_REQUEST_MS 30000
++
+ WINPR_ATTR_NODISCARD
+ static BOOL rdg_establish_data_connection(rdpRdg* rdg, rdpTls* tls, const char* method,
+                                           const char* peerAddress, UINT32 timeout,
+@@ -1766,8 +1768,21 @@
+ 	{
+ 		/* mstsc sends the marshaled certificate credential of the card certificate; the gateway
+ 		 * checks it against the client certificate of the inner TLS handshake. */
++		const UINT64 start = GetTickCount64();
+ 		if (!rdg->smartcard && !smartcard_getCert(rdg->context, &rdg->smartcard, TRUE))
+ 			return FALSE;
++		/* Nothing was sent meanwhile (e.g. another program held the card): the gateway may have
++		 * closed the connection. */
++		const UINT64 idle = GetTickCount64() - start;
++		if (idle > RDG_MAX_IDLE_BEFORE_REQUEST_MS)
++		{
++			WLog_Print(rdg->log, WLOG_INFO,
++			           "reading the smart card took %" PRIu64
++			           " ms, connecting to the gateway again",
++			           idle);
++			if (!rdg_tls_connect(rdg, tls, peerAddress, timeout))
++				return FALSE;
++		}
+ 		char* userId = rdg_sc_user_id_from_sha1(rdg->smartcard->sha1Hash);
+ 		if (!userId)
+ 			return FALSE;
+--- a/winpr/libwinpr/ncrypt/ncrypt_pkcs11.c
++++ b/winpr/libwinpr/ncrypt/ncrypt_pkcs11.c
+@@ -79,6 +79,7 @@
+ 	CK_ULONG nKeys;
+ 	NCryptKeyEnum keys[MAX_KEYS];
+ 	CK_ULONG keyIndex;
++	BOOL incomplete; /* a card asked for could not be read (whole) */
+ } P11EnumKeysState;
+ 
+ typedef struct
+@@ -449,7 +450,8 @@
+ }
+ 
+ WINPR_ATTR_NODISCARD
+-static SECURITY_STATUS collect_keys(NCryptP11ProviderHandle* provider, P11EnumKeysState* state)
++static SECURITY_STATUS collect_keys(NCryptP11ProviderHandle* provider, P11EnumKeysState* state,
++                                    const char* slotFilter, size_t slotFilterLen)
+ {
+ 	CK_OBJECT_HANDLE slotObjects[MAX_KEYS_PER_SLOT] = WINPR_C_ARRAY_INIT;
+ 
+@@ -470,6 +472,7 @@
+ 		CK_RV rv = p11->C_GetSlotInfo(state->slots[i], &slotInfo);
+ 		if (rv != CKR_OK)
+ 		{
++			state->incomplete = TRUE; /* which reader is not known */
+ 			loge(TAG, "unable to retrieve information", rv, i, state->slots[i]);
+ 			continue;
+ 		}
+@@ -496,10 +499,13 @@
+ 			WLog_DBG(TAG, "token, label='%s' flags=0x%lx", tokenInfo.label, tokenInfo.flags);
+ 		}
+ 
++		const BOOL wanted =
++		    !slotFilter || (memcmp(slotInfo.slotDescription, slotFilter, slotFilterLen) == 0);
+ 		WINPR_ASSERT(p11->C_OpenSession);
+ 		rv = p11->C_OpenSession(state->slots[i], CKF_SERIAL_SESSION, nullptr, nullptr, &session);
+ 		if (rv != CKR_OK)
+ 		{
++			state->incomplete = state->incomplete || wanted;
+ 			WLog_ERR(TAG, "unable to openSession for slot #%lu(%lu), session=%p rv=%s", i,
+ 			         state->slots[i], WINPR_CXX_COMPAT_CAST(const void*, session),
+ 			         CK_RV_error_string(rv));
+@@ -511,6 +517,7 @@
+ 		if (rv != CKR_OK)
+ 		{
+ 			// TODO: shall it be fatal ?
++			state->incomplete = state->incomplete || wanted;
+ 			loge(TAG, "unable to initiate search", rv, i, state->slots[i]);
+ 			goto cleanup_FindObjectsInit;
+ 		}
+@@ -522,6 +529,7 @@
+ 			    p11->C_FindObjects(session, &slotObjects[0], ARRAYSIZE(slotObjects), &nslotObjects);
+ 			if (rv != CKR_OK)
+ 			{
++				state->incomplete = state->incomplete || wanted;
+ 				loge(TAG, "unable to findObjects", rv, i, state->slots[i]);
+ 				goto cleanup_FindObjects;
+ 			}
+@@ -542,6 +550,7 @@
+ 				                            ARRAYSIZE(key_or_certAttrs));
+ 				if (rv != CKR_OK)
+ 				{
++					state->incomplete = state->incomplete || wanted;
+ 					WLog_ERR(TAG, "error getting attributes, rv=%s", CK_RV_error_string(rv));
+ 					continue;
+ 				}
+@@ -858,7 +867,7 @@
+ 			return NTE_FAIL;
+ 		}
+ 
+-		ret = collect_keys(provider, state);
++		ret = collect_keys(provider, state, slotFilter, slotFilterLen);
+ 		if (ret != ERROR_SUCCESS)
+ 		{
+ 			free(state);
+@@ -910,6 +919,7 @@
+ 			                                  &currentSession);
+ 			if (rv != CKR_OK)
+ 			{
++				state->incomplete = TRUE;
+ 				WLog_ERR(TAG, "C_OpenSession failed with %s [0x%08lx] for slot %lu",
+ 				         CK_RV_error_string(rv), rv, key->slotId);
+ 				continue;
+@@ -923,6 +933,7 @@
+ 		                                      ARRAYSIZE(certificateFilter));
+ 		if (rv != CKR_OK)
+ 		{
++			state->incomplete = TRUE;
+ 			WLog_ERR(TAG, "C_FindObjectsInit failed with %s [0x%08lx] for slot %lu",
+ 			         CK_RV_error_string(rv), rv, key->slotId);
+ 			continue;
+@@ -932,6 +943,7 @@
+ 		rv = provider->p11->C_FindObjects(currentSession, &certObject, 1, &ncertObjects);
+ 		if (rv != CKR_OK)
+ 		{
++			state->incomplete = TRUE;
+ 			WLog_ERR(TAG, "C_FindObjects failed with %s [0x%08lx] for slot %lu",
+ 			         CK_RV_error_string(rv), rv, currentSlot);
+ 			goto cleanup_FindObjects;
+@@ -982,7 +994,8 @@
+ 		}
+ 	}
+ 
+-	return NTE_NO_MORE_ITEMS;
++	/* The caller may read the card again. */
++	return state->incomplete ? NTE_FAIL : NTE_NO_MORE_ITEMS;
+ }
+ 
+ WINPR_ATTR_NODISCARD

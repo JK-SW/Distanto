@@ -109,8 +109,7 @@ public final class CardMonitor {
     /// installed and works, the card only has no certificate.
     public var moduleSeesCard: Bool { readsThroughModule && pkcs11State == .ready }
     private var readingGiveUp: Task<Void, Never>?
-    /// How long the system may take to hand out certificates it already lists.
-    static let withheldGivesUpAfter: Duration = .seconds(3)
+    private let withheldQuestion = BlockingQuestion()
     /// Keeps the platform's watching going.
     private var watching: AnyObject?
     /// When a card was last taken out of a reader (`CardEvent.reader`).
@@ -224,16 +223,14 @@ public final class CardMonitor {
     private func scheduleGivingUp() {
         stopWaiting()
         isWaiting = true
-        let fromCheck = platform.certificatesFromCheck != nil
-        // With the certificates from the check, its result ends the reading; this only in case
-        // (without a module no check runs).
-        var givesUpAfter =
-            fromCheck && module != nil ? platform.checkTimeout + .seconds(5) : CardReadingState.givesUpAfter
-        if canReadThroughModule, platform.systemWithholdsCertificates() {
-            givesUpAfter = Self.withheldGivesUpAfter
-        }
+        let checkTimeout = platform.certificatesFromCheck != nil && module != nil ? platform.checkTimeout : nil
+        let asksSystem = canReadThroughModule
+        let givesUpAfter = CardReadingState.givesUpAfter(checkTimeout: checkTimeout, moduleReads: asksSystem)
+        let (withheld, systemWithholds) = (withheldQuestion, platform.systemWithholdsCertificates)
         readingGiveUp = Task { [weak self] in
-            try? await Task.sleep(for: givesUpAfter)
+            await CertificateWait(limit: givesUpAfter).run {
+                asksSystem ? await withheld.ask(systemWithholds) ?? false : false
+            }
             guard !Task.isCancelled else { return }
             self?.systemGaveNoCertificates()
         }

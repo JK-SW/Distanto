@@ -1,0 +1,688 @@
+--- a/libfreerdp/utils/smartcard_call.c
++++ b/libfreerdp/utils/smartcard_call.c
+@@ -39,6 +39,7 @@
+ 
+ #include <errno.h>
+ #include <stdlib.h>
++#include <time.h>
+ 
+ #include <freerdp/freerdp.h>
+ #include <freerdp/channels/rdpdr.h>
+@@ -85,6 +86,15 @@
+ 	})
+ #endif
+ 
++/* The last reset of a card that did not answer, in this reader. */
++#define SCARD_MUTE_RESET_READERS 16
++#define SCARD_READER_NAME_MAX 256
++typedef struct
++{
++	char reader[SCARD_READER_NAME_MAX];
++	UINT64 at;
++} scard_mute_reset;
++
+ struct s_scard_call_context
+ {
+ 	BOOL useEmulatedCard;
+@@ -110,6 +120,13 @@
+ 	HANDLE watchdogStopEvent;
+ 	HANDLE watchdogThread;
+ 	UINT64 transactionTimeout;
++	/* after the computer slept, see smartcard_server_resumed */
++	CRITICAL_SECTION wakeLock;
++	UINT64 sleptTime;
++	UINT64 wokeAt;
++	UINT64 resumedAt;
++	BOOL waitsForServer;
++	scard_mute_reset muteResets[SCARD_MUTE_RESET_READERS];
+ };
+ 
+ struct s_scard_context_element
+@@ -124,6 +141,14 @@
+ #define SCARD_TRANSACTION_IDLE_TIMEOUT_MS 5000
+ #define SCARD_TRANSACTION_WATCHDOG_INTERVAL_MS 250
+ #define SCARD_TRANSACTION_WATCHDOG_MAX_EXPIRED 32
++/* The network needs a while after the computer slept (30 s seen): until the server goes on, its
++ * transactions are kept for at most SCARD_WAKE_WAIT_MAX_MS. What arrives within
++ * SCARD_WAKE_SETTLE_MS may have been sent before the sleep. */
++#define SCARD_WAKE_SETTLE_MS 3000
++#define SCARD_WAKE_WAIT_MAX_MS 60000
++#define SCARD_WAKE_SLEEP_MIN_MS 1000
++/* A card that does not answer although it was just reset is left alone for this long. */
++#define SCARD_MUTE_RESET_INTERVAL_MS 10000
+ 
+ typedef struct
+ {
+@@ -133,16 +158,90 @@
+ 	UINT32 pendingBegins;
+ 	UINT32 abandonedBegins;
+ 	UINT64 lastActivity;
++	BOOL protocolCorrected;
+ } scard_handle_state;
+ 
+ typedef struct
+ {
+ 	UINT64 now;
+ 	UINT64 timeout;
++	UINT64 since; /* idle at the earliest since then */
+ 	size_t count;
+ 	SCARDHANDLE handles[SCARD_TRANSACTION_WATCHDOG_MAX_EXPIRED];
+ } scard_expired_transactions;
+ 
++/* The time a transaction is idle: not that the computer slept, the server could not go on then. On
++ * macOS GetTickCount64 counts it, on Linux it does not. */
++static UINT64 smartcard_awake_time(void)
++{
++#if defined(__APPLE__)
++	return clock_gettime_nsec_np(CLOCK_UPTIME_RAW) / 1000000ull;
++#else
++	return GetTickCount64();
++#endif
++}
++
++/* How long the computer slept since it started. */
++static UINT64 smartcard_slept_time(void)
++{
++#if defined(__APPLE__)
++	const UINT64 all = clock_gettime_nsec_np(CLOCK_MONOTONIC_RAW) / 1000000ull;
++	const UINT64 awake = clock_gettime_nsec_np(CLOCK_UPTIME_RAW) / 1000000ull;
++	return (all > awake) ? all - awake : 0;
++#elif defined(CLOCK_BOOTTIME)
++	struct timespec all = WINPR_C_ARRAY_INIT;
++	struct timespec awake = WINPR_C_ARRAY_INIT;
++	if ((clock_gettime(CLOCK_BOOTTIME, &all) != 0) || (clock_gettime(CLOCK_MONOTONIC, &awake) != 0))
++		return 0;
++	const INT64 slept =
++	    ((INT64)all.tv_sec - awake.tv_sec) * 1000 + ((INT64)all.tv_nsec - awake.tv_nsec) / 1000000;
++	return (slept > 0) ? (UINT64)slept : 0;
++#else
++	return 0;
++#endif
++}
++
++/* The server sent a request: after the computer slept, its transactions are watched again. */
++static void smartcard_server_resumed(scard_call_context* ctx)
++{
++	WINPR_ASSERT(ctx);
++
++	EnterCriticalSection(&ctx->wakeLock);
++	const UINT64 now = smartcard_awake_time();
++	if (ctx->waitsForServer && (now - ctx->wokeAt >= SCARD_WAKE_SETTLE_MS))
++	{
++		ctx->waitsForServer = FALSE;
++		ctx->resumedAt = now;
++	}
++	LeaveCriticalSection(&ctx->wakeLock);
++}
++
++/* Whether the transactions are left alone, as the server could not go on since the computer woke
++ * up; since when they are watched otherwise. */
++static BOOL smartcard_waits_for_server(scard_call_context* ctx, UINT64 now, UINT64* since)
++{
++	WINPR_ASSERT(ctx);
++	WINPR_ASSERT(since);
++
++	EnterCriticalSection(&ctx->wakeLock);
++	const UINT64 slept = smartcard_slept_time();
++	if (slept >= ctx->sleptTime + SCARD_WAKE_SLEEP_MIN_MS)
++	{
++		WLog_Print(ctx->log, WLOG_DEBUG,
++		           "the computer slept for %" PRIu64 " ms, waiting for the server to go on",
++		           slept - ctx->sleptTime);
++		ctx->sleptTime = slept;
++		ctx->wokeAt = now;
++		ctx->waitsForServer = TRUE;
++	}
++	if (ctx->waitsForServer && (now - ctx->wokeAt >= SCARD_WAKE_WAIT_MAX_MS))
++		ctx->waitsForServer = FALSE;
++	const BOOL waits = ctx->waitsForServer;
++	*since = ctx->resumedAt;
++	LeaveCriticalSection(&ctx->wakeLock);
++	return waits;
++}
++
+ static void smartcard_handle_activity_begin(scard_call_context* ctx, UINT32 ioControlCode,
+                                             SCARDHANDLE hCard)
+ {
+@@ -165,7 +264,7 @@
+ 	if (state)
+ 	{
+ 		state->activeCalls++;
+-		state->lastActivity = GetTickCount64();
++		state->lastActivity = smartcard_awake_time();
+ 
+ 		switch (ioControlCode)
+ 		{
+@@ -204,7 +303,7 @@
+ 	{
+ 		if (state->activeCalls > 0)
+ 			state->activeCalls--;
+-		state->lastActivity = GetTickCount64();
++		state->lastActivity = smartcard_awake_time();
+ 
+ 		switch (ioControlCode)
+ 		{
+@@ -247,7 +346,8 @@
+ 
+ 	if (!state->inTransaction || (state->activeCalls > 0))
+ 		return TRUE;
+-	if (expired->now - state->lastActivity < expired->timeout)
++	const UINT64 idleSince = MAX(state->lastActivity, expired->since);
++	if ((expired->now < idleSince) || (expired->now - idleSince < expired->timeout))
+ 		return TRUE;
+ 	if (expired->count >= ARRAYSIZE(expired->handles))
+ 		return FALSE; /* rest on the next round */
+@@ -267,8 +367,10 @@
+ 	       WAIT_TIMEOUT)
+ 	{
+ 		scard_expired_transactions expired = WINPR_C_ARRAY_INIT;
+-		expired.now = GetTickCount64();
++		expired.now = smartcard_awake_time();
+ 		expired.timeout = ctx->transactionTimeout;
++		if (smartcard_waits_for_server(ctx, expired.now, &expired.since))
++			continue;
+ 
+ 		if (!HashTable_Foreach(ctx->handleStates, smartcard_collect_expired_transaction, &expired))
+ 			WLog_Print(ctx->log, WLOG_DEBUG,
+@@ -776,6 +878,34 @@
+ 	return rc;
+ }
+ 
++/* A context for one short call: on the server's one pcsc-lite lets it wait while
++ * SCardGetStatusChange waits there. The server's one when it is not valid or none is to be had. */
++WINPR_ATTR_NODISCARD
++static SCARDCONTEXT smartcard_short_call_context(scard_call_context* smartcard,
++                                                 SCARDCONTEXT hContext)
++{
++	SCARDCONTEXT own = 0;
++
++	WINPR_ASSERT(smartcard);
++	HashTable_Lock(smartcard->rgSCardContextList);
++	const BOOL valid = HashTable_Contains(smartcard->rgSCardContextList, (void*)hContext);
++	HashTable_Unlock(smartcard->rgSCardContextList);
++	if (smartcard->useEmulatedCard || !valid)
++		return hContext;
++	if (wrap(smartcard, SCardEstablishContext, SCARD_SCOPE_SYSTEM, nullptr, nullptr, &own) !=
++	    SCARD_S_SUCCESS)
++		return hContext;
++	return own;
++}
++
++static void smartcard_short_call_context_release(scard_call_context* smartcard, SCARDCONTEXT used,
++                                                 SCARDCONTEXT hContext)
++{
++	WINPR_ASSERT(smartcard);
++	if (used != hContext)
++		wrap(smartcard, SCardReleaseContext, used);
++}
++
+ WINPR_ATTR_NODISCARD static LONG smartcard_ListReadersA_Call(scard_call_context* smartcard,
+                                                              wStream* out,
+                                                              SMARTCARD_OPERATION* operation)
+@@ -789,8 +919,10 @@
+ 
+ 	ListReaders_Call* call = &operation->call.listReaders;
+ 	DWORD cchReaders = SCARD_AUTOALLOCATE;
+-	LONG status = ret.ReturnCode = wrap(smartcard, SCardListReadersA, operation->hContext,
++	const SCARDCONTEXT hContext = smartcard_short_call_context(smartcard, operation->hContext);
++	LONG status = ret.ReturnCode = wrap(smartcard, SCardListReadersA, hContext,
+ 	                                    (LPCSTR)call->mszGroups, (LPSTR)&mszReaders, &cchReaders);
++	smartcard_short_call_context_release(smartcard, hContext, operation->hContext);
+ 	if (status == SCARD_S_SUCCESS)
+ 	{
+ 		if (cchReaders == SCARD_AUTOALLOCATE)
+@@ -850,8 +982,10 @@
+ 
+ 	string.bp = call->mszGroups;
+ 	cchReaders = SCARD_AUTOALLOCATE;
+-	status = ret.ReturnCode = wrap(smartcard, SCardListReadersW, operation->hContext, string.wz,
++	const SCARDCONTEXT hContext = smartcard_short_call_context(smartcard, operation->hContext);
++	status = ret.ReturnCode = wrap(smartcard, SCardListReadersW, hContext, string.wz,
+ 	                               (LPWSTR)&mszReaders.pw, &cchReaders);
++	smartcard_short_call_context_release(smartcard, hContext, operation->hContext);
+ 	if (status == SCARD_S_SUCCESS)
+ 	{
+ 		if (cchReaders == SCARD_AUTOALLOCATE)
+@@ -1482,6 +1616,10 @@
+ 		ret.cReaders = call->cReaders;
+ 	}
+ 
++	/* Only asking: not cancelled by SCardCancel. */
++	const SCARDCONTEXT hContext = (dwTimeOut == 0)
++	                                  ? smartcard_short_call_context(smartcard, operation->hContext)
++	                                  : operation->hContext;
+ 	const UINT64 start = GetTickCount64();
+ 	for (DWORD waited = 0;;)
+ 	{
+@@ -1490,8 +1628,8 @@
+ 			memcpy(rgReaderStates, call->rgReaderStates,
+ 			       call->cReaders * sizeof(SCARD_READERSTATEA));
+ 		/* not wrap(), do not log every step */
+-		ret.ReturnCode = wrap_raw(smartcard, SCardGetStatusChangeA, operation->hContext, step,
+-		                          rgReaderStates, call->cReaders);
++		ret.ReturnCode = wrap_raw(smartcard, SCardGetStatusChangeA, hContext, step, rgReaderStates,
++		                          call->cReaders);
+ 		if (ret.ReturnCode != SCARD_E_TIMEOUT)
+ 			break;
+ 		if (dwTimeOut != INFINITE)
+@@ -1504,6 +1642,7 @@
+ 		if (smartcard_context_was_aborted(smartcard))
+ 			break;
+ 	}
++	smartcard_short_call_context_release(smartcard, hContext, operation->hContext);
+ 	scard_log_status_error_wlog(smartcard->log, "SCardGetStatusChangeA", ret.ReturnCode);
+ 
+ 	status = SCARD_E_INVALID_ATR;
+@@ -1556,6 +1695,10 @@
+ 		ret.cReaders = call->cReaders;
+ 	}
+ 
++	/* Only asking: not cancelled by SCardCancel. */
++	const SCARDCONTEXT hContext = (dwTimeOut == 0)
++	                                  ? smartcard_short_call_context(smartcard, operation->hContext)
++	                                  : operation->hContext;
+ 	const UINT64 start = GetTickCount64();
+ 	for (DWORD waited = 0;;)
+ 	{
+@@ -1564,8 +1707,8 @@
+ 			memcpy(rgReaderStates, call->rgReaderStates,
+ 			       call->cReaders * sizeof(SCARD_READERSTATEW));
+ 		/* not wrap(), do not log every step */
+-		ret.ReturnCode = wrap_raw(smartcard, SCardGetStatusChangeW, operation->hContext, step,
+-		                          rgReaderStates, call->cReaders);
++		ret.ReturnCode = wrap_raw(smartcard, SCardGetStatusChangeW, hContext, step, rgReaderStates,
++		                          call->cReaders);
+ 		if (ret.ReturnCode != SCARD_E_TIMEOUT)
+ 			break;
+ 		if (dwTimeOut != INFINITE)
+@@ -1578,6 +1721,7 @@
+ 		if (smartcard_context_was_aborted(smartcard))
+ 			break;
+ 	}
++	smartcard_short_call_context_release(smartcard, hContext, operation->hContext);
+ 	scard_log_status_error_wlog(smartcard->log, "SCardGetStatusChangeW", ret.ReturnCode);
+ 
+ 	status = SCARD_E_INVALID_ATR;
+@@ -1967,6 +2111,195 @@
+ 	return ret.ReturnCode;
+ }
+ 
++/* Whether a command of this handle is sent with another protocol for the first time. */
++static BOOL smartcard_first_correction(scard_call_context* ctx, SCARDHANDLE hCard)
++{
++	BOOL first = TRUE;
++
++	if (!ctx->handleStates)
++		return first;
++
++	HashTable_Lock(ctx->handleStates);
++	scard_handle_state* state = HashTable_GetItemValue(ctx->handleStates, (void*)hCard);
++	if (state)
++	{
++		first = !state->protocolCorrected;
++		state->protocolCorrected = TRUE;
++	}
++	HashTable_Unlock(ctx->handleStates);
++	return first;
++}
++
++/* After another program reset the card, Windows was seen to reconnect and then to send its commands
++ * with a protocol that is not the card's: each was refused and Windows took the card for one
++ * without certificates. A command refused so never reached the card: it is sent once more with the
++ * protocol in use. When the card cannot be used, the server is told why (e.g. it was reset). */
++WINPR_ATTR_NODISCARD static LONG smartcard_transmit_command(scard_call_context* smartcard,
++                                                            SCARDHANDLE hCard,
++                                                            const Transmit_Call* call,
++                                                            Transmit_Return* ret)
++{
++	const UINT32 size = ret->cbRecvLength;
++	const LONG rc =
++	    wrap(smartcard, SCardTransmit, hCard, call->pioSendPci, call->pbSendBuffer,
++	         call->cbSendLength, ret->pioRecvPci, ret->pbRecvBuffer, &ret->cbRecvLength);
++	if ((rc != SCARD_E_PROTO_MISMATCH) || !call->pioSendPci)
++		return rc;
++
++	DWORD readerLength = 0;
++	DWORD state = 0;
++	DWORD protocol = SCARD_PROTOCOL_UNDEFINED;
++	BYTE atr[36] = WINPR_C_ARRAY_INIT;
++	DWORD atrLength = sizeof(atr);
++	const LONG status = wrap(smartcard, SCardStatusA, hCard, nullptr, &readerLength, &state,
++	                         &protocol, atr, &atrLength);
++	if (status != SCARD_S_SUCCESS)
++		return status;
++	if (((protocol != SCARD_PROTOCOL_T0) && (protocol != SCARD_PROTOCOL_T1)) ||
++	    (protocol == call->pioSendPci->dwProtocol))
++		return rc;
++
++	/* Windows sends all its commands so: told once. (WLog_Print evaluates the level twice.) */
++	const DWORD level = smartcard_first_correction(smartcard, hCard) ? WLOG_INFO : WLOG_DEBUG;
++	WLog_Print(smartcard->log, level,
++	           "command with protocol %" PRIu32
++	           " refused, sending it with the card's protocol %" PRIu32,
++	           call->pioSendPci->dwProtocol, protocol);
++	call->pioSendPci->dwProtocol = protocol;
++	ret->cbRecvLength = size;
++	return wrap(smartcard, SCardTransmit, hCard, call->pioSendPci, call->pbSendBuffer,
++	            call->cbSendLength, ret->pioRecvPci, ret->pbRecvBuffer, &ret->cbRecvLength);
++}
++
++#if defined(__APPLE__)
++static BOOL smartcard_no_answer(LONG status, DWORD length)
++{
++	if (status == SCARD_S_SUCCESS)
++		return length < 2; /* every answer ends with two status bytes */
++	return (status == SCARD_W_UNRESPONSIVE_CARD) || (status == SCARD_E_NOT_TRANSACTED);
++}
++
++/* Whether the card in this reader may be reset now, not again and again when that does not help. By
++ * the reader: the server connects to the card anew for each attempt. */
++static BOOL smartcard_may_reset_mute(scard_call_context* ctx, const char* reader)
++{
++	scard_mute_reset* last = &ctx->muteResets[0];
++
++	EnterCriticalSection(&ctx->wakeLock);
++	/* with the time slept: the card may stop answering each time the computer sleeps */
++	const UINT64 now = smartcard_awake_time() + smartcard_slept_time();
++	for (size_t x = 0; x < ARRAYSIZE(ctx->muteResets); x++)
++	{
++		scard_mute_reset* cur = &ctx->muteResets[x];
++		if ((cur->at != 0) && (strcmp(cur->reader, reader) == 0))
++		{
++			last = cur;
++			break;
++		}
++		if (cur->at < last->at)
++			last = cur; /* a free entry or the oldest one, when the reader is new */
++	}
++
++	const BOOL known = (last->at != 0) && (strcmp(last->reader, reader) == 0);
++	const BOOL may = !known || (now - last->at >= SCARD_MUTE_RESET_INTERVAL_MS);
++	if (may)
++	{
++		(void)snprintf(last->reader, sizeof(last->reader), "%s", reader);
++		last->at = now;
++	}
++	LeaveCriticalSection(&ctx->wakeLock);
++	return may;
++}
++
++/* Not reset after all, e.g. another program held the card: the next command may try again. */
++static void smartcard_mute_reset_failed(scard_call_context* ctx, const char* reader)
++{
++	EnterCriticalSection(&ctx->wakeLock);
++	for (size_t x = 0; x < ARRAYSIZE(ctx->muteResets); x++)
++	{
++		if (strcmp(ctx->muteResets[x].reader, reader) == 0)
++			ctx->muteResets[x].at = 0;
++	}
++	LeaveCriticalSection(&ctx->wakeLock);
++}
++
++/* Whether the server had a transaction open on this handle: it is to be ended by the caller. */
++static BOOL smartcard_take_transaction(scard_call_context* ctx, SCARDHANDLE hCard)
++{
++	BOOL open = FALSE;
++
++	if (!ctx->handleStates)
++		return open;
++
++	HashTable_Lock(ctx->handleStates);
++	scard_handle_state* state = HashTable_GetItemValue(ctx->handleStates, (void*)hCard);
++	if (state)
++	{
++		open = state->inTransaction;
++		state->inTransaction = FALSE;
++	}
++	HashTable_Unlock(ctx->handleStates);
++	return open;
++}
++
++/* After the computer slept a card may stay in the reader without answering: every command gets an
++ * empty response until the card is reset. GET CHALLENGE changes nothing on a card that answers. */
++static BOOL smartcard_reset_mute(scard_call_context* smartcard, SCARDHANDLE hCard)
++{
++	char reader[SCARD_READER_NAME_MAX] = WINPR_C_ARRAY_INIT;
++	DWORD readerLength = sizeof(reader) - 1;
++	DWORD state = 0;
++	DWORD protocol = SCARD_PROTOCOL_UNDEFINED;
++	BYTE atr[36] = WINPR_C_ARRAY_INIT;
++	DWORD atrLength = sizeof(atr);
++	LONG status = wrap(smartcard, SCardStatusA, hCard, reader, &readerLength, &state, &protocol,
++	                   atr, &atrLength);
++	if ((status != SCARD_S_SUCCESS) ||
++	    ((protocol != SCARD_PROTOCOL_T0) && (protocol != SCARD_PROTOCOL_T1)))
++		return FALSE;
++
++	const BYTE question[] = { 0x00, 0x84, 0x00, 0x00, 0x08 };
++	const SCARD_IO_REQUEST header = { protocol, sizeof(SCARD_IO_REQUEST) };
++	BYTE reply[258] = WINPR_C_ARRAY_INIT;
++	DWORD length = sizeof(reply);
++	status = wrap(smartcard, SCardTransmit, hCard, &header, question, sizeof(question), nullptr,
++	              reply, &length);
++	if (!smartcard_no_answer(status, length) || !smartcard_may_reset_mute(smartcard, reader))
++		return FALSE;
++
++	/* Within a transaction macOS says that SCardReconnect reset the card, but does not do it: the
++	 * transaction has to end. The next calls of the server get SCARD_W_RESET_CARD then. Without a
++	 * transaction WinPR in turn says that SCardEndTransaction succeeded, but does nothing. */
++	if (smartcard_take_transaction(smartcard, hCard))
++		status = wrap(smartcard, SCardEndTransaction, hCard, SCARD_RESET_CARD);
++	else
++		status = wrap(smartcard, SCardReconnect, hCard, SCARD_SHARE_SHARED,
++		              SCARD_PROTOCOL_T0 | SCARD_PROTOCOL_T1, SCARD_RESET_CARD, &protocol);
++	WLog_Print(
++	    smartcard->log, WLOG_WARN,
++	    "the smart card in reader '%s' does not answer the remote computer, resetting it: %s",
++	    reader, SCardGetErrorString(status));
++	if (status != SCARD_S_SUCCESS)
++		smartcard_mute_reset_failed(smartcard, reader);
++	return status == SCARD_S_SUCCESS;
++}
++#endif
++
++WINPR_ATTR_NODISCARD static LONG smartcard_transmit(scard_call_context* smartcard,
++                                                    SCARDHANDLE hCard, const Transmit_Call* call,
++                                                    Transmit_Return* ret)
++{
++	const LONG rc = smartcard_transmit_command(smartcard, hCard, call, ret);
++#if defined(__APPLE__)
++	/* The command is never sent again from here, it may hold a PIN: the server is told of the reset
++	 * as if another program had done it, and starts over. */
++	if (ret->pbRecvBuffer && smartcard_no_answer(rc, ret->cbRecvLength) &&
++	    smartcard_reset_mute(smartcard, hCard))
++		return SCARD_W_RESET_CARD;
++#endif
++	return rc;
++}
++
+ WINPR_ATTR_NODISCARD static LONG
+ smartcard_Transmit_Call(scard_call_context* smartcard, wStream* out, SMARTCARD_OPERATION* operation)
+ {
+@@ -1998,9 +2331,7 @@
+ 	}
+ 
+ 	ret.pioRecvPci = call->pioRecvPci;
+-	ret.ReturnCode =
+-	    wrap(smartcard, SCardTransmit, operation->hCard, call->pioSendPci, call->pbSendBuffer,
+-	         call->cbSendLength, ret.pioRecvPci, ret.pbRecvBuffer, &(ret.cbRecvLength));
++	ret.ReturnCode = smartcard_transmit(smartcard, operation->hCard, call, &ret);
+ 
+ 	scard_log_status_error_wlog(smartcard->log, "SCardTransmit", ret.ReturnCode);
+ 
+@@ -2373,6 +2704,7 @@
+ 	Stream_Zero(out, SMARTCARD_PRIVATE_TYPE_HEADER_LENGTH); /* PrivateTypeHeader (8 bytes) */
+ 	Stream_Write_UINT32(out, 0);                            /* Result (4 bytes) */
+ 
++	smartcard_server_resumed(ctx);
+ 	smartcard_handle_activity_begin(ctx, ioControlCode, operation->hCard);
+ 
+ 	/* Call */
+@@ -2698,6 +3030,8 @@
+ 	scard_call_context* ctx = calloc(1, sizeof(scard_call_context));
+ 	if (!ctx)
+ 		goto fail;
++	InitializeCriticalSection(&ctx->wakeLock);
++	ctx->sleptTime = smartcard_slept_time();
+ 
+ 	ctx->context = context;
+ 
+@@ -2825,6 +3159,7 @@
+ 	ctx->pWinSCardApi = nullptr;
+ 
+ 	(void)CloseHandle(ctx->stopEvent);
++	DeleteCriticalSection(&ctx->wakeLock);
+ 	free(ctx);
+ }
+ 
+--- a/channels/smartcard/client/smartcard_main.c
++++ b/channels/smartcard/client/smartcard_main.c
+@@ -174,6 +174,14 @@
+ 	return error;
+ }
+ 
++static DWORD WINAPI smartcard_context_wait_thread(LPVOID arg)
++{
++	SMARTCARD_CONTEXT* pContext = (SMARTCARD_CONTEXT*)arg;
++	const DWORD error = smartcard_context_queue_loop(pContext, pContext->WaitQueue);
++	ExitThread(error);
++	return error;
++}
++
+ static void smartcard_operation_queue_free(void* obj)
+ {
+ 	wMessage* msg = obj;
+@@ -249,6 +257,29 @@
+ 		goto fail;
+ 	}
+ 
++	pContext->WaitQueue = MessageQueue_New(nullptr);
++
++	if (!pContext->WaitQueue)
++	{
++		WLog_ERR(TAG, "MessageQueue_New failed!");
++		goto fail;
++	}
++
++	{
++		wObject* obj = MessageQueue_Object(pContext->WaitQueue);
++		WINPR_ASSERT(obj);
++		obj->fnObjectFree = smartcard_operation_queue_free;
++	}
++
++	pContext->waitThread =
++	    CreateThread(nullptr, 0, smartcard_context_wait_thread, pContext, 0, nullptr);
++
++	if (!pContext->waitThread)
++	{
++		WLog_ERR(TAG, "CreateThread failed!");
++		goto fail;
++	}
++
+ 	return pContext;
+ fail:
+ 	smartcard_context_free(pContext);
+@@ -267,6 +298,19 @@
+ 	WINPR_ASSERT(pContext->smartcard);
+ 	smartcard_call_cancel_context(pContext->smartcard->callctx, pContext->hContext);
+ 
++	if (pContext->WaitQueue)
++	{
++		if (pContext->waitThread && MessageQueue_PostQuit(pContext->WaitQueue, 0))
++		{
++			/* each call still queued is answered too: it starts and is cancelled; one that was
++			 * just starting may have missed that */
++			while (WaitForSingleObject(pContext->waitThread, 100) == WAIT_TIMEOUT)
++				smartcard_call_cancel_context(pContext->smartcard->callctx, pContext->hContext);
++
++			(void)CloseHandle(pContext->waitThread);
++		}
++		MessageQueue_Free(pContext->WaitQueue);
++	}
+ 	if (pContext->IrpQueue)
+ 	{
+ 		if (MessageQueue_PostQuit(pContext->IrpQueue, 0))
+@@ -564,6 +608,16 @@
+ 					case SCARD_IOCTL_RECONNECT:
+ 						queue = pContext->TxQueue;
+ 						break;
++					/* waits for a change, maybe forever: the server may meanwhile use the
++					 * context in other calls, even while it holds a transaction */
++					case SCARD_IOCTL_GETSTATUSCHANGEA:
++						if (element->operation.call.getStatusChangeA.dwTimeOut != 0)
++							queue = pContext->WaitQueue;
++						break;
++					case SCARD_IOCTL_GETSTATUSCHANGEW:
++						if (element->operation.call.getStatusChangeW.dwTimeOut != 0)
++							queue = pContext->WaitQueue;
++						break;
+ 					default:
+ 						break;
+ 				}
+--- a/channels/smartcard/client/smartcard_main.h
++++ b/channels/smartcard/client/smartcard_main.h
+@@ -58,6 +58,9 @@
+ 	/* calls that may block, must not hold up IrpQueue */
+ 	HANDLE txThread;
+ 	wMessageQueue* TxQueue;
++	/* SCardGetStatusChange with a timeout: waits for as long as nothing happens */
++	HANDLE waitThread;
++	wMessageQueue* WaitQueue;
+ 	SMARTCARD_DEVICE* smartcard;
+ } SMARTCARD_CONTEXT;
+ 
+--- a/winpr/libwinpr/smartcard/smartcard_pcsc.c
++++ b/winpr/libwinpr/smartcard/smartcard_pcsc.c
+@@ -1884,17 +1884,12 @@
+ static LONG WINAPI PCSC_SCardGetStatusChangeA(SCARDCONTEXT hContext, DWORD dwTimeout,
+                                               LPSCARD_READERSTATEA rgReaderStates, DWORD cReaders)
+ {
+-	LONG status = SCARD_S_SUCCESS;
+-
+-	if (!PCSC_LockCardContext(hContext))
+-		return SCARD_E_INVALID_HANDLE;
+-
+-	status = PCSC_SCardGetStatusChange_Internal(hContext, dwTimeout, rgReaderStates, cReaders);
+-
+-	if (!PCSC_UnlockCardContext(hContext))
++	/* waits with the context not locked, that would hold up the other calls on it (also
++	 * SCardFreeMemory and SCardConnect) */
++	if (!PCSC_GetCardContextData(hContext))
+ 		return SCARD_E_INVALID_HANDLE;
+ 
+-	return status;
++	return PCSC_SCardGetStatusChange_Internal(hContext, dwTimeout, rgReaderStates, cReaders);
+ }
+ 
+ WINPR_ATTR_NODISCARD
+@@ -1907,17 +1902,14 @@
+ 	if (!g_PCSC.pfnSCardGetStatusChange)
+ 		return PCSC_SCard_LogError("g_PCSC.pfnSCardGetStatusChange");
+ 
+-	if (!PCSC_LockCardContext(hContext))
++	/* not locked, see PCSC_SCardGetStatusChangeA */
++	if (!PCSC_GetCardContextData(hContext))
+ 		return SCARD_E_INVALID_HANDLE;
+ 
+ 	states = (LPSCARD_READERSTATEA)calloc(cReaders, sizeof(SCARD_READERSTATEA));
+ 
+ 	if (!states)
+-	{
+-		if (!PCSC_UnlockCardContext(hContext))
+-			return SCARD_E_INVALID_HANDLE;
+ 		return SCARD_E_NO_MEMORY;
+-	}
+ 
+ 	for (DWORD index = 0; index < cReaders; index++)
+ 	{
+@@ -1945,10 +1937,6 @@
+ 	}
+ 
+ 	free(states);
+-
+-	if (!PCSC_UnlockCardContext(hContext))
+-		return SCARD_E_INVALID_HANDLE;
+-
+ 	return status;
+ }
+ 
