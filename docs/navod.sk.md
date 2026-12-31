@@ -61,7 +61,9 @@ Balík pridá do systému repozitár Distanta, takže nové verzie prichádzajú
    Kliknite na **Uložiť**.
 
 Pripojení môžete mať aj viac: sú v zozname vľavo. Každé upravíte tlačidlom vedľa jeho názvu, nové
-pridáte tlačidlom **Nové pripojenie…** pod zoznamom.
+pridáte tlačidlom **Nové pripojenie…** pod zoznamom. Kliknutím pravým tlačidlom na pripojenie otvoríte ponuku,
+v ktorej ho môžete aj duplikovať alebo vymazať. Kópia sa otvorí na úpravu a uložiť sa dá, až keď sa od ostatných
+pripojení líši ešte niečím okrem názvu.
 
 Menej používané voľby sú v časti **Pokročilé** (otvorí sa kliknutím; certifikát karty, zabezpečenie,
 prihlásenie do Windows a modul karty). **Zabezpečenie** nechajte na **Automaticky**: Distanto použije

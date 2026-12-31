@@ -15,7 +15,7 @@ struct ContentView: View {
                 ConnectView()
             }
         }
-        .renameNotice(whenFree: model.editing == nil && model.alert == nil && !model.isImportingRDP)
+        .renameNotice(whenFree: !model.isMainWindowInUse)
         .sheet(item: $model.editing) { editor in
             ProfileEditorView(editor: editor)
         }
@@ -25,6 +25,19 @@ struct ContentView: View {
                 let accessing = url.startAccessingSecurityScopedResource()
                 defer { if accessing { url.stopAccessingSecurityScopedResource() } }
                 model.importRDP(from: url)
+            }
+        }
+        .confirmationDialog(
+            Text(shared: model.askingToDelete.map(ProfileEditor.deleteQuestion) ?? ""),
+            isPresented: Binding(
+                get: { model.askingToDelete != nil }, set: { if !$0 { model.askingToDelete = nil } }),
+            presenting: model.askingToDelete
+        ) { profile in
+            // Not `confirmDeletion`: the dialog may have cleared the question already.
+            Button(role: .destructive) {
+                model.delete(profile)
+            } label: {
+                Text(shared: ProfileEditor.Action.confirmDelete.title)
             }
         }
         .alert(item: $model.alert) { alert in

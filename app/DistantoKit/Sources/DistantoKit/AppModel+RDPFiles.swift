@@ -11,7 +11,8 @@ extension AppModel {
         do {
             let name = url.deletingPathExtension().lastPathComponent
             let profile = try RDPFile(contentsOf: url).makeProfile(name: name)
-            editing = ProfileEditor(importing: profile, keepSessionActiveAvailable: keepSessionActiveAvailable)
+            editing = ProfileEditor(
+                importing: profile, others: profiles, keepSessionActiveAvailable: keepSessionActiveAvailable)
         } catch {
             logger.error("Cannot import \(hashed: url.lastPathComponent): \(private: error)")
             alert = .rdpUnreadable
@@ -44,6 +45,7 @@ extension AppModel {
             report(.rdpWhileEditing)
         } else {
             isImportingRDP = false  // the file dialog of Import, if it was open
+            askingToDelete = nil  // the question would be in the editor's way
             return true
         }
         return false

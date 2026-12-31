@@ -99,6 +99,8 @@ public final class AppModel {
     /// Profile shown in the editor sheet; `nil` when the sheet is closed.
     public var editing: ProfileEditor?
     public var isImportingRDP = false
+    /// Delete was chosen in this connection's menu: the user is asked first (`confirmDeletion`).
+    public var askingToDelete: ConnectionProfile?
     /// Error shown in an alert.
     public var alert: AppAlert?
 
@@ -390,7 +392,7 @@ public final class AppModel {
 
     public func beginNewProfile() {
         editing = ProfileEditor(
-            profile: nil, defaultName: platform.newConnectionName(),
+            profile: nil, defaultName: platform.newConnectionName(), others: profiles,
             keepSessionActiveAvailable: keepSessionActiveAvailable)
     }
 
@@ -398,7 +400,8 @@ public final class AppModel {
     public func beginEditing(_ profile: ConnectionProfile) {
         guard !isActive(profile) else { return }
         editing = ProfileEditor(
-            profile: profile, defaultName: profile.name, keepSessionActiveAvailable: keepSessionActiveAvailable)
+            profile: profile, defaultName: profile.name, others: profiles,
+            keepSessionActiveAvailable: keepSessionActiveAvailable)
     }
 
     public func save(_ profile: ConnectionProfile) {

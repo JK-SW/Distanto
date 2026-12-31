@@ -10,7 +10,7 @@ import Observation
 final class MainWindow {
     let model: AppModel
     private(set) var window: Widget?
-    private var list: Widget?
+    private(set) var list: Widget?
     private var cardTile: Widget?
     /// The welcome (without the sidebar, as the macOS app's) or the connections.
     private var pages: OpaquePointer?
@@ -18,13 +18,15 @@ final class MainWindow {
     private var content: OpaquePointer?
     private var split: OpaquePointer?
     /// The connections the list shows (it is rebuilt only when they change).
-    private var listed: [ConnectionProfile] = []
+    private(set) var listed: [ConnectionProfile] = []
     /// What the right side and the card tile show: drawn again only when it changes, so the focus
     /// and the scroll position stay.
     private var drawnContent: Content?
     private var drawnTile: CardTile?
     /// An alert dialog is open: the next alert waits until it closes.
     var alertOpen = false
+    /// The question before deleting from a connection's menu, while it is open.
+    var deleteQuestion: UnsafeMutablePointer<AdwDialog>?
     /// The listed connections' rows: what changes in them while connections run.
     private var rows: [ConnectionRow] = []
     /// Closing the window quits; with connections open it asks, then waits for the clients to end.
@@ -41,7 +43,7 @@ final class MainWindow {
     private var mainButton: Widget?
     /// The spinner next to the card's state in the overview, shown in place (`showCardActivity`).
     var cardSpinner: Widget?
-    private var editorDialog: ProfileEditorDialog?
+    var editorDialog: ProfileEditorDialog?
     private lazy var logWindow = ConnectionLogWindow(model: model)
 
     private struct ConnectionRow {
@@ -177,34 +179,10 @@ final class MainWindow {
             }
             if hadFocus, let mainButton { gtk_widget_grab_focus(mainButton) }
         }
+        showDeleteQuestion()
         showCardActivity()
         enableNoticeButtons()
         showAlert()
-    }
-
-    /// The editor opens when the model has one (`AppModel.editing`) and closes when it is done.
-    /// Only that is followed here: the dialog follows its fields itself, and building it reads them
-    /// outside this tracking (else every key typed in it would draw the window again).
-    private func followEditor() {
-        let editor = withObservationTracking {
-            model.editing
-        } onChange: { [weak self] in
-            Task { @MainActor in self?.followEditor() }
-        }
-        showEditor(editor)
-    }
-
-    private func showEditor(_ editor: ProfileEditor?) {
-        if let editor {
-            guard editorDialog?.editor !== editor else { return }
-            editorDialog?.close()
-            let dialog = ProfileEditorDialog(editor: editor, model: model)
-            editorDialog = dialog
-            dialog.present(over: window)
-        } else if let open = editorDialog {
-            editorDialog = nil
-            open.close()
-        }
     }
 
     private func content(_ readiness: CardReadiness) -> Content? {
@@ -244,6 +222,7 @@ final class MainWindow {
         on(list, "row-selected", with: { [weak self] row in self?.rowSelected(row) })
         // Only the user's choice shows the connection in a narrow window, not a selection by the app.
         on(list, "row-activated", with: { [weak self] _ in self?.showConnectionPage() })
+        openMenus(in: list)
         let scroll = gtk_scrolled_window_new()
         gtk_scrolled_window_set_child(cast(scroll), list)
         gtk_widget_set_vexpand(scroll, 1)
@@ -330,7 +309,7 @@ final class MainWindow {
         model.select(listed[index].id)
     }
 
-    private func showConnectionPage() {
+    func showConnectionPage() {
         adw_navigation_split_view_set_show_content(split, 1)
     }
 

@@ -577,6 +577,23 @@
         }
       }
     },
+    "Cancel Connecting": {
+      "extractionState": "manual",
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zrušit připojování"
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zrušiť pripájanie"
+          }
+        }
+      }
+    },
     "Cancelling…": {
       "extractionState": "manual",
       "localizations": {
@@ -1749,19 +1766,19 @@
         }
       }
     },
-    "Delete this connection?": {
+    "Delete the connection %@?": {
       "extractionState": "manual",
       "localizations": {
         "cs": {
           "stringUnit": {
             "state": "translated",
-            "value": "Smazat toto připojení?"
+            "value": "Smazat připojení %@?"
           }
         },
         "sk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Vymazať toto pripojenie?"
+            "value": "Vymazať pripojenie %@?"
           }
         }
       }
@@ -2121,6 +2138,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "Hotovo"
+          }
+        }
+      }
+    },
+    "Duplicate": {
+      "extractionState": "manual",
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Duplikovat"
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Duplikovať"
+          }
+        }
+      }
+    },
+    "Duplicate Connection": {
+      "extractionState": "manual",
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Duplikovat připojení"
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Duplikovať pripojenie"
           }
         }
       }
@@ -3906,6 +3957,23 @@
         }
       }
     },
+    "Save the changes first.": {
+      "extractionState": "manual",
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nejdřív uložte změny."
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Najprv uložte zmeny."
+          }
+        }
+      }
+    },
     "Save your connections, insert the card, enter its PIN and the remote desktop opens. Before connecting, Distanto checks the card, the gateway and the computer's certificate, and explains every problem with a recommended step.": {
       "extractionState": "manual",
       "localizations": {
@@ -5177,6 +5245,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Obnovený certifikát počítača overil Kerberos a bol uložený."
+          }
+        }
+      }
+    },
+    "The connection %@ has the same settings. Change something besides the name.": {
+      "extractionState": "manual",
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Připojení %@ má stejné nastavení. Změňte ještě něco kromě názvu."
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pripojenie %@ má rovnaké nastavenie. Zmeňte ešte niečo okrem názvu."
           }
         }
       }

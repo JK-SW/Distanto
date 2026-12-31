@@ -61,7 +61,9 @@ Balíček přidá do systému repozitář Distanta, takže nové verze přicház
    které pro displej nastavuje systém, např. 200 % na displeji Retina), schránku, zvuk a směr posouvání myší. Klikněte na **Uložit**.
 
 Připojení můžete mít i více: jsou v seznamu vlevo. Každé upravíte tlačítkem vedle jeho názvu, nové
-přidáte tlačítkem **Nové připojení…** pod seznamem.
+přidáte tlačítkem **Nové připojení…** pod seznamem. Kliknutím pravým tlačítkem na připojení otevřete nabídku,
+ve které ho můžete také duplikovat nebo smazat. Kopie se otevře k úpravě a uložit jde, až se od ostatních
+připojení liší ještě něčím kromě názvu.
 
 Méně používané volby jsou v části **Pokročilé** (otevře se kliknutím; certifikát karty, zabezpečení,
 přihlášení do Windows a modul karty). **Zabezpečení** nechte na **Automaticky**: Distanto použije

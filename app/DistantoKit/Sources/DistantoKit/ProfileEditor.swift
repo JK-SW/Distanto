@@ -32,11 +32,16 @@ public final class ProfileEditor: Identifiable {
     public var keepSessionActive: Bool
     /// The hidden setting offers keeping an idle session active (`SessionOptions`).
     public let keepSessionActiveAvailable: Bool
+    /// The other saved connections (`sameConnection`).
+    private let others: [ConnectionProfile]
+    /// The connection and the form when the editor opened.
+    private let original: ConnectionProfile?
+    @ObservationIgnored private var openedFields: [AnyHashable] = []
 
     /// `keepSessionActiveAvailable`: `SessionOptions.keepSessionActiveAvailable(in:)` of the app's settings.
     public init(
         profile: ConnectionProfile?, defaultName: String, isNew: Bool? = nil, isImported: Bool = false,
-        keepSessionActiveAvailable: Bool
+        others: [ConnectionProfile] = [], keepSessionActiveAvailable: Bool
     ) {
         id = profile?.id ?? UUID()
         self.isNew = isNew ?? (profile == nil)
@@ -57,12 +62,17 @@ public final class ProfileEditor: Identifiable {
         windowsSignIn = profile?.windowsSignIn ?? .smartCard
         keepSessionActive = profile?.keepSessionActive ?? false
         self.keepSessionActiveAvailable = keepSessionActiveAvailable
+        self.others = others.filter { $0.id != profile?.id }
+        original = profile
+        openedFields = fields
     }
 
     /// Editor for a profile read from an `.rdp` file: new, but pre-filled.
-    public convenience init(importing profile: ConnectionProfile, keepSessionActiveAvailable: Bool) {
+    public convenience init(
+        importing profile: ConnectionProfile, others: [ConnectionProfile] = [], keepSessionActiveAvailable: Bool
+    ) {
         self.init(
-            profile: profile, defaultName: profile.name, isNew: true, isImported: true,
+            profile: profile, defaultName: profile.name, isNew: true, isImported: true, others: others,
             keepSessionActiveAvailable: keepSessionActiveAvailable)
     }
 
@@ -90,11 +100,37 @@ public final class ProfileEditor: Identifiable {
             || (keepSessionActiveAvailable && keepSessionActive) || !trimmedModule.isEmpty
     }
 
-    public var canSave: Bool { nameIsValid && computerError == nil && gatewayError == nil && moduleIsValid }
+    private var isValid: Bool { nameIsValid && computerError == nil && gatewayError == nil && moduleIsValid }
 
-    /// The edited profile, or `nil` while the input is invalid.
-    public func makeProfile() -> ConnectionProfile? {
-        guard canSave, let computer = try? HostAddress(parsing: computer) else { return nil }
+    public var canSave: Bool { isValid && sameConnection == nil }
+
+    /// The saved connection that has everything but the name the same: this one cannot be saved. Two
+    /// saved before this was checked may stay (and be renamed) as they are.
+    public var sameConnection: ConnectionProfile? {
+        guard let profile = enteredProfile else { return nil }
+        if !isNew, let original, original.hasSameSettings(as: profile) { return nil }
+        return others.first { $0.hasSameSettings(as: profile) }
+    }
+
+    private var fields: [AnyHashable] {
+        [
+            name, computer, gateway, displayMode, windowSize, scale, fullScreenDisplay, clipboard, audio,
+            scrollLikeThisMac, pkcs11Module, certificateSHA1, security, windowsSignIn, keepSessionActive,
+        ]
+    }
+
+    /// Something in the form differs from when it opened.
+    public var hasChanges: Bool { fields != openedFields }
+
+    /// Duplicate copies the saved connection: not while the form holds changes, which would be lost.
+    public var canDuplicate: Bool { !isNew && !hasChanges }
+
+    /// The edited profile, or `nil` while it cannot be saved.
+    public func makeProfile() -> ConnectionProfile? { canSave ? enteredProfile : nil }
+
+    /// The form as a profile, or `nil` while the input is invalid.
+    private var enteredProfile: ConnectionProfile? {
+        guard isValid, let computer = try? HostAddress(parsing: computer) else { return nil }
         guard let gateway = try? HostAddress(parsing: gateway) else { return nil }
         return ConnectionProfile(
             id: id,
