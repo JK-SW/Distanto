@@ -36,8 +36,6 @@ enum Main {
                 SingleInstance.reopen(running)
                 exit(0)
             }
-            // Before the model reads the connections and preferences.
-            RenameTakeover.run()
             DistantoApp.main()
         }
     }

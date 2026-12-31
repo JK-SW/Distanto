@@ -781,22 +781,6 @@
         }
       }
     },
-    "CardGate is now Distanto": {
-      "localizations": {
-        "cs": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "CardGate se teď jmenuje Distanto"
-          }
-        },
-        "sk": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "CardGate sa teraz volá Distanto"
-          }
-        }
-      }
-    },
     "Certificate": {
       "extractionState": "manual",
       "localizations": {
@@ -2109,22 +2093,6 @@
         }
       }
     },
-    "Distanto is the new name of CardGate and takes over its connections and settings. Quit CardGate (this ends its connection), then open Distanto again.": {
-      "localizations": {
-        "cs": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Distanto je nový název aplikace CardGate a převezme její připojení a nastavení. Ukončete CardGate (tím skončí její připojení) a pak Distanto otevřete znovu."
-          }
-        },
-        "sk": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Distanto je nový názov aplikácie CardGate a prevezme jej pripojenia a nastavenia. Ukončite CardGate (tým sa skončí jej pripojenie) a potom Distanto otvorte znova."
-          }
-        }
-      }
-    },
     "Done": {
       "extractionState": "manual",
       "localizations": {
@@ -2578,22 +2546,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ak je to vaša prihlasovacia karta, nainštalujte softvér určený pre ňu – poradí vám s ním IT oddelenie. Prípadne kartu vytiahnite a znova zasuňte."
-          }
-        }
-      }
-    },
-    "If you kept CardGate in the Dock, add Distanto there again.": {
-      "localizations": {
-        "cs": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Pokud jste měli CardGate v Docku, přidejte tam znovu Distanto."
-          }
-        },
-        "sk": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ak ste mali CardGate v Docku, pridajte tam znova Distanto."
           }
         }
       }
@@ -3631,22 +3583,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Prehrávanie zvuku zlyhalo."
-          }
-        }
-      }
-    },
-    "Quit CardGate first": {
-      "localizations": {
-        "cs": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Nejdřív ukončete CardGate"
-          }
-        },
-        "sk": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Najprv ukončite CardGate"
           }
         }
       }
@@ -5925,22 +5861,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Tu sa zobrazí log posledného pripojenia."
-          }
-        }
-      }
-    },
-    "The name CardGate is already used by another product, so the app has a new name. Your connections and settings were moved over; everything works as before.": {
-      "localizations": {
-        "cs": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Název CardGate už používá jiný produkt, proto má aplikace nový název. Vaše připojení a nastavení byla přenesena, vše funguje jako dřív."
-          }
-        },
-        "sk": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Názov CardGate už používa iný produkt, preto má aplikácia nový názov. Vaše pripojenia a nastavenia boli prenesené, všetko funguje ako predtým."
           }
         }
       }

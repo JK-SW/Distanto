@@ -4,26 +4,14 @@
 # Usage: scripts/make-appcast.sh <archive.zip> <app bundle>
 # The EdDSA private key is read from the file in $SPARKLE_KEY_FILE (never from the repository).
 # $SPARKLE_SIGN_UPDATE: Sparkle's sign_update (default: the one scripts/build-deps.sh installed).
-# $PUBLISHED_APPCAST: the feed of the release users have now (URL or file; "none" before the first
-# release); the new build number must be higher, or Sparkle would not offer the update.
+# $PUBLISHED_APPCAST: the feed of the release users have now (URL or file, default: the one on GitHub;
+# "none" before the first release); the new build number must be higher, or Sparkle would not offer the update.
 source "$(dirname "$0")/common.sh"
 ZIP="${1:?archive}"; APP="${2:?app bundle}"
 [[ -f "${SPARKLE_KEY_FILE:-}" ]] || die "SPARKLE_KEY_FILE must point to the EdDSA private key"
 SIGN="${SPARKLE_SIGN_UPDATE:-$PREFIX/sparkle/bin/sign_update}"
 [[ -x "$SIGN" ]] || die "Sparkle tools missing – run scripts/build-deps.sh sparkle"
-# The first Distanto release finds only the feed of the former name (appcast.xml, see
-# RenameMigration); later ones find their own.
-RELEASES="https://github.com/JK-SW/Distanto/releases/latest/download"
-if [[ -z "${PUBLISHED_APPCAST:-}" ]]; then
-  PUBLISHED_APPCAST="$RELEASES/distanto-appcast.xml"
-  # Only a missing feed (404) means the first release; any other failure stops the release.
-  status="$(curl -sL --retry 3 -o /dev/null -w '%{http_code}' "$PUBLISHED_APPCAST")" || status=000
-  case "$status" in
-    200) ;;
-    404) PUBLISHED_APPCAST="$RELEASES/appcast.xml" ;;
-    *) die "cannot check the published feed $PUBLISHED_APPCAST (HTTP $status)" ;;
-  esac
-fi
+PUBLISHED_APPCAST="${PUBLISHED_APPCAST:-https://github.com/JK-SW/Distanto/releases/latest/download/distanto-appcast.xml}"
 
 VERSION="$(tr -d '[:space:]' <"$ROOT/VERSION")"
 PLIST="$APP/Contents/Info.plist"

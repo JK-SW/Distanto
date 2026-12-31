@@ -85,7 +85,6 @@ jobs:
           name: release
           path: |
             build/dist/Distanto-${{ steps.version.outputs.version }}-macOS-arm64.zip
-            build/dist/Distanto-from-CardGate-${{ steps.version.outputs.version }}.zip
           if-no-files-found: error
           retention-days: 7
 
@@ -207,8 +206,6 @@ jobs:
         run: |
           ditto -x -k "dist/Distanto-$VERSION-macOS-arm64.zip" "$RUNNER_TEMP/app"
           test -d "$RUNNER_TEMP/app/Distanto.app"
-          ditto -x -k "dist/Distanto-from-CardGate-$VERSION.zip" "$RUNNER_TEMP/bridge"
-          test -d "$RUNNER_TEMP/bridge/CardGate.app"
 
       - name: Get Sparkle tools
         # The tools from the Sparkle release pinned in deps.lock, not the ones the build job made.
@@ -231,11 +228,6 @@ jobs:
           cp "dist/Distanto-$VERSION-macOS-arm64.zip" "dist/Distanto-update-$VERSION-macOS-arm64.zip"
           SPARKLE_KEY_FILE="$key" scripts/make-appcast.sh "dist/Distanto-update-$VERSION-macOS-arm64.zip" "$RUNNER_TEMP/app/Distanto.app" \
             > dist/distanto-appcast.xml
-          # The former name's feed (RenameMigration): installations of CardGate get the transitional
-          # update that carries this Distanto.
-          SPARKLE_KEY_FILE="$key" PUBLISHED_APPCAST="https://github.com/JK-SW/Distanto/releases/latest/download/appcast.xml" \
-            scripts/make-appcast.sh "dist/Distanto-from-CardGate-$VERSION.zip" "$RUNNER_TEMP/bridge/CardGate.app" \
-            > dist/appcast.xml
 
       - name: Create release
         env:
@@ -253,8 +245,8 @@ jobs:
             if [[ ${#linux[@]} -gt 0 ]]; then printf '\n### Instalace na Macu\n'; else printf '\n### Instalace\n'; fi
             printf 'Stáhněte `Distanto-%s-macOS-arm64.zip`, poklepáním ho rozbalte a přetáhněte Distanto do složky Aplikace. ' "$VERSION"
             printf 'Postup při prvním spuštění je v [návodu](https://github.com/JK-SW/Distanto/blob/main/docs/navod.cs.md).\n'
-            # The update archives are only for Sparkle (the transitional one for installations of CardGate).
-            printf '`Distanto-update-%s-macOS-arm64.zip` (stejný soubor) a `Distanto-from-CardGate-%s.zip` jsou jen pro automatickou aktualizaci – ručně je nestahujte.\n' "$VERSION" "$VERSION"
+            # The update archive is only for Sparkle.
+            printf '`Distanto-update-%s-macOS-arm64.zip` (stejný soubor) je jen pro automatickou aktualizaci – ručně ho nestahujte.\n' "$VERSION"
             if [[ ${#linux[@]} -gt 0 ]]; then
               deb="$(basename "${linux[0]}")" rpm="$(basename "${linux[1]}")"
               printf '\n### Instalace na Linuxu\n'
@@ -270,7 +262,7 @@ jobs:
             printf '```\n'
           } > notes.md
           gh release create "v$VERSION" "Distanto-$VERSION-macOS-arm64.zip" "Distanto-update-$VERSION-macOS-arm64.zip" distanto-appcast.xml \
-            "Distanto-from-CardGate-$VERSION.zip" appcast.xml "${linux[@]}" \
+            "${linux[@]}" \
             --repo "$GITHUB_REPOSITORY" --title "Distanto $VERSION" --notes-file notes.md --target "$GITHUB_SHA"
 
   # After the release: the repositories never offer a version that has no release. If this fails,

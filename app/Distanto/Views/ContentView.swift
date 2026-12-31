@@ -15,7 +15,6 @@ struct ContentView: View {
                 ConnectView()
             }
         }
-        .renameNotice(whenFree: !model.isMainWindowInUse)
         .sheet(item: $model.editing) { editor in
             ProfileEditorView(editor: editor)
         }

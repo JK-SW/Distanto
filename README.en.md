@@ -165,8 +165,8 @@ a certificate; replace real gateway and computer addresses in the description an
 
 [PolyForm Shield 1.0.0](LICENSE): anyone may use (companies and public offices included), study and
 change Distanto for free, but not offer or sell it as their own or a competing product. This covers the
-whole repository, including the FreeRDP changes in `patches/freerdp`. Versions released as CardGate (up to
-0.7.4) remain under the Apache License 2.0. Contributions (pull requests) are accepted after signing the
+whole repository, including the FreeRDP changes in `patches/freerdp`. Versions up to 0.7.4
+remain under the Apache License 2.0. Contributions (pull requests) are accepted after signing the
 [CLA](CLA.md).
 
 Bundled third-party components keep

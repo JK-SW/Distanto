@@ -83,14 +83,4 @@ struct LogAnonymizerTests {
             LogAnonymizer(computer: "", gateway: nil, name: "").adding(commandLine: log).anonymize(log)
                 == "Distanto: /v:*** /title:*** – Distanto /gateway:g:***,type:http")
     }
-
-    /// Logs of the last sessions before the rename (moved over by `RenameMigration`).
-    @Test func titleOfALogFromBeforeTheRename() {
-        let log = "CardGate: /v:pc03 /title:Office PC – CardGate /gateway:g:rdg.example.com,type:http\n"
-        let anonymizer = LogAnonymizer(computer: "", gateway: nil, name: "", home: "/Users/someone")
-            .adding(commandLine: log)
-        #expect(
-            anonymizer.anonymize(log)
-                == "CardGate: /v:*** /title:*** – CardGate /gateway:g:***,type:http\n")
-    }
 }

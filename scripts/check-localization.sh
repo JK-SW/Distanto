@@ -11,7 +11,7 @@ LANGS=(cs sk)
 
 data=()
 while IFS= read -r -d '' f; do data+=("$f"); done \
-  < <(find "$DERIVED/Build/Intermediates.noindex/Distanto.build/Debug" -not -path "*/RenameBridge.build/*" -name '*.stringsdata' -print0)
+  < <(find "$DERIVED/Build/Intermediates.noindex/Distanto.build/Debug" -name '*.stringsdata' -print0)
 [[ ${#data[@]} -gt 0 ]] || die "no .stringsdata found – build the app first"
 
 tmp="$(mktemp -d)"; trap 'rm -rf "$tmp"' EXIT
@@ -155,16 +155,6 @@ for key, entry in plist.items():
         if not value(entry, lang) or value(entry, lang) != value(app.get(key, {}), lang):
             print(f"FAIL: InfoPlist {lang} {key!r} is not translated as in Localizable.xcstrings"); failed = True
 sys.exit(1 if failed else 0)
-PY
-
-# The transitional update for the former name (app/RenameBridge) has its own few strings.
-python3 -I - "$ROOT/app/RenameBridge/Localizable.xcstrings" "${LANGS[@]}" <<'PY'
-import json, sys
-strings = json.load(open(sys.argv[1], encoding="utf-8"))["strings"]
-missing = [f"{lang} {key!r}" for key, entry in strings.items() for lang in sys.argv[2:]
-           if not entry.get("localizations", {}).get(lang, {}).get("stringUnit", {}).get("value")]
-for item in missing: print("FAIL: RenameBridge missing translation:", item)
-sys.exit(1 if missing else 0)
 PY
 
 # The guides are translations of each other: the same sections in the same order.
