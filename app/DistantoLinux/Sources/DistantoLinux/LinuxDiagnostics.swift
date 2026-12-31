@@ -11,11 +11,15 @@ extension AppModel {
         DiagnosticReport(sections: [
             Self.appSection(at: date), Self.systemSection(),
             cardSection(
-                readers: readers.map { $0.isEmpty ? "none" : $0.joined(separator: "; ") } ?? "?",
+                readers: Self.describe(readers: readers),
                 signature: { _, checked in Self.moduleOrigin(checked) }, key: \.keyDescription),
             connectionSection(), settingsSection(), .init("Updates", [("Updates", "through the system's packages")]),
             lastConnectionSection(), Self.networkSection(),
         ])
+    }
+
+    static func describe(readers: [String]?) -> String {
+        readers.map { $0.isEmpty ? "none" : $0.joined(separator: "; ") } ?? "?"
     }
 
     /// Linux has no signatures of modules: installed by the system's packages, or not (then the

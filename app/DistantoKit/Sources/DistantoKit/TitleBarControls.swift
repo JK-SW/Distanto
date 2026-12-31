@@ -14,6 +14,10 @@ public struct TitleBarControls: Equatable, Sendable {
     public var connectionScale: String
     /// Help text of the log button.
     public var log: String
+    /// Help text of the button that shows Distanto's window (patch 0037).
+    public var app: String
+    /// Added to the name of a desktop whose connection is being restored (its button's help text).
+    public var reconnecting: String
     /// The labels of the connection bar (Linux); `nil`: no bar.
     public var bar: Bar?
 
@@ -43,13 +47,16 @@ public struct TitleBarControls: Equatable, Sendable {
     }
 
     public init(
-        scale: String, smaller: String, larger: String, connectionScale: String, log: String, bar: Bar? = nil
+        scale: String, smaller: String, larger: String, connectionScale: String, log: String, app: String,
+        reconnecting: String, bar: Bar? = nil
     ) {
         self.scale = scale
         self.smaller = smaller
         self.larger = larger
         self.connectionScale = connectionScale
         self.log = log
+        self.app = app
+        self.reconnecting = reconnecting
         self.bar = bar
     }
 
@@ -61,12 +68,16 @@ public struct TitleBarControls: Equatable, Sendable {
             "FREERDP_TITLEBAR_LARGER": larger,
             "FREERDP_TITLEBAR_DEFAULT_SCALE": connectionScale,
             "FREERDP_TITLEBAR_LOG": log,
+            // With it the client also reads the list of desktops from its input (`DesktopSwitcher`).
+            "FREERDP_TITLEBAR_APP": app,
+            "FREERDP_TITLEBAR_RECONNECTING": reconnecting,
             // The same scales as the connection settings offer (one list for both).
             "FREERDP_TITLEBAR_SCALES": DisplaySettings.scalePresets.map(String.init).joined(separator: ","),
         ]
         if let bar {
             variables["FREERDP_TITLEBAR_NAME"] = name
             variables["FREERDP_TITLEBAR_LOG_SHORT"] = bar.log
+            variables["FREERDP_TITLEBAR_APP_SHORT"] = "Distanto"
             variables["FREERDP_TITLEBAR_WINDOW"] = bar.window
             variables["FREERDP_TITLEBAR_FULLSCREEN"] = bar.fullScreen
             variables["FREERDP_TITLEBAR_DISCONNECT"] = bar.disconnect

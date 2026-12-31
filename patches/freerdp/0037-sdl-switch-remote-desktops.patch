@@ -1,0 +1,1789 @@
+--- a/client/SDL/SDL3/CMakeLists.txt
++++ b/client/SDL/SDL3/CMakeLists.txt
+@@ -74,6 +74,8 @@
+     sdl_titlebar.cpp
+     sdl_connection_bar.hpp
+     sdl_connection_bar.cpp
++    sdl_desktops.hpp
++    sdl_desktops.cpp
+ )
+ 
+ # Native X11 helpers for RAIL (_NET_WM_MOVERESIZE, compositor detection); no-op stubs without libX11.
+@@ -123,6 +125,26 @@
+ 
+     set(WAYLAND_SRCS ${WAYLAND_SOURCE_NAME_NO_EXT}.c ${WAYLAND_SOURCE_NAME_NO_EXT}.h)
+ 
++    # Distanto: another client's window comes forward (sdl_desktops.cpp).
++    set(XDG_ACTIVATION_XML ${WAYLAND_PROTOCOLS_DIR}/staging/xdg-activation/xdg-activation-v1.xml)
++    if(EXISTS ${XDG_ACTIVATION_XML})
++      set(XDG_ACTIVATION ${CMAKE_CURRENT_BINARY_DIR}/wayland/xdg-activation-v1-client-protocol)
++      add_custom_command(
++        OUTPUT ${XDG_ACTIVATION}.h
++        COMMAND ${CMAKE_COMMAND} -E make_directory ${CMAKE_CURRENT_BINARY_DIR}/wayland
++        COMMAND ${WAYLAND_SCANNER_BIN} client-header ${XDG_ACTIVATION_XML} ${XDG_ACTIVATION}.h
++        DEPENDS ${XDG_ACTIVATION_XML}
++      )
++      add_custom_command(
++        OUTPUT ${XDG_ACTIVATION}.c
++        COMMAND ${CMAKE_COMMAND} -E make_directory ${CMAKE_CURRENT_BINARY_DIR}/wayland
++        COMMAND ${WAYLAND_SCANNER_BIN} private-code ${XDG_ACTIVATION_XML} ${XDG_ACTIVATION}.c
++        DEPENDS ${XDG_ACTIVATION_XML}
++      )
++      list(APPEND WAYLAND_SRCS ${XDG_ACTIVATION}.c ${XDG_ACTIVATION}.h)
++      set(SDL_WAYLAND_ACTIVATION ON)
++    endif()
++
+     # Silence warnings from generated files:
+     # 1. compile without warnings
+     # 2. place files in binary subdirectory not in include path
+@@ -160,6 +182,9 @@
+ 
+ if(SDL_WAYLAND_NATIVE)
+   target_compile_definitions(${MODULE_NAME} PRIVATE WITH_SDL_WAYLAND_NATIVE)
++  if(SDL_WAYLAND_ACTIVATION)
++    target_compile_definitions(${MODULE_NAME} PRIVATE WITH_SDL_WAYLAND_ACTIVATION)
++  endif()
+   target_include_directories(${MODULE_NAME} PRIVATE ${WAYLAND_CLIENT_INCLUDE_DIRS})
+   list(APPEND LIBS ${WAYLAND_CLIENT_LIBRARIES})
+ endif()
+--- a/client/SDL/SDL3/sdl_connection_bar.cpp
++++ b/client/SDL/SDL3/sdl_connection_bar.cpp
+@@ -64,6 +64,9 @@
+ 	constexpr float kEdge = 2.0F;
+ 	/* Below the bar the pointer still counts as on it (moving back from the desktop). */
+ 	constexpr float kMargin = 12.0F;
++	/* The buttons of the desktops: a longer name is shortened, more of them become a list. */
++	constexpr float kTabText = 140.0F;
++	constexpr size_t kMaxTabs = 3;
+ 	constexpr Uint64 kAnnounceMs = 3000;
+ 	constexpr Uint64 kHideMs = 700;
+ 
+@@ -76,6 +79,16 @@
+ 	constexpr SDL_FColor kDisabled = { 1.0F, 1.0F, 1.0F, 0.35F };
+ 	constexpr SDL_FColor kSeparatorColor = { 1.0F, 1.0F, 1.0F, 0.18F };
+ 
++	std::string ownName(const std::vector<sdl::desktops::Desktop>& desktops)
++	{
++		for (const auto& desktop : desktops)
++		{
++			if (desktop.own)
++				return desktop.name;
++		}
++		return desktops.empty() ? std::string{} : desktops.front().name;
++	}
++
+ 	const char* text(const char* name)
+ 	{
+ 		return sdl::titlebar::text(name);
+@@ -412,12 +425,12 @@
+ 		if ((ev.button == SDL_BUTTON_LEFT) && (choice >= 0))
+ 		{
+ 			_pressedChoice = choice;
++			_pressedDesktop = _choices[static_cast<size_t>(choice)].desktop;
+ 			return true;
+ 		}
+-		/* A click elsewhere closes the list (the Scale button does when released). */
+-		const bool onScale =
+-		    (item >= 0) && (_items[static_cast<size_t>(item)].action == Action::Scale);
+-		if (!onScale && !inside(_menu, ev.x, ev.y))
++		/* A click elsewhere closes the list (its button does when released). */
++		const bool onOpener = (item >= 0) && (_items[static_cast<size_t>(item)].action == _menuOf);
++		if (!onOpener && !inside(_menu, ev.x, ev.y))
+ 			closeMenu();
+ 	}
+ 	else
+@@ -430,11 +443,20 @@
+ 	if (ev.button == SDL_BUTTON_LEFT)
+ 	{
+ 		_pressed = item;
++		_pressedDesktop =
++		    (item >= 0) ? desktopOf(_items[static_cast<size_t>(item)]) : std::string{};
+ 		repaint();
+ 	}
+ 	return true;
+ }
+ 
++std::string SdlConnectionBar::desktopOf(const Item& item) const
++{
++	const auto index = static_cast<size_t>(item.index);
++	return ((item.action == Action::Desktop) && (index < _desktops.size())) ? _desktops[index].id
++	                                                                        : std::string{};
++}
++
+ /* The release of a left press on the bar, wherever the pointer is now. */
+ void SdlConnectionBar::released(const SDL_MouseButtonEvent& ev)
+ {
+@@ -444,8 +466,11 @@
+ 		_pressedChoice = -1;
+ 		if (pressed == choiceAt(ev.x, ev.y))
+ 		{
+-			std::ignore =
+-			    sdl::titlebar::requestScale(_choices[static_cast<size_t>(pressed)].request);
++			const auto& choice = _choices[static_cast<size_t>(pressed)];
++			if (_menuOf != Action::Desktops)
++				std::ignore = sdl::titlebar::requestScale(choice.request);
++			else if (choice.desktop == _pressedDesktop)
++				sdl::desktops::showDesktop(choice.desktop);
+ 			closeMenu();
+ 		}
+ 		return;
+@@ -453,8 +478,16 @@
+ 	const int pressed = _pressed;
+ 	_pressed = -1;
+ 	repaint();
+-	if ((pressed >= 0) && (pressed == itemAt(ev.x, ev.y)))
+-		act(_items[static_cast<size_t>(pressed)].action);
++	if ((pressed < 0) || (pressed != itemAt(ev.x, ev.y)))
++		return;
++	const auto item = _items[static_cast<size_t>(pressed)];
++	if (item.action == Action::Desktop)
++	{
++		if (desktopOf(item) == _pressedDesktop)
++			sdl::desktops::showDesktop(_pressedDesktop); /* this one: nothing happens */
++	}
++	else
++		act(item.action);
+ }
+ 
+ void SdlConnectionBar::left(SDL_WindowID window)
+@@ -549,7 +582,7 @@
+ 
+ void SdlConnectionBar::act(Action action)
+ {
+-	if (action != Action::Scale)
++	if ((action != Action::Scale) && (action != Action::Desktops))
+ 		closeMenu();
+ 	switch (action)
+ 	{
+@@ -561,10 +594,11 @@
+ 			std::ignore = sdl::titlebar::requestScale(-1);
+ 			break;
+ 		case Action::Scale:
+-			_menuOpen = !_menuOpen;
+-			_hoveredChoice = -1;
+-			_pressedChoice = -1;
+-			repaint();
++		case Action::Desktops:
++			toggleMenu(action);
++			break;
++		case Action::App:
++			std::ignore = sdl::desktops::request(sdl::desktops::App);
+ 			break;
+ 		case Action::Larger:
+ 			std::ignore = sdl::titlebar::requestScale(1);
+@@ -598,6 +632,15 @@
+ 	}
+ }
+ 
++void SdlConnectionBar::toggleMenu(Action action)
++{
++	_menuOpen = !_menuOpen || (_menuOf != action);
++	_menuOf = action;
++	_hoveredChoice = -1;
++	_pressedChoice = -1;
++	repaint();
++}
++
+ SdlConnectionBar::Picture SdlConnectionBar::cached(SDL_Renderer* renderer, const std::string& key)
+ {
+ 	if (renderer != _pictureRenderer)
+@@ -756,6 +799,7 @@
+ 				canvas.line(p(8.0F, 5.0F), p(8.0F, 11.0F), w);
+ 			break;
+ 		case Action::Scale: /* the list's arrow */
++		case Action::Desktops:
+ 			canvas.polyline({ p(3.0F, 6.0F), p(8.0F, 11.0F), p(13.0F, 6.0F) }, 1.8F * px);
+ 			break;
+ 		case Action::Log:
+@@ -766,6 +810,14 @@
+ 				canvas.line(p(5.6F, y), p(10.4F, y), w * 0.85F);
+ 			}
+ 			break;
++		case Action::App: /* a window with its list on the left, as Distanto's */
++			canvas.frame({ 1.3F * u, 2.3F * u, 13.4F * u, 11.4F * u }, 1.8F * u, w);
++			canvas.line(p(6.0F, 2.6F), p(6.0F, 13.4F), w * 0.85F);
++			break;
++		case Action::Desktop: /* reconnecting: three dots */
++			for (int dot = 0; dot < 3; dot++)
++				canvas.disc(p(3.0F + (5.0F * static_cast<float>(dot)), 8.0F), 1.5F * u);
++			break;
+ 		case Action::Screen:
+ 			if (_fullscreen)
+ 			{
+@@ -821,15 +873,42 @@
+ 		float width;
+ 		bool enabled;
+ 		bool separatorBefore;
++		int index = -1;
+ 	};
++	/* With one desktop its name shows as before. */
++	_desktops = sdl::desktops::list();
++	const bool several = _desktops.size() > 1;
++	if (!several)
++		_desktops.clear();
+ 	const auto& scales = sdl::titlebar::desktopScales();
+ 	adjustable = adjustable && !scales.empty();
+-	const auto partsFor = [&](bool iconsOnly)
++	const auto partsFor = [&](bool iconsOnly, bool tabs)
+ 	{
+ 		const auto labelled = [&](const char* name)
+ 		{ return iconsOnly ? kIconButton : kIcon + 18.0F + width(name, false); };
+-		return std::vector<Part>{
+-			{ Action::Pin, kIconButton, true, false },
++		std::vector<Part> made = { { Action::Pin, kIconButton, true, false } };
++		if (several && tabs)
++		{
++			for (size_t i = 0; i < _desktops.size(); i++)
++			{
++				const auto& desktop = _desktops[i];
++				const float mark = desktop.reconnecting ? kIcon + 5.0F : 0.0F;
++				made.push_back(
++				    { Action::Desktop,
++					  16.0F + mark +
++					      textWidth(renderer, fitted(desktop.name, px, kTabText), px, true),
++					  true, false, static_cast<int>(i) });
++			}
++		}
++		else if (several)
++		{
++			made.push_back(
++			    { Action::Desktops,
++				  16.0F + textWidth(renderer, fitted(ownName(_desktops), px, kTabText), px, true) +
++				      4.0F + kChevron,
++				  true, false });
++		}
++		const std::vector<Part> rest = {
+ 			{ Action::Smaller, kIconButton, adjustable && (percent > scales.front()), true },
+ 			{ Action::Scale,
+ 			  16.0F + textWidth(renderer, percent > 0 ? percentText(percent) : "–", px, false) +
+@@ -837,12 +916,19 @@
+ 			  adjustable, false },
+ 			{ Action::Larger, kIconButton, adjustable && (percent < scales.back()), false },
+ 			{ Action::Log, labelled("FREERDP_TITLEBAR_LOG_SHORT"), true, true },
++			{ Action::App, labelled("FREERDP_TITLEBAR_APP_SHORT"), true, false },
+ 			{ Action::Screen,
+ 			  labelled(_fullscreen ? "FREERDP_TITLEBAR_WINDOW" : "FREERDP_TITLEBAR_FULLSCREEN"),
+ 			  true, false },
+ 			{ Action::Minimize, kIconButton, true, false },
+ 			{ Action::Disconnect, labelled("FREERDP_TITLEBAR_DISCONNECT"), true, true },
+ 		};
++		for (const auto& part : rest)
++		{
++			if ((part.action != Action::App) || sdl::desktops::available())
++				made.push_back(part);
++		}
++		return made;
+ 	};
+ 	const auto widthOf = [](const std::vector<Part>& parts)
+ 	{
+@@ -857,12 +943,15 @@
+ 	constexpr float kShortestName = 40.0F;
+ 	constexpr float kSides = 4.0F;
+ 	const float room = static_cast<float>(ww) - (2.0F * kSides);
+-	const char* fullName = text("FREERDP_TITLEBAR_NAME");
++	const char* fullName = several ? nullptr : text("FREERDP_TITLEBAR_NAME");
+ 	std::vector<Part> parts;
+ 	_name.clear();
++	/* The other labels go first, then the desktops' buttons (into the list). */
++	const bool tabsFit =
++	    several && (_desktops.size() <= kMaxTabs) && (widthOf(partsFor(true, true)) <= room);
+ 	for (const bool iconsOnly : { false, true })
+ 	{
+-		parts = partsFor(iconsOnly);
++		parts = partsFor(iconsOnly, tabsFit);
+ 		_iconsOnly = iconsOnly;
+ 		const float left = room - widthOf(parts) - kNameGap;
+ 		_name = (fullName && (left >= kShortestName)) ? fitted(fullName, px, left) : std::string{};
+@@ -883,11 +972,13 @@
+ 			x += (name > 0 ? name + kNameGap : 0.0F); /* the name after the pin */
+ 		if (part.separatorBefore)
+ 			x += kSeparator;
+-		_items.push_back(
+-		    { part.action, { x, _bar.y + 3.0F, part.width, kHeight - 6.0F }, part.enabled });
++		_items.push_back({ part.action,
++		                   { x, _bar.y + 3.0F, part.width, kHeight - 6.0F },
++		                   part.enabled,
++		                   part.index });
+ 		x += part.width + kGap;
+ 	}
+-	if (!adjustable)
++	if ((_menuOf == Action::Desktops) ? (!several || tabsFit) : !adjustable)
+ 		_menuOpen = false;
+ 	if (_menuOpen)
+ 		layoutMenu(window, px);
+@@ -900,6 +991,12 @@
+ 	{
+ 		case Action::Pin:
+ 			return "pin";
++		case Action::Desktop:
++			return "desktop";
++		case Action::Desktops:
++			return "desktops";
++		case Action::App:
++			return "app";
+ 		case Action::Smaller:
+ 			return "smaller";
+ 		case Action::Scale:
+@@ -955,13 +1052,33 @@
+ 	int ww = 0;
+ 	int wh = 0;
+ 	std::ignore = SDL_GetWindowSize(window, &ww, &wh);
++	auto renderer = SDL_GetRenderer(window);
++	const auto opener = std::find_if(_items.begin(), _items.end(),
++	                                 [this](const Item& item) { return item.action == _menuOf; });
++	if (opener == _items.end())
++		return;
++
++	_choices.clear();
++	if (_menuOf == Action::Desktops)
++	{
++		float widest = 0.0F;
++		for (size_t i = 0; i < _desktops.size(); i++)
++		{
++			const char* note = text("FREERDP_TITLEBAR_RECONNECTING");
++			auto title = fitted(_desktops[i].name, px, kTabText * 2.0F);
++			if (_desktops[i].reconnecting && note)
++				title += std::string(" (") + note + ")";
++			widest = std::max(widest, textWidth(renderer, title, px, false));
++			_choices.push_back(
++			    { static_cast<int>(i), title, {}, _desktops[i].own, _desktops[i].id });
++		}
++		placeMenu(*opener, widest, 0.0F, ww, wh);
++		return;
++	}
+ 	UINT32 percent = 0;
+ 	UINT32 connection = 0;
+ 	bool adjustable = false;
+ 	sdl::titlebar::shownScale(percent, connection, adjustable);
+-	auto renderer = SDL_GetRenderer(window);
+-
+-	_choices.clear();
+ 	for (const UINT32 scale : sdl::titlebar::desktopScales())
+ 		_choices.push_back({ static_cast<int>(scale), percentText(scale), {}, scale == percent });
+ 	const char* name = text("FREERDP_TITLEBAR_DEFAULT_SCALE");
+@@ -970,27 +1087,28 @@
+ 		_choices.push_back(
+ 		    { 0, std::string(name) + " (" + percentText(connection) + ")", {}, false });
+ 
+-	const auto scaleItem = std::find_if(_items.begin(), _items.end(), [](const Item& item)
+-	                                    { return item.action == Action::Scale; });
+-	if (scaleItem == _items.end())
+-		return;
+ 	float widest = 0.0F;
+ 	for (const auto& choice : _choices)
+ 		widest = std::max(widest, textWidth(renderer, choice.title, px, false));
+-	const float menuWidth = std::max(scaleItem->rect.w, kMenuText + widest + 16.0F);
++	placeMenu(*opener, widest, withConnection ? kMenuSeparator : 0.0F, ww, wh);
++}
++
++/* The list below its button, its rows in _choices. */
++void SdlConnectionBar::placeMenu(const Item& under, float widest, float separators, int ww, int wh)
++{
++	const float menuWidth = std::max(under.rect.w, kMenuText + widest + 16.0F);
+ 	const float top = _bar.y + _bar.h + kMenuGap;
+-	const float separators = withConnection ? kMenuSeparator : 0.0F;
+ 	const auto rows = static_cast<float>(_choices.size());
+ 	/* A small window: lower rows rather than a list running off it. */
+ 	const float room = static_cast<float>(wh) - top - kMenuGap - (2.0F * kMenuPadding) - separators;
+ 	const float row = std::clamp(room / rows, kMenuMinimumRow, kMenuRow);
+ 	const float left =
+-	    std::clamp(scaleItem->rect.x, 0.0F, std::max(0.0F, static_cast<float>(ww) - menuWidth));
++	    std::clamp(under.rect.x, 0.0F, std::max(0.0F, static_cast<float>(ww) - menuWidth));
+ 	_menu = { std::round(left), top, menuWidth, (2.0F * kMenuPadding) + separators + (rows * row) };
+ 	float y = top + kMenuPadding;
+ 	for (auto& choice : _choices)
+ 	{
+-		if (choice.request == 0)
++		if ((separators > 0.0F) && (choice.request == 0))
+ 			y += kMenuSeparator;
+ 		choice.rect = { _menu.x + 4.0F, y, menuWidth - 8.0F, row };
+ 		y += row;
+@@ -1053,10 +1171,14 @@
+ 		const auto& item = _items[i];
+ 		const bool hovered = static_cast<int>(i) == _hovered;
+ 		const bool pressed =
+-		    (static_cast<int>(i) == _pressed) || ((item.action == Action::Scale) && _menuOpen);
++		    (static_cast<int>(i) == _pressed) || ((item.action == _menuOf) && _menuOpen);
++		const auto* desktop =
++		    ((item.action == Action::Desktop) && (item.index < static_cast<int>(_desktops.size())))
++		        ? &_desktops[static_cast<size_t>(item.index)]
++		        : nullptr;
+ 		if (item.action == Action::Disconnect && (hovered || pressed))
+ 			fill(item.rect, kItemRadius, kDisconnect);
+-		else if (pressed)
++		else if (pressed || (desktop && desktop->own))
+ 			fill(item.rect, kItemRadius, kPressed);
+ 		else if (hovered)
+ 			fill(item.rect, kItemRadius, kHover);
+@@ -1105,6 +1227,28 @@
+ 			case Action::Log:
+ 				labelled("FREERDP_TITLEBAR_LOG_SHORT");
+ 				break;
++			case Action::App:
++				labelled("FREERDP_TITLEBAR_APP_SHORT");
++				break;
++			case Action::Desktop:
++			{
++				if (!desktop)
++					break;
++				float x = item.rect.x + 8.0F;
++				if (desktop->reconnecting)
++				{
++					drawIcon(item.action, x, centerY, kIcon, color);
++					x += kIcon + 5.0F;
++				}
++				drawLabel(fitted(desktop->name, px, kTabText), x, centerY, true, color);
++				break;
++			}
++			case Action::Desktops:
++				drawLabel(fitted(ownName(_desktops), px, kTabText), item.rect.x + 8.0F, centerY,
++				          true, color);
++				drawIcon(item.action, item.rect.x + item.rect.w - 8.0F - kChevron, centerY,
++				         kChevron, color);
++				break;
+ 			case Action::Screen:
+ 				labelled(_fullscreen ? "FREERDP_TITLEBAR_WINDOW" : "FREERDP_TITLEBAR_FULLSCREEN");
+ 				break;
+@@ -1123,7 +1267,7 @@
+ 	{
+ 		const auto& choice = _choices[i];
+ 		const float rowCenter = choice.rect.y + (choice.rect.h / 2.0F);
+-		if (choice.request == 0)
++		if ((_menuOf == Action::Scale) && (choice.request == 0))
+ 			separator(_menu.x + 8.0F, choice.rect.y - (kMenuSeparator / 2.0F), _menu.w - 16.0F);
+ 		if (static_cast<int>(i) == _hoveredChoice)
+ 			fill(choice.rect, 5.0F, (static_cast<int>(i) == _pressedChoice) ? kPressed : kHover);
+--- a/client/SDL/SDL3/sdl_connection_bar.hpp
++++ b/client/SDL/SDL3/sdl_connection_bar.hpp
+@@ -24,10 +24,13 @@
+ #include <SDL3/SDL.h>
+ #include <SDL3_ttf/SDL_ttf.h>
+ 
++#include "sdl_desktops.hpp"
++
+ class SdlContext;
+ 
+ /* The connection bar at the top of the session window, where the title bar has no controls (on
+- * macOS the title bar has them, sdl_titlebar_macos.mm): the connection's name, a pin, the desktop
++ * macOS the title bar has them, sdl_titlebar_macos.mm): the connection's name (or a button for each
++ * remote desktop the app has open, a list of them in a narrow window), a pin, the desktop
+  * scale (smaller, larger), the connection log, full screen or window, minimize and disconnect.
+  * It slides in when the pointer touches the top edge of the window and hides again when it leaves
+  * the bar, unless pinned; after switching to full screen it shows for a moment. The percentage
+@@ -71,10 +74,13 @@
+ 	enum class Action
+ 	{
+ 		Pin,
++		Desktop,  /* a remote desktop the app has open (Item::index) */
++		Desktops, /* the list of them, when there is no room for the buttons */
+ 		Smaller,
+ 		Scale,
+ 		Larger,
+ 		Log,
++		App,
+ 		Screen,
+ 		Minimize,
+ 		Disconnect
+@@ -84,14 +90,17 @@
+ 		Action action;
+ 		SDL_FRect rect; /* window points */
+ 		bool enabled;
++		int index = -1; /* Action::Desktop: in _desktops */
+ 	};
+-	/* A row of the list of scales. */
++	/* A row of the list of scales or of desktops. */
+ 	struct Choice
+ 	{
+-		int request; /* sdl::titlebar::requestScale: a percentage, 0: the connection's */
++		int request; /* sdl::titlebar::requestScale: a percentage, 0: the connection's; or the
++		              * desktop's row */
+ 		std::string title;
+ 		SDL_FRect rect; /* window points */
+ 		bool chosen;
++		std::string desktop = {}; /* its id */
+ 	};
+ 	/* A texture of the bar (text, shape) and its size in pixels. */
+ 	struct Picture
+@@ -109,6 +118,8 @@
+ 	void closeMenu();
+ 	void layout(SDL_Window* window);
+ 	void layoutMenu(SDL_Window* window, float px);
++	void toggleMenu(Action action);
++	void placeMenu(const Item& under, float widest, float separators, int ww, int wh);
+ 	void logLayout(int width, int height);
+ 	[[nodiscard]] static const char* actionName(Action action);
+ 	void repaint();
+@@ -139,6 +150,8 @@
+ 	bool _pinned = false;
+ 	bool _pointerOver = false;
+ 	bool _menuOpen = false;
++	Action _menuOf = Action::Scale; /* the button whose list is open: Scale or Desktops */
++	std::vector<sdl::desktops::Desktop> _desktops;
+ 	bool _fullscreen = false;
+ 	/* A narrow window: the name shortened (or none), the buttons without labels. */
+ 	std::string _name;
+@@ -149,6 +162,9 @@
+ 	int _pressed = -1;
+ 	int _hoveredChoice = -1;
+ 	int _pressedChoice = -1;
++	/* The desktop pressed (its id): the list may change before the release. */
++	std::string _pressedDesktop;
++	[[nodiscard]] std::string desktopOf(const Item& item) const;
+ 	SDL_FRect _bar = {};  /* window points */
+ 	SDL_FRect _menu = {}; /* window points */
+ 	std::vector<Item> _items;
+--- /dev/null
++++ b/client/SDL/SDL3/sdl_desktops.cpp
+@@ -0,0 +1,241 @@
++/**
++ * FreeRDP: A Remote Desktop Protocol Implementation
++ * SDL Client: the other remote desktops of the app which started the client
++ *
++ * Licensed under the Apache License, Version 2.0 (the "License");
++ * you may not use this file except in compliance with the License.
++ * You may obtain a copy of the License at
++ *
++ *     http://www.apache.org/licenses/LICENSE-2.0
++ *
++ * Unless required by applicable law or agreed to in writing, software
++ * distributed under the License is distributed on an "AS IS" BASIS,
++ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
++ * See the License for the specific language governing permissions and
++ * limitations under the License.
++ */
++#include <mutex>
++#include <sstream>
++#include <thread>
++
++#include <cerrno>
++#include <cstdlib>
++
++#include "sdl_desktops.hpp"
++#include "sdl_titlebar.hpp"
++#include "sdl_utils.hpp"
++#include "sdl_wayland.hpp"
++#include "sdl_x11.hpp"
++
++#if !defined(_WIN32)
++#include <unistd.h>
++#endif
++
++namespace sdl::desktops
++{
++	namespace
++	{
++		struct State
++		{
++			std::mutex mutex;
++			std::vector<Desktop> shown;
++			std::string token;
++			std::string chosen;
++		};
++
++		/* Never freed: the reading thread may still use it when the process ends. */
++		State& state()
++		{
++			static auto* s = new State();
++			return *s;
++		}
++
++		constexpr size_t kMaxLine = 4096;
++		constexpr size_t kMaxDesktops = 64;
++
++		/* desktop <id> <state> <pid> <name> */
++		[[nodiscard]] bool parse(const std::string& line, Desktop& desktop)
++		{
++			std::istringstream in(line);
++			std::string word;
++			std::string how;
++			if (!(in >> word >> desktop.id >> how >> desktop.pid) || (word != "desktop"))
++				return false;
++			desktop.own = (how == "own");
++			desktop.reconnecting = (how == "reconnecting");
++			in.get(); /* the space before the name */
++			std::getline(in, desktop.name);
++			return !desktop.name.empty();
++		}
++
++		void received(const std::string& line, std::vector<Desktop>& pending)
++		{
++			auto& s = state();
++			if (line == "desktops")
++				pending.clear();
++			else if (line == "end")
++			{
++				{
++					const std::lock_guard<std::mutex> lock(s.mutex);
++					s.shown = pending;
++				}
++				std::ignore = request(Changed);
++			}
++			else if (line.rfind("activate ", 0) == 0)
++			{
++				{
++					const std::lock_guard<std::mutex> lock(s.mutex);
++					s.token = line.substr(9);
++				}
++				std::ignore = request(Activate);
++			}
++			else if (Desktop desktop; (pending.size() < kMaxDesktops) && parse(line, desktop))
++				pending.push_back(desktop);
++		}
++
++#if !defined(_WIN32)
++		void readInput()
++		{
++			std::vector<Desktop> pending;
++			std::string line;
++			char buffer[1024] = {};
++			while (true)
++			{
++				const auto count = read(STDIN_FILENO, buffer, sizeof(buffer));
++				if ((count < 0) && (errno == EINTR))
++					continue;
++				if (count <= 0)
++					return; /* the app is gone (or gave no input) */
++				for (ssize_t i = 0; i < count; i++)
++				{
++					if (buffer[i] != '\n')
++					{
++						if (line.size() < kMaxLine)
++							line += buffer[i];
++						continue;
++					}
++					received(line, pending);
++					line.clear();
++				}
++			}
++		}
++#endif
++
++		/* What lets another process's window forward (Linux; "none" when there is nothing). */
++		[[nodiscard]] std::string withToken(const std::string& request, SDL_Window* window,
++		                                    [[maybe_unused]] bool forApp)
++		{
++#if defined(__APPLE__)
++			WINPR_UNUSED(window);
++			return request;
++#else
++			auto token = sdl_wayland_activation_token(window);
++			if (token.empty())
++				token = sdl_x11_activation_token(
++				    window, forApp && (SDL_getenv("WAYLAND_DISPLAY") != nullptr));
++			return request + " (token " + (token.empty() ? "none" : token) + ")";
++#endif
++		}
++	} // namespace
++
++	bool available()
++	{
++		return sdl::titlebar::text("FREERDP_TITLEBAR_APP") != nullptr;
++	}
++
++	void start()
++	{
++#if !defined(_WIN32)
++		static bool started = false;
++		if (started || !available())
++			return;
++		started = true;
++		std::thread(readInput).detach();
++#endif
++	}
++
++	std::vector<Desktop> list()
++	{
++		auto& s = state();
++		const std::lock_guard<std::mutex> lock(s.mutex);
++		return s.shown;
++	}
++
++	bool request(int code)
++	{
++		return sdl_push_user_event(SDL_EVENT_USER_DESKTOPS, code);
++	}
++
++	void showDesktop(const std::string& id)
++	{
++		{
++			auto& s = state();
++			const std::lock_guard<std::mutex> lock(s.mutex);
++			s.chosen = id;
++		}
++		std::ignore = request(Chosen);
++	}
++
++	std::string handle(int code, SDL_Window* window)
++	{
++		if (code == App)
++		{
++#if defined(__APPLE__)
++			handOver(getppid(), false);
++#endif
++			return withToken(showAppRequest, window, true);
++		}
++		const auto desktops = list();
++		size_t index = 0;
++		if (code == Next)
++		{
++			while ((index < desktops.size()) && !desktops[index].own)
++				index++;
++			if ((desktops.size() < 2) || (index == desktops.size()))
++				return {};
++			index = (index + 1) % desktops.size();
++		}
++		else if (code == Chosen)
++		{
++			std::string id;
++			{
++				auto& s = state();
++				const std::lock_guard<std::mutex> lock(s.mutex);
++				id.swap(s.chosen);
++			}
++			while ((index < desktops.size()) && (desktops[index].id != id))
++				index++;
++		}
++		else
++			return {};
++		if ((index >= desktops.size()) || desktops[index].own)
++			return {};
++#if defined(__APPLE__)
++		handOver(desktops[index].pid, true);
++#endif
++		return withToken(std::string(showDesktopRequest) + " " + desktops[index].id, window, false);
++	}
++
++	void activate(SDL_Window* window)
++	{
++		std::string token;
++		{
++			auto& s = state();
++			const std::lock_guard<std::mutex> lock(s.mutex);
++			token.swap(s.token);
++		}
++		if (!window)
++			return;
++		if ((SDL_GetWindowFlags(window) & SDL_WINDOW_MINIMIZED) != 0)
++			std::ignore = SDL_RestoreWindow(window);
++		if (sdl_wayland_activate(window, token) || sdl_x11_activate(window, token))
++			return;
++		std::ignore = SDL_RaiseWindow(window);
++	}
++
++#if !defined(__APPLE__)
++	void handOver([[maybe_unused]] int pid, [[maybe_unused]] bool activate)
++	{
++	}
++#endif
++} // namespace sdl::desktops
+--- /dev/null
++++ b/client/SDL/SDL3/sdl_desktops.hpp
+@@ -0,0 +1,83 @@
++/**
++ * FreeRDP: A Remote Desktop Protocol Implementation
++ * SDL Client: the other remote desktops of the app which started the client
++ *
++ * Licensed under the Apache License, Version 2.0 (the "License");
++ * you may not use this file except in compliance with the License.
++ * You may obtain a copy of the License at
++ *
++ *     http://www.apache.org/licenses/LICENSE-2.0
++ *
++ * Unless required by applicable law or agreed to in writing, software
++ * distributed under the License is distributed on an "AS IS" BASIS,
++ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
++ * See the License for the specific language governing permissions and
++ * limitations under the License.
++ */
++#pragma once
++
++#include <string>
++#include <vector>
++
++#include <SDL3/SDL.h>
++
++/* The remote desktops the app which started the client (Distanto) has open, each in a client of its
++ * own: the title bar (macOS) and the connection bar (Linux) show a button for each, which brings
++ * its window forward, and one for the app's own window. The app writes lines to the client's
++ * standard input (nothing secret): desktops                                          a new list
++ * follows desktop <id> <own|other|reconnecting> <pid> <name> end activate <token> this client's
++ * window comes forward What the user asks for is a log line of sdl_run (showDesktopRequest,
++ * showAppRequest). Only with FREERDP_TITLEBAR_APP (the help text of the app's button);
++ * FREERDP_TITLEBAR_RECONNECTING is added to the name of a desktop which is reconnecting. */
++namespace sdl::desktops
++{
++	struct Desktop
++	{
++		std::string id;
++		std::string name;
++		bool own = false;
++		bool reconnecting = false;
++		int pid = 0;
++		[[nodiscard]] bool operator==(const Desktop& other) const
++		{
++			return (id == other.id) && (name == other.name) && (own == other.own) &&
++			       (reconnecting == other.reconnecting) && (pid == other.pid);
++		}
++	};
++
++	inline constexpr const char* showDesktopRequest = "the user asked to show the desktop";
++	inline constexpr const char* showAppRequest = "the user asked to show the main window";
++
++	/* The code of SDL_EVENT_USER_DESKTOPS (the user's wish for one desktop: showDesktop). */
++	enum Request : int
++	{
++		Changed = -1,  /* another list */
++		Activate = -2, /* the app asks for this window */
++		App = -3,      /* the user wants the app's window */
++		Next = -4,     /* the user wants the next desktop */
++		Chosen = -5    /* the user wants the one told by showDesktop */
++	};
++
++	/* The app offers the buttons. */
++	[[nodiscard]] bool available();
++	/* Starts reading the standard input (once, when available). */
++	void start();
++	/* The desktops as last told, this one among them. Any thread. */
++	[[nodiscard]] std::vector<Desktop> list();
++	/* Pushes SDL_EVENT_USER_DESKTOPS. */
++	[[nodiscard]] bool request(int code);
++	/* The user clicked this desktop. By its id: the list may be another one since it was drawn.
++	 * Nothing happens with this window's own or one that is gone. Main thread. */
++	void showDesktop(const std::string& id);
++
++	/* Handles the event but for Activate (main thread): the line to log, empty for none. The window
++	 * is the one in front: it hands the focus over. */
++	[[nodiscard]] std::string handle(int code, SDL_Window* window);
++	/* Brings the window forward with what the desktop the user was in got from the window system.
++	 */
++	void activate(SDL_Window* window);
++
++	/* macOS (sdl_titlebar_macos.mm): only the active app can let another one come forward. The app
++	 * itself shows its window and activates itself then (`activate` false). */
++	void handOver(int pid, bool activate);
++} // namespace sdl::desktops
+--- a/client/SDL/SDL3/sdl_freerdp.cpp
++++ b/client/SDL/SDL3/sdl_freerdp.cpp
+@@ -86,6 +86,8 @@
+ #include "sdl_win32_console.hpp"
+ #endif
+ #include "sdl_utils.hpp"
++#include "sdl_desktops.hpp"
++#include "sdl_wayland.hpp"
+ #include "sdl_titlebar.hpp"
+ #include "sdl_connection_bar.hpp"
+ 
+@@ -176,14 +178,19 @@
+ 	int rc = -1;
+ 	WINPR_ASSERT(sdl);
+ 
++	/* Distanto: the other remote desktops it has open. */
++	sdl::desktops::start();
++
+ 	try
+ 	{
+ 		while (!sdl->shallAbort())
+ 		{
+ 			SDL_Event windowEvent = {};
+ 			bool pending = false;
++			sdl_wayland_dispatch();
+ 			while (!sdl->shallAbort() && (pending || SDL_WaitEventTimeout(nullptr, 1000)))
+ 			{
++				sdl_wayland_dispatch();
+ 				/* SDL_WaitEventTimeout(nullptr, ...) walks the whole event queue, so a
+ 				 * backlog takes quadratic time to process if it is called before every
+ 				 * event. Only wait once the queue is drained, just pump in between. */
+@@ -379,6 +386,34 @@
+ 						if (auto bar = SdlConnectionBar::current())
+ 							bar->tick();
+ 						break;
++					case SDL_EVENT_USER_DESKTOPS:
++					{
++						const int code = windowEvent.user.code;
++						if (code == sdl::desktops::Changed)
++						{
++							/* From now on the presses are noted (sdl_wayland_activation_token). */
++							if (auto first = sdl->getFirstWindow())
++								sdl_wayland_move_prepare(first->window());
++							sdl::titlebar::showDesktops();
++							if (auto bar = SdlConnectionBar::current())
++								bar->tick();
++							break;
++						}
++						auto first = sdl->getFirstWindow();
++						auto window = first ? first->window() : nullptr;
++						if (code == sdl::desktops::Activate)
++						{
++							sdl::desktops::activate(window);
++							break;
++						}
++						if (auto focused = SDL_GetKeyboardFocus())
++							window = focused;
++						/* The app reads the client's log and brings the other window forward. */
++						const auto request = sdl::desktops::handle(code, window);
++						if (!request.empty())
++							WLog_Print(sdl->getWLog(), WLOG_INFO, "%s", request.c_str());
++					}
++					break;
+ 					case SDL_EVENT_USER_QUIT:
+ 					default:
+ 						break;
+--- a/client/SDL/SDL3/sdl_input.cpp
++++ b/client/SDL/SDL3/sdl_input.cpp
+@@ -23,6 +23,7 @@
+ #include "sdl_utils.hpp"
+ #include "sdl_prefs.hpp"
+ #include "sdl_touch.hpp"
++#include "sdl_desktops.hpp"
+ #include "sdl_titlebar.hpp"
+ 
+ #include <SDL3/SDL_oldnames.h>
+@@ -928,6 +929,20 @@
+ 					return false;
+ 				return _sdl->setMinimized();
+ 			}
++			/* Distanto: the next remote desktop, the app's window (sdl_desktops.hpp). */
++			if (((ev.scancode == SDL_SCANCODE_N) || (ev.scancode == SDL_SCANCODE_H)) &&
++			    sdl::desktops::available())
++			{
++				if (ev.repeat)
++					return true;
++				const bool next = ev.scancode == SDL_SCANCODE_N;
++				WLog_Print(_sdl->getWLog(), WLOG_INFO, "%s+<%s> pressed, showing %s",
++				           masktostr(_hotkeyModmask).c_str(), sdl_scancode_name(ev.scancode),
++				           next ? "the next desktop" : "the app");
++				if (!keyboard_sync_state())
++					return false;
++				return sdl::desktops::request(next ? sdl::desktops::Next : sdl::desktops::App);
++			}
+ 			if (const auto request = scale_hotkey(ev.scancode))
+ 			{
+ 				/* One step per press: a held key repeats, which is swallowed. */
+--- a/client/SDL/SDL3/sdl_titlebar.cpp
++++ b/client/SDL/SDL3/sdl_titlebar.cpp
+@@ -83,6 +83,11 @@
+ 	{
+ 	}
+ 
++	void showDesktops()
++	{
++		/* The connection bar reads them when it draws. */
++	}
++
+ 	void showScale(UINT32 percent, UINT32 connectionPercent, bool adjustable)
+ 	{
+ 		/* The connection bar shows it (it draws again on the main thread). */
+--- a/client/SDL/SDL3/sdl_titlebar.hpp
++++ b/client/SDL/SDL3/sdl_titlebar.hpp
+@@ -31,6 +31,8 @@
+  *   FREERDP_TITLEBAR_DEFAULT_SCALE  the scale of the connection (in the list)
+  *   FREERDP_TITLEBAR_LOG            the log button; the request is a log line (showLogRequest)
+  *   FREERDP_TITLEBAR_SCALES         the scales offered (percent, comma separated)
++ *   FREERDP_TITLEBAR_APP            the button that shows the app; with it also one for each
++ *                                   remote desktop the app has open (sdl_desktops.hpp)
+  * The actions are SDL user events handled by the main loop on every platform (requestScale,
+  * requestLog); only the controls are native (sdl_titlebar_macos.mm, nothing elsewhere yet). */
+ namespace sdl::titlebar
+@@ -51,6 +53,8 @@
+ 
+ 	/* Adds the controls to a window with a title bar (main thread). */
+ 	void attach(SDL_Window* window);
++	/* The remote desktops changed (sdl::desktops::list). Main thread. */
++	void showDesktops();
+ 	/* Shows the desktop scale and the one of the connection (percent); adjustable: it can be
+ 	 * changed now. Any thread. */
+ 	void showScale(UINT32 percent, UINT32 connectionPercent, bool adjustable);
+--- a/client/SDL/SDL3/sdl_titlebar_macos.mm
++++ b/client/SDL/SDL3/sdl_titlebar_macos.mm
+@@ -20,6 +20,7 @@
+ 
+ #include <unistd.h>
+ 
++#include "sdl_desktops.hpp"
+ #include "sdl_titlebar.hpp"
+ 
+ static const auto &kScales = sdl::titlebar::desktopScales();
+@@ -58,10 +59,56 @@
+ 	return [formatter stringFromNumber:@(percent / 100.0)];
+ }
+ 
++/* More desktops become a list. */
++static constexpr size_t kMaxTabs = 3;
++/* The list shortens its title. */
++static constexpr CGFloat kListWidth = 140;
++
++static NSString *fullName(const sdl::desktops::Desktop &desktop)
++{
++	NSString *name = @(desktop.name.c_str()) ?: @"";
++	NSString *note = textOf("FREERDP_TITLEBAR_RECONNECTING");
++	return (desktop.reconnecting && note) ? [NSString stringWithFormat:@"%@ (%@)", name, note]
++	                                      : name;
++}
++
++/* A long name with "…" at its end. */
++static NSString *shortened(NSString *name, NSFont *font)
++{
++	const CGFloat widest = 140;
++	NSDictionary *attributes = @{ NSFontAttributeName: font };
++	NSString *text = name;
++	NSUInteger length = name.length;
++	while ((length > 1) && ([text sizeWithAttributes:attributes].width > widest))
++	{
++		length = [name rangeOfComposedCharacterSequenceAtIndex:length - 1].location;
++		text = [[name substringToIndex:length] stringByAppendingString:@"…"];
++	}
++	return text;
++}
++
++static NSImage *reconnectingImage()
++{
++	return [NSImage imageWithSystemSymbolName:@"arrow.triangle.2.circlepath"
++	                 accessibilityDescription:textOf("FREERDP_TITLEBAR_RECONNECTING")];
++}
++
+ @interface SdlTitlebarAccessory : NSTitlebarAccessoryViewController
+ @property(nonatomic, strong) NSSegmentedControl *scale;
+ @property(nonatomic, strong) NSSegmentedControl *log;
++/* The other desktops: NSSegmentedControl or NSPopUpButton. */
++@property(nonatomic, strong) NSControl *desktops;
++/* The ids of those the control shows, in its order (the list may be a newer one), and this one. */
++@property(nonatomic, copy) NSArray<NSString *> *shownIds;
++@property(nonatomic) NSInteger ownIndex;
++/* Those always there. */
++@property(nonatomic, copy) NSArray<NSControl *> *controls;
+ - (void)update;
++/* What their buttons need (0: always a list). */
++@property(nonatomic) CGFloat tabsWidth;
++/* The remote desktop's: in full screen macOS moves the view to a window of its own. */
++@property(nonatomic, weak) NSWindow *desktopWindow;
++- (void)updateDesktopsIn:(NSWindow *)window;
+ @end
+ 
+ @implementation SdlTitlebarAccessory
+@@ -121,17 +168,55 @@
+ 		[controls addObject:log];
+ 	}
+ 
+-	/* A title bar accessory keeps the width of its view's frame (Auto Layout does not size it):
+-	 * lay the controls out side by side, centred in the height of the title bar. */
++	if (sdl::desktops::available())
++	{
++		NSString *help = textOf("FREERDP_TITLEBAR_APP");
++		NSImage *image = [NSImage imageWithSystemSymbolName:@"sidebar.left"
++		                           accessibilityDescription:help];
++		NSSegmentedControl *app =
++		    [NSSegmentedControl segmentedControlWithImages:@[image]
++		                                      trackingMode:NSSegmentSwitchTrackingMomentary
++		                                            target:self
++		                                            action:@selector(appClicked:)];
++		app.controlSize = NSControlSizeSmall;
++		[app setToolTip:help forSegment:0];
++		app.refusesFirstResponder = YES;
++		[controls addObject:app];
++	}
++
++	self.controls = controls;
++	self.view = [[NSView alloc] initWithFrame:NSZeroRect];
++	self.layoutAttribute = NSLayoutAttributeTrailing;
++	[self layoutControls];
++	[self update];
++	return self;
++}
++
++/* A title bar accessory keeps the width of its view's frame (Auto Layout does not size it): lay
++ * the controls out side by side, centred in the height of the title bar. */
++- (void)layoutControls
++{
++	NSMutableArray<NSControl *> *controls = [NSMutableArray new];
++	if (self.desktops)
++		[controls addObject:self.desktops];
++	[controls addObjectsFromArray:self.controls];
++
+ 	const CGFloat gap = 8;
+ 	const CGFloat margin = 8;
+-	CGFloat height = 0;
++	/* Once in the title bar the view has its height. */
++	CGFloat height = NSHeight(self.view.frame);
+ 	for (NSControl *control in controls)
+ 	{
+ 		[control sizeToFit];
++		if ((control == self.desktops) && [control isKindOfClass:NSPopUpButton.class])
++			[control setFrameSize:NSMakeSize(MIN(NSWidth(control.frame), kListWidth),
++			                                 NSHeight(control.frame))];
+ 		height = MAX(height, NSHeight(control.frame));
+ 	}
+-	NSView *container = [[NSView alloc] initWithFrame:NSZeroRect];
++	for (NSView *view in [self.view.subviews copy])
++		[view removeFromSuperview];
++	const CGFloat width = [self widthOf:controls gap:gap margin:margin];
++	self.view.frame = NSMakeRect(0, 0, width, height);
+ 	CGFloat x = 0;
+ 	for (NSControl *control in controls)
+ 	{
+@@ -139,14 +224,168 @@
+ 		frame.origin = NSMakePoint(x, floor((height - NSHeight(frame)) / 2));
+ 		control.frame = frame;
+ 		control.autoresizingMask = NSViewMinYMargin | NSViewMaxYMargin;
+-		[container addSubview:control];
++		[self.view addSubview:control];
+ 		x += NSWidth(frame) + gap;
+ 	}
+-	container.frame = NSMakeRect(0, 0, (x > 0) ? x - gap + margin : 0, height);
+-	self.view = container;
+-	self.layoutAttribute = NSLayoutAttributeTrailing;
+-	[self update];
+-	return self;
++}
++
++- (CGFloat)widthOf:(NSArray<NSControl *> *)controls gap:(CGFloat)gap margin:(CGFloat)margin
++{
++	CGFloat width = 0;
++	for (NSControl *control in controls)
++		width += NSWidth(control.frame) + gap;
++	return (width > 0) ? width - gap + margin : 0;
++}
++
++/* A button for each remote desktop the app has open, this one highlighted; a list with more of
++ * them or in a narrow window. Nothing with this one only. */
++- (void)updateDesktopsIn:(NSWindow *)window
++{
++	const auto desktops = sdl::desktops::list();
++	self.desktops = nil;
++	self.tabsWidth = 0;
++	NSMutableArray<NSString *> *ids = [NSMutableArray new];
++	self.ownIndex = -1;
++	for (const auto &desktop : desktops)
++	{
++		if (desktop.own)
++			self.ownIndex = static_cast<NSInteger>(ids.count);
++		[ids addObject:@(desktop.id.c_str()) ?: @""];
++	}
++	self.shownIds = ids;
++	if (desktops.size() > 1)
++	{
++		if (desktops.size() <= kMaxTabs)
++		{
++			self.desktops = [self tabsFor:desktops];
++			[self.desktops sizeToFit];
++			self.tabsWidth = NSWidth(self.desktops.frame);
++		}
++		if (![self tabsFitIn:window])
++			self.desktops = [self listFor:desktops];
++	}
++	/* The title bar takes the new width of the view only from an accessory added anew. */
++	const NSUInteger index = [window.titlebarAccessoryViewControllers indexOfObject:self];
++	if (index != NSNotFound)
++		[window removeTitlebarAccessoryViewControllerAtIndex:static_cast<NSInteger>(index)];
++	[self layoutControls];
++	[window addTitlebarAccessoryViewController:self];
++	[self updateTitleOf:window];
++}
++
++/* The width left for the desktops between the title and the other buttons. */
++- (CGFloat)spaceBesideTitleOf:(NSWindow *)window
++{
++	const CGFloat gap = 12;
++	NSDictionary *attributes = @{ NSFontAttributeName: [NSFont titleBarFontOfSize:0] };
++	const CGFloat title = ceil([window.title sizeWithAttributes:attributes].width);
++	const CGFloat start = NSMaxX([window standardWindowButton:NSWindowZoomButton].frame) + gap;
++	return NSWidth(window.frame) - start - title - gap -
++	       [self widthOf:self.controls gap:8 margin:8] - 8;
++}
++
++- (BOOL)tabsFitIn:(NSWindow *)window
++{
++	return (self.tabsWidth > 0) && (self.tabsWidth <= [self spaceBesideTitleOf:window]);
++}
++
++/* macOS does not shorten the title for the buttons, they would cover it. Without room for both
++ * the list alone names the desktop. */
++- (void)updateTitleOf:(NSWindow *)window
++{
++	const BOOL fits =
++	    !self.desktops || (NSWidth(self.desktops.frame) <= [self spaceBesideTitleOf:window]);
++	const auto visibility = fits ? NSWindowTitleVisible : NSWindowTitleHidden;
++	if (window.titleVisibility != visibility)
++		window.titleVisibility = visibility;
++}
++
++/* The user made the window narrower or wider. */
++- (void)windowResized:(NSNotification *)notification
++{
++	NSWindow *window = notification.object;
++	if (!self.desktops || (window != self.desktopWindow))
++		return;
++	const BOOL shown = [self.desktops isKindOfClass:NSSegmentedControl.class];
++	if (shown != [self tabsFitIn:window])
++		[self updateDesktopsIn:window];
++	else
++		[self updateTitleOf:window];
++}
++
++- (NSSegmentedControl *)tabsFor:(const std::vector<sdl::desktops::Desktop> &)desktops
++{
++	NSSegmentedControl *tabs = [NSSegmentedControl new];
++	tabs.segmentCount = static_cast<NSInteger>(desktops.size());
++	tabs.trackingMode = NSSegmentSwitchTrackingSelectOne;
++	tabs.controlSize = NSControlSizeSmall;
++	tabs.font = [NSFont systemFontOfSize:NSFont.smallSystemFontSize];
++	tabs.refusesFirstResponder = YES;
++	tabs.target = self;
++	tabs.action = @selector(desktopClicked:);
++	for (size_t i = 0; i < desktops.size(); i++)
++	{
++		const auto &desktop = desktops[i];
++		const auto segment = static_cast<NSInteger>(i);
++		NSString *name = @(desktop.name.c_str()) ?: @"";
++		[tabs setLabel:shortened(name, tabs.font) forSegment:segment];
++		[tabs setToolTip:fullName(desktop) forSegment:segment];
++		if (desktop.reconnecting)
++			[tabs setImage:reconnectingImage() forSegment:segment];
++		if (desktop.own)
++			tabs.selectedSegment = segment;
++	}
++	return tabs;
++}
++
++- (NSPopUpButton *)listFor:(const std::vector<sdl::desktops::Desktop> &)desktops
++{
++	NSPopUpButton *list = [[NSPopUpButton alloc] initWithFrame:NSZeroRect pullsDown:NO];
++	list.controlSize = NSControlSizeSmall;
++	list.font = [NSFont systemFontOfSize:NSFont.smallSystemFontSize];
++	list.refusesFirstResponder = YES;
++	list.target = self;
++	list.action = @selector(desktopChosen:);
++	for (const auto &desktop : desktops)
++	{
++		/* Not addItemWithTitle: it drops another item with the same title. */
++		NSMenuItem *item = [[NSMenuItem alloc] initWithTitle:shortened(fullName(desktop), list.font)
++		                                              action:nil
++		                                       keyEquivalent:@""];
++		item.toolTip = fullName(desktop);
++		if (desktop.reconnecting)
++			item.image = reconnectingImage();
++		[list.menu addItem:item];
++		if (desktop.own)
++			[list selectItem:item];
++	}
++	return list;
++}
++
++- (void)showDesktopAt:(NSInteger)index
++{
++	if ((index >= 0) && (index < static_cast<NSInteger>(self.shownIds.count)))
++		sdl::desktops::showDesktop(self.shownIds[static_cast<NSUInteger>(index)].UTF8String);
++}
++
++/* The highlighted one stays this window's. */
++- (void)desktopClicked:(NSSegmentedControl *)sender
++{
++	const NSInteger chosen = sender.selectedSegment;
++	sender.selectedSegment = self.ownIndex;
++	[self showDesktopAt:chosen];
++}
++
++- (void)desktopChosen:(NSPopUpButton *)sender
++{
++	const NSInteger chosen = sender.indexOfSelectedItem;
++	[sender selectItemAtIndex:self.ownIndex];
++	[self showDesktopAt:chosen];
++}
++
++- (void)appClicked:(NSSegmentedControl *)sender
++{
++	std::ignore = sdl::desktops::request(sdl::desktops::App);
+ }
+ 
+ - (void)update
+@@ -242,7 +481,7 @@
+ {
+ 	NSString *scaleHelp = textOf("FREERDP_TITLEBAR_SCALE");
+ 	NSString *logHelp = textOf("FREERDP_TITLEBAR_LOG");
+-	if (!window || (!scaleHelp && !logHelp))
++	if (!window || (!scaleHelp && !logHelp && !sdl::desktops::available()))
+ 		return;
+ 	NSWindow *nswindow = (__bridge NSWindow *)SDL_GetPointerProperty(
+ 	    SDL_GetWindowProperties(window), SDL_PROP_WINDOW_COCOA_WINDOW_POINTER, nullptr);
+@@ -257,7 +496,24 @@
+ 	if (!accessories)
+ 		accessories = [NSHashTable weakObjectsHashTable];
+ 	[accessories addObject:accessory];
+-	[nswindow addTitlebarAccessoryViewController:accessory];
++	accessory.desktopWindow = nswindow;
++	/* Ends with the accessory (observers are weak). */
++	[NSNotificationCenter.defaultCenter addObserver:accessory
++	                                       selector:@selector(windowResized:)
++	                                           name:NSWindowDidResizeNotification
++	                                         object:nswindow];
++	/* The windows are made again after a reconnection: with the desktops known by then. */
++	[accessory updateDesktopsIn:nswindow];
++}
++
++void showDesktops()
++{
++	for (SdlTitlebarAccessory *accessory in accessories.allObjects)
++	{
++		NSWindow *window = accessory.desktopWindow;
++		if (window)
++			[accessory updateDesktopsIn:window];
++	}
+ }
+ 
+ void showScale(UINT32 percent, UINT32 connectionPercent, bool adjustable)
+@@ -271,3 +527,15 @@
+ 	});
+ }
+ } // namespace sdl::titlebar
++
++void sdl::desktops::handOver(int pid, bool activate)
++{
++	NSRunningApplication *other =
++	    [NSRunningApplication runningApplicationWithProcessIdentifier:pid];
++	if (!other)
++		return;
++	[NSApp yieldActivationToApplication:other];
++	if (activate)
++		std::ignore = [other activateFromApplication:NSRunningApplication.currentApplication
++		                                     options:0];
++}
+--- a/client/SDL/SDL3/sdl_utils.cpp
++++ b/client/SDL/SDL3/sdl_utils.cpp
+@@ -157,6 +157,9 @@
+ 		case SDL_EVENT_USER_DESKTOP_SCALE:
+ 			event->code = va_arg(ap, int); /* sdlDispContext::changeScale */
+ 			break;
++		case SDL_EVENT_USER_DESKTOPS:
++			event->code = va_arg(ap, int); /* sdl::desktops::Request */
++			break;
+ 		case SDL_EVENT_USER_SHOW_LOG:
+ 		case SDL_EVENT_USER_CONNECTION_BAR:
+ 		case SDL_EVENT_USER_WINDOW_MINIMIZE:
+@@ -431,6 +434,7 @@
+ 			EV_CASE_STR(SDL_EVENT_USER_DESKTOP_SCALE);
+ 			EV_CASE_STR(SDL_EVENT_USER_SHOW_LOG);
+ 			EV_CASE_STR(SDL_EVENT_USER_CONNECTION_BAR);
++			EV_CASE_STR(SDL_EVENT_USER_DESKTOPS);
+ 			EV_CASE_STR(SDL_EVENT_USER_QUIT);
+ 
+ 			EV_CASE_STR(SDL_EVENT_LAST);
+--- a/client/SDL/SDL3/sdl_utils.hpp
++++ b/client/SDL/SDL3/sdl_utils.hpp
+@@ -53,6 +53,7 @@
+ 	SDL_EVENT_USER_DESKTOP_SCALE,
+ 	SDL_EVENT_USER_SHOW_LOG,
+ 	SDL_EVENT_USER_CONNECTION_BAR,
++	SDL_EVENT_USER_DESKTOPS,
+ 	SDL_EVENT_USER_QUIT,
+ 	/* a mapped renderer (rdpContext::bitmapRenderService) got a frame. Before the dialogs:
+ 	 * sdl_run() only takes the events up to SDL_EVENT_USER_RETRY_DIALOG, the *_RESULT ones are
+--- a/client/SDL/SDL3/sdl_wayland.cpp
++++ b/client/SDL/SDL3/sdl_wayland.cpp
+@@ -20,6 +20,7 @@
+ #include "sdl_utils.hpp"
+ 
+ #include <cstring>
++#include <tuple>
+ 
+ #include <winpr/platform.h>
+ 
+@@ -27,6 +28,11 @@
+ 
+ #include <wayland-client.h>
+ #include "xdg-shell-client-protocol.h"
++#if defined(WITH_SDL_WAYLAND_ACTIVATION)
++#include "xdg-activation-v1-client-protocol.h"
++#endif
++
++#include <unistd.h>
+ 
+ /* Dedicated seat/pointer on private queue to track configure serials independently of SDL. */
+ struct WlMoveCtx
+@@ -37,6 +43,12 @@
+ 	wl_seat* seat = nullptr;
+ 	wl_pointer* pointer = nullptr;
+ 	uint32_t buttonSerial = 0;
++	/* Distanto: the latest press of a button or key, for an activation token. */
++	wl_keyboard* keyboard = nullptr;
++	uint32_t pressSerial = 0;
++#if defined(WITH_SDL_WAYLAND_ACTIVATION)
++	xdg_activation_v1* activation = nullptr;
++#endif
+ 	bool initTried = false;
+ };
+ static WlMoveCtx g_wl;
+@@ -60,7 +72,10 @@
+                            WINPR_ATTR_UNUSED uint32_t button, uint32_t state)
+ {
+ 	if (state == WL_POINTER_BUTTON_STATE_PRESSED)
++	{
+ 		g_wl.buttonSerial = serial;
++		g_wl.pressSerial = serial;
++	}
+ }
+ static void pointer_axis(WINPR_ATTR_UNUSED void* data, WINPR_ATTR_UNUSED wl_pointer* pointer,
+                          WINPR_ATTR_UNUSED uint32_t time, WINPR_ATTR_UNUSED uint32_t axis,
+@@ -105,6 +120,59 @@
+ 	return listener;
+ }
+ 
++static void keyboard_keymap(WINPR_ATTR_UNUSED void* data, WINPR_ATTR_UNUSED wl_keyboard* keyboard,
++                            WINPR_ATTR_UNUSED uint32_t format, int32_t fd,
++                            WINPR_ATTR_UNUSED uint32_t size)
++{
++	close(fd);
++}
++static void keyboard_enter(WINPR_ATTR_UNUSED void* data, WINPR_ATTR_UNUSED wl_keyboard* keyboard,
++                           WINPR_ATTR_UNUSED uint32_t serial, WINPR_ATTR_UNUSED wl_surface* surface,
++                           WINPR_ATTR_UNUSED wl_array* keys)
++{
++}
++static void keyboard_leave(WINPR_ATTR_UNUSED void* data, WINPR_ATTR_UNUSED wl_keyboard* keyboard,
++                           WINPR_ATTR_UNUSED uint32_t serial, WINPR_ATTR_UNUSED wl_surface* surface)
++{
++}
++static void keyboard_key(WINPR_ATTR_UNUSED void* data, WINPR_ATTR_UNUSED wl_keyboard* keyboard,
++                         uint32_t serial, WINPR_ATTR_UNUSED uint32_t time,
++                         WINPR_ATTR_UNUSED uint32_t key, uint32_t state)
++{
++	if (state == WL_KEYBOARD_KEY_STATE_PRESSED)
++		g_wl.pressSerial = serial;
++}
++static void keyboard_modifiers(WINPR_ATTR_UNUSED void* data,
++                               WINPR_ATTR_UNUSED wl_keyboard* keyboard,
++                               WINPR_ATTR_UNUSED uint32_t serial,
++                               WINPR_ATTR_UNUSED uint32_t depressed,
++                               WINPR_ATTR_UNUSED uint32_t latched,
++                               WINPR_ATTR_UNUSED uint32_t locked, WINPR_ATTR_UNUSED uint32_t group)
++{
++}
++static void keyboard_repeat_info(WINPR_ATTR_UNUSED void* data,
++                                 WINPR_ATTR_UNUSED wl_keyboard* keyboard,
++                                 WINPR_ATTR_UNUSED int32_t rate, WINPR_ATTR_UNUSED int32_t delay)
++{
++}
++
++/* Zero-initialized, as the pointer's. */
++static const wl_keyboard_listener& keyboardListener()
++{
++	static const wl_keyboard_listener listener = []
++	{
++		wl_keyboard_listener l = {};
++		l.keymap = keyboard_keymap;
++		l.enter = keyboard_enter;
++		l.leave = keyboard_leave;
++		l.key = keyboard_key;
++		l.modifiers = keyboard_modifiers;
++		l.repeat_info = keyboard_repeat_info;
++		return l;
++	}();
++	return listener;
++}
++
+ static void seat_capabilities(WINPR_ATTR_UNUSED void* data, wl_seat* seat, uint32_t caps)
+ {
+ 	if (((caps & WL_SEAT_CAPABILITY_POINTER) != 0) && !g_wl.pointer)
+@@ -113,6 +181,12 @@
+ 		if (g_wl.pointer)
+ 			wl_pointer_add_listener(g_wl.pointer, &pointerListener(), nullptr);
+ 	}
++	if (((caps & WL_SEAT_CAPABILITY_KEYBOARD) != 0) && !g_wl.keyboard)
++	{
++		g_wl.keyboard = wl_seat_get_keyboard(seat);
++		if (g_wl.keyboard)
++			wl_keyboard_add_listener(g_wl.keyboard, &keyboardListener(), nullptr);
++	}
+ }
+ static void seat_name(WINPR_ATTR_UNUSED void* data, WINPR_ATTR_UNUSED wl_seat* seat,
+                       WINPR_ATTR_UNUSED const char* name)
+@@ -130,6 +204,11 @@
+ 		if (g_wl.seat)
+ 			wl_seat_add_listener(g_wl.seat, &s_seat_listener, nullptr);
+ 	}
++#if defined(WITH_SDL_WAYLAND_ACTIVATION)
++	if (!g_wl.activation && (strcmp(iface, xdg_activation_v1_interface.name) == 0))
++		g_wl.activation = static_cast<xdg_activation_v1*>(
++		    wl_registry_bind(reg, name, &xdg_activation_v1_interface, 1));
++#endif
+ }
+ static void registry_global_remove(WINPR_ATTR_UNUSED void* data, WINPR_ATTR_UNUSED wl_registry* reg,
+                                    WINPR_ATTR_UNUSED uint32_t name)
+@@ -177,6 +256,12 @@
+ 		(void)ensure_init(window);
+ }
+ 
++void sdl_wayland_dispatch()
++{
++	if (g_wl.queue)
++		wl_display_dispatch_queue_pending(g_wl.display, g_wl.queue);
++}
++
+ static bool sdl_wayland_begin_interactive(SDL_Window* window, bool move, uint32_t xdgEdge)
+ {
+ 	if (!window || !sdl::utils::isWaylandDriver())
+@@ -225,12 +310,95 @@
+ 	return true;
+ }
+ 
++#if defined(WITH_SDL_WAYLAND_ACTIVATION)
++static void token_done(void* data, WINPR_ATTR_UNUSED xdg_activation_token_v1* request,
++                       const char* token)
++{
++	*static_cast<std::string*>(data) = token;
++}
++
++/* Needs no pointer: one may come later, the keyboard is enough. */
++static bool has_activation(SDL_Window* window)
++{
++	if (!sdl::utils::isWaylandDriver())
++		return false;
++	std::ignore = ensure_init(window);
++	return g_wl.activation != nullptr;
++}
++
++static wl_surface* surfaceOf(SDL_Window* window)
++{
++	return static_cast<wl_surface*>(SDL_GetPointerProperty(
++	    SDL_GetWindowProperties(window), SDL_PROP_WINDOW_WAYLAND_SURFACE_POINTER, nullptr));
++}
++
++std::string sdl_wayland_activation_token(SDL_Window* window)
++{
++	if (!window || !has_activation(window))
++		return {};
++	/* The press that asked for it. */
++	wl_display_roundtrip_queue(g_wl.display, g_wl.queue);
++	auto request = xdg_activation_v1_get_activation_token(g_wl.activation);
++	if (!request)
++		return {};
++	static const xdg_activation_token_v1_listener listener = { token_done };
++	std::string token;
++	xdg_activation_token_v1_add_listener(request, &listener, &token);
++	if (g_wl.pressSerial != 0)
++		xdg_activation_token_v1_set_serial(request, g_wl.pressSerial, g_wl.seat);
++	if (auto surface = surfaceOf(window))
++		xdg_activation_token_v1_set_surface(request, surface);
++	xdg_activation_token_v1_commit(request);
++	wl_display_roundtrip_queue(g_wl.display, g_wl.queue);
++	xdg_activation_token_v1_destroy(request);
++	return token;
++}
++
++bool sdl_wayland_activate(SDL_Window* window, const std::string& token)
++{
++	if (!window || token.empty() || (token == "none") || !has_activation(window))
++		return false;
++	auto surface = surfaceOf(window);
++	if (!surface)
++		return false;
++	xdg_activation_v1_activate(g_wl.activation, token.c_str(), surface);
++	wl_display_flush(g_wl.display);
++	return true;
++}
++#else
++std::string sdl_wayland_activation_token(WINPR_ATTR_UNUSED SDL_Window* window)
++{
++	return {};
++}
++
++bool sdl_wayland_activate(WINPR_ATTR_UNUSED SDL_Window* window,
++                          WINPR_ATTR_UNUSED const std::string& token)
++{
++	return false;
++}
++#endif
++
+ #else /* !WITH_SDL_WAYLAND_NATIVE */
+ 
++std::string sdl_wayland_activation_token(WINPR_ATTR_UNUSED SDL_Window* window)
++{
++	return {};
++}
++
++bool sdl_wayland_activate(WINPR_ATTR_UNUSED SDL_Window* window,
++                          WINPR_ATTR_UNUSED const std::string& token)
++{
++	return false;
++}
++
+ void sdl_wayland_move_prepare(WINPR_ATTR_UNUSED SDL_Window* window)
+ {
+ }
+ 
++void sdl_wayland_dispatch()
++{
++}
++
+ bool sdl_wayland_begin_move(WINPR_ATTR_UNUSED SDL_Window* window)
+ {
+ 	return false;
+--- a/client/SDL/SDL3/sdl_wayland.hpp
++++ b/client/SDL/SDL3/sdl_wayland.hpp
+@@ -20,10 +20,15 @@
+ 
+ #include <SDL3/SDL.h>
+ 
++#include <string>
++
+ /* Native Wayland helpers for RAIL client interactive move/resize. */
+ 
+ /* Bind the seat/pointer early (at window creation) or the first move's press serial is missed. */
+ void sdl_wayland_move_prepare(SDL_Window* window);
++/* The seat above gets every pointer and key event too, which wait in memory until handled: call it
++ * for each SDL event. */
++void sdl_wayland_dispatch();
+ 
+ /* Begin an interactive move using the latest button-press serial; call while the button is held. */
+ bool sdl_wayland_begin_move(SDL_Window* window);
+@@ -33,3 +38,9 @@
+ 
+ /* Set the xdg_toplevel app_id, so compositors can tell apart the applications of a RemoteApp. */
+ bool sdl_wayland_set_app_id(SDL_Window* window, const char* appId);
++
++/* A token (xdg_activation_v1) for the latest button or key press in the window: with it another
++ * client's window may take the focus from this one (sdl_desktops.cpp). Empty when there is none. */
++[[nodiscard]] std::string sdl_wayland_activation_token(SDL_Window* window);
++/* Brings the window forward with the token another client got. */
++bool sdl_wayland_activate(SDL_Window* window, const std::string& token);
+--- a/client/SDL/SDL3/sdl_x11.cpp
++++ b/client/SDL/SDL3/sdl_x11.cpp
+@@ -18,17 +18,21 @@
+  */
+ #include "sdl_x11.hpp"
+ 
++#include <algorithm>
+ #include <utility>
+ 
+ #include <winpr/platform.h>
+ #include "sdl_utils.hpp"
+ 
+ #include <cstdio>
++#include <cstdlib>
++#include <cstring>
+ 
+ #if defined(WITH_SDL_X11_NATIVE)
+ 
+ #include <X11/Xatom.h>
+ #include <X11/Xlib.h>
++#include <unistd.h>
+ 
+ bool sdl_x11_has_compositor()
+ {
+@@ -158,6 +162,79 @@
+ 	return true;
+ }
+ 
++/* The server's time comes with every change of a property: of a window of its own connection, so
++ * SDL's events are left alone. */
++/* A message of the startup notification protocol. */
++static void broadcast(Display* dpy, Window from, const std::string& message)
++{
++	XEvent ev = {};
++	// NOLINTBEGIN(cppcoreguidelines-pro-type-union-access)
++	ev.xclient.type = ClientMessage;
++	ev.xclient.window = from;
++	ev.xclient.format = 8;
++	ev.xclient.message_type = XInternAtom(dpy, "_NET_STARTUP_INFO_BEGIN", False);
++	constexpr size_t part = sizeof(ev.xclient.data.b);
++	/* With the terminating zero. */
++	for (size_t at = 0; at <= message.size(); at += part)
++	{
++		memset(ev.xclient.data.b, 0, part);
++		memcpy(ev.xclient.data.b, message.data() + at, std::min(part, message.size() - at));
++		XSendEvent(dpy, DefaultRootWindow(dpy), False, PropertyChangeMask, &ev);
++		ev.xclient.message_type = XInternAtom(dpy, "_NET_STARTUP_INFO", False);
++	}
++	// NOLINTEND(cppcoreguidelines-pro-type-union-access)
++	XSync(dpy, False);
++}
++
++std::string sdl_x11_activation_token(SDL_Window* window, bool forWayland)
++{
++	if (!window || !sdl::utils::isX11Driver())
++		return {};
++	Display* dpy = XOpenDisplay(nullptr);
++	if (!dpy)
++		return {};
++	const Window probe = XCreateSimpleWindow(dpy, DefaultRootWindow(dpy), 0, 0, 1, 1, 0, 0, 0);
++	XSelectInput(dpy, probe, PropertyChangeMask);
++	const unsigned char none = 0;
++	XChangeProperty(dpy, probe, XA_WM_NAME, XA_STRING, 8, PropModeAppend, &none, 0);
++	XEvent ev = {};
++	XWindowEvent(dpy, probe, PropertyChangeMask, &ev);
++	const auto time = ev.xproperty.time; // NOLINT(cppcoreguidelines-pro-type-union-access)
++	const std::string token =
++	    "distanto-" + std::to_string(getpid()) + "_TIME" + std::to_string(time);
++	/* The compositor then knows the token as one of a click here, and a window on Wayland may take
++	 * the focus with it (xdg_activation). */
++	if (forWayland)
++		broadcast(dpy, probe, "new: ID=\"" + token + "\" NAME=\"Distanto\" SCREEN=0");
++	XDestroyWindow(dpy, probe);
++	XCloseDisplay(dpy);
++	return token;
++}
++
++bool sdl_x11_activate(SDL_Window* window, const std::string& token)
++{
++	const auto [dpy, xwin] = sdl_x11_handles(window);
++	const auto at = token.rfind("_TIME");
++	if (!dpy || (xwin == 0) || token.empty() || (token == "none"))
++		return false;
++
++	XClientMessageEvent xev = {};
++	xev.type = ClientMessage;
++	xev.window = xwin;
++	xev.message_type = XInternAtom(dpy, "_NET_ACTIVE_WINDOW", False);
++	xev.format = 32;
++	// NOLINTBEGIN(cppcoreguidelines-pro-type-union-access,google-runtime-int)
++	xev.data.l[0] = 1; /* source: normal application */
++	/* A token of a window on Wayland may have no time. */
++	if (at != std::string::npos)
++		xev.data.l[1] = static_cast<long>(strtoul(token.c_str() + at + 5, nullptr, 10));
++	// NOLINTEND(cppcoreguidelines-pro-type-union-access,google-runtime-int)
++	XSendEvent(dpy, DefaultRootWindow(dpy), False,
++	           SubstructureRedirectMask | SubstructureNotifyMask, reinterpret_cast<XEvent*>(&xev));
++	XFlush(dpy);
++	return true;
++}
++
+ static Window sdl_x11_xwindow(SDL_Window* window)
+ {
+ 	return sdl_x11_handles(window).second;
+@@ -243,5 +320,17 @@
+ {
+ 	return false;
+ }
++
++std::string sdl_x11_activation_token(WINPR_ATTR_UNUSED SDL_Window* window,
++                                     WINPR_ATTR_UNUSED bool forWayland)
++{
++	return {};
++}
++
++bool sdl_x11_activate(WINPR_ATTR_UNUSED SDL_Window* window,
++                      WINPR_ATTR_UNUSED const std::string& token)
++{
++	return false;
++}
+ 
+ #endif
+--- a/client/SDL/SDL3/sdl_x11.hpp
++++ b/client/SDL/SDL3/sdl_x11.hpp
+@@ -20,6 +20,7 @@
+ 
+ #include <SDL3/SDL.h>
+ 
++#include <string>
+ #include <vector>
+ 
+ /* Native X11 helpers for RAIL client. */
+@@ -44,3 +45,10 @@
+ 
+ /* Raise without _NET_ACTIVE_WINDOW, so the focus stays where it is. */
+ bool sdl_x11_raise_window(SDL_Window* window);
++
++/* The time of the X server now (as a startup ID, "…_TIME<ms>"): with it another client's window may
++ * take the focus from this one (sdl_desktops.cpp). Empty off X11.
++ * `forWayland`: that window may be on Wayland (this client then runs on XWayland). */
++[[nodiscard]] std::string sdl_x11_activation_token(SDL_Window* window, bool forWayland);
++/* Brings the window forward with it (_NET_ACTIVE_WINDOW). */
++bool sdl_x11_activate(SDL_Window* window, const std::string& token);

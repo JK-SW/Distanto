@@ -10,24 +10,26 @@ extension ConnectionLogWindow {
         let now = Date.now
         let dialog = gtk_file_dialog_new()
         gtk_file_dialog_set_initial_name(dialog, LogArchive.name(at: now))
-        let request = Unmanaged.passRetained(SaveRequest(window: self, date: now)).toOpaque()
+        let request = Unmanaged.passRetained(SaveRequest(window: self, model: model, date: now)).toOpaque()
         gtk_file_dialog_save(dialog, cast(window), nil, chosenSaveFile, request)
         g_object_unref(UnsafeMutableRawPointer(dialog))  // the call keeps it until it answers
     }
 
-    func saveLog(to target: URL, at date: Date) {
-        let session = model.session
-        let anonymizer = model.logAnonymizer
+    fileprivate func save(_ request: SaveRequest, to target: URL) {
+        let session = request.session
+        let anonymizer = request.anonymizer
+        let report = request.report
         let important = LogWindow.importantText(session.eventEntries) {
             $0.message(locale: Texts.locale)?.translated()
         }
         let (file, lines) = (session.logFileURL, session.log.texts)
-        let folder = String(LogArchive.name(at: date).dropLast(".zip".count))
-        let model = model
+        let folder = String(LogArchive.name(at: request.date).dropLast(".zip".count))
         Task { [weak self] in
             // The readers off the main thread: pcscd may be slow to answer (starting, or stuck).
             let readers = await Task.detached { AppModel.readerNames() }.value
-            let diagnostics = model.linuxDiagnosticReport(at: date, readers: readers).text
+            let diagnostics = report.replacing(
+                "Readers", in: AppModel.cardSectionTitle, with: AppModel.describe(readers: readers)
+            ).text
             let log = await LogWindow.wholeLog(file: file, lines: lines)
             let result = await Task.detached {
                 Result {
@@ -47,14 +49,23 @@ extension ConnectionLogWindow {
     }
 }
 
-/// The window that asked where to save the log, until the file dialog answers.
+/// What is saved, until the file dialog answers: all of the connection shown when the user clicked
+/// Save. Another one may be selected meanwhile (it failed, or its log button was clicked).
+@MainActor
 private final class SaveRequest {
     weak var window: ConnectionLogWindow?
     let date: Date
+    let session: SessionController
+    let anonymizer: LogAnonymizer
+    /// Without the readers (read later, off the main thread).
+    let report: DiagnosticReport
 
-    init(window: ConnectionLogWindow, date: Date) {
+    init(window: ConnectionLogWindow, model: AppModel, date: Date) {
         self.window = window
         self.date = date
+        session = model.session
+        anonymizer = model.logAnonymizer
+        report = model.linuxDiagnosticReport(at: date, readers: nil)
     }
 }
 
@@ -71,6 +82,6 @@ private let chosenSaveFile: GAsyncReadyCallback = { source, result, data in
         defer { g_object_unref(UnsafeMutableRawPointer(file)) }
         guard let path = g_file_get_path(file) else { return }
         defer { g_free(path) }
-        request.window?.saveLog(to: URL(filePath: String(cString: path)), at: request.date)
+        request.window?.save(request, to: URL(filePath: String(cString: path)))
     }
 }

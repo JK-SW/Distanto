@@ -37,7 +37,9 @@ public struct SessionPlatform: Sendable {
 @Observable
 public final class SessionController {
     /// `nil` before the first connection.
-    public private(set) var phase: SessionPhase?
+    public private(set) var phase: SessionPhase? {
+        didSet { if phase != oldValue { onPhaseChange?() } }
+    }
     /// Recent client log lines for the log window (never contains the PIN; the client never logs it).
     @ObservationIgnored public private(set) var log = LogBuffer(capacity: 5000) {
         didSet { if log.lines.isEmpty != !hasLog { hasLog = !log.lines.isEmpty } }
@@ -64,6 +66,8 @@ public final class SessionController {
 
     /// The gateway is being checked before the client starts.
     private var preflight: Task<Void, Never>?
+    /// Lines to the running client (`DesktopSwitcher`).
+    @ObservationIgnored private var control: ClientControl?
     /// Lets the computer sleep again; set while the client runs (settings: prevent sleep).
     @ObservationIgnored private var awake: (@MainActor @Sendable () -> Void)? {
         didSet { oldValue?() }
@@ -93,6 +97,8 @@ public final class SessionController {
     public var computerRequires: SecurityMethod? { parser.computerRequires }
     /// Cancel or Disconnect was chosen; the client is quitting (see `ClientStop`).
     public private(set) var isStopping = false
+    /// Another remote desktop or program holds the card and the client waits for it.
+    public private(set) var isCardInUse = false
 
     /// The process ID of the running client, to bring its window forward.
     public var clientProcessID: Int32? { process?.processIdentifier }
@@ -102,6 +108,13 @@ public final class SessionController {
     public var onEnded: ((SessionEnd) -> Void)?
     /// The client asked to show the connection log (its title bar).
     public var onShowLog: (() -> Void)?
+    /// Another remote desktop or Distanto was chosen in the client's window.
+    var onShow: ((DesktopSwitcher.Request) -> Void)?
+    var onPhaseChange: (() -> Void)?
+    /// The remote computer works with the card now (called for every command).
+    var onCardUsed: (() -> Void)?
+    /// The log files of the other connections, which must stay.
+    var logsInUse: () -> Set<URL> = { [] }
 
     public init(platform: SessionPlatform) {
         self.platform = platform
@@ -142,10 +155,7 @@ public final class SessionController {
     public func connect(_ command: FreeRDPCommand, gateway: HostAddress?, preventSleep: Bool = false) {
         guard !isRunning else { return }
         awake = preventSleep ? platform.preventSleep() : nil
-        log.removeAll()
-        logRevision += 1
-        logFileURL = nil
-        events = ConnectionLog(reconnects: command.reconnects)
+        startLog(reconnects: command.reconnects)
         redirectedReader = command.smartCardReader
         changeEvents { $0.note(.connecting) }
         phase = .starting
@@ -170,6 +180,22 @@ public final class SessionController {
                 self.launch(command, gatewayTrusted: result == .trusted)
             }
         }
+    }
+
+    private func startLog(reconnects: Bool) {
+        log.removeAll()
+        logRevision += 1
+        logFileURL = nil
+        events = ConnectionLog(reconnects: reconnects)
+    }
+
+    /// The attempt ends before anything started.
+    /// - Parameter reason: for the log.
+    func fail(_ failure: SessionFailure, _ reason: String) {
+        guard !isRunning else { return }
+        startLog(reconnects: false)
+        recordBeforeClient(reason)
+        end(.failed(failure))
     }
 
     private func launch(_ command: FreeRDPCommand, gatewayTrusted: Bool) {
@@ -206,7 +232,8 @@ public final class SessionController {
         let pipe = Pipe()
         process.standardOutput = pipe
         process.standardError = pipe
-        process.standardInput = FileHandle.nullDevice
+        let control = ClientControl()
+        process.standardInput = control?.clientInput ?? FileHandle.nullDevice
 
         let (exits, exitContinuation) = AsyncStream<(status: Int32, crashed: Bool)>.makeStream()
         process.terminationHandler = { finished in
@@ -214,14 +241,13 @@ public final class SessionController {
             exitContinuation.finish()
         }
 
-        parser = SessionLogParser(gatewayTrustedBySystem: gatewayTrusted, reconnects: command.reconnects)
-        pinOutcome = nil
-        pinDialogOpen = false
-        cardTakenOutForPIN = false
+        forgetLastRun(command, gatewayTrusted: gatewayTrusted)
         // Addresses and names stay out of the system log (they end up in diagnostics reports); the
         // connection log file gets the full command line.
         logger.info("Starting client (\(command.arguments.count) arguments)")
         try process.run()
+        control?.clientStarted()
+        self.control = control
         // Only after it started: otherwise nothing would ever close the pipe and end the reading.
         let output = pipe.fileHandleForReading.outputLines { [logger] reason in
             logger.error("Reading client output failed: \(public: reason)")
@@ -229,8 +255,9 @@ public final class SessionController {
         self.process = process
         self.pinSession = pinSession
         // Only now: a client that cannot start would leave an empty log and push out an old one.
-        logFile = openLogFile()
-        logFileURL = logFile == nil ? nil : platform.logFiles.latest
+        let file = openLogFile()
+        logFile = file?.handle
+        logFileURL = file?.url
         try? logFile?.write(contentsOf: Data("Distanto: \(command.arguments.joined(separator: " "))\n".utf8))
 
         let reader = OutputReader()
@@ -255,6 +282,14 @@ public final class SessionController {
                 self?.finished(status: exit.status, crashed: exit.crashed)
             }
         }
+    }
+
+    private func forgetLastRun(_ command: FreeRDPCommand, gatewayTrusted: Bool) {
+        parser = SessionLogParser(gatewayTrustedBySystem: gatewayTrusted, reconnects: command.reconnects)
+        pinOutcome = nil
+        pinDialogOpen = false
+        cardTakenOutForPIN = false
+        isCardInUse = false
     }
 
     /// Whether the client's output was read to its end.
@@ -316,6 +351,9 @@ public final class SessionController {
         // A full disk must not crash the app; the log window still has the line.
         try? logFile?.write(contentsOf: Data((line + "\n").utf8))
         if TitleBarControls.asksForLog(line) { onShowLog?() }
+        if let request = DesktopSwitcher.request(in: line) { onShow?(request) }
+        if line.contains(ConnectionLog.cardCommand) { onCardUsed?() }
+        if let waits = ConnectionLog.cardWait(in: line) { isCardInUse = waits }
         let reconnectFailure = parser.reconnectFailure
         let next = parser.consume(line)
         if let failure = parser.reconnectFailure, failure != reconnectFailure {
@@ -341,9 +379,9 @@ public final class SessionController {
         let line = "Distanto: \(text)"
         appendLog(line, kind: .error)
         guard let file = openLogFile() else { return }
-        try? file.write(contentsOf: Data((line + "\n").utf8))
-        try? file.close()
-        logFileURL = platform.logFiles.latest
+        try? file.handle.write(contentsOf: Data((line + "\n").utf8))
+        try? file.handle.close()
+        logFileURL = file.url
     }
 
     private func appendLog(_ line: String, kind: LogLineKind) {
@@ -361,6 +399,7 @@ public final class SessionController {
 
     private func finished(status: Int32, crashed: Bool) {
         process = nil
+        control = nil
         pinSession = nil
         logger.info("Client exited with \(public: crashed ? "signal" : "status") \(status)")
         var result: SessionEnd
@@ -393,8 +432,20 @@ public final class SessionController {
         logFile = nil
         end(result)
     }
+}
 
-    private func openLogFile() -> FileHandle? {
-        try? platform.logFiles.startNew()
+extension SessionController {
+    private func openLogFile() -> (url: URL, handle: FileHandle)? {
+        try? platform.logFiles.startNew(inUse: logsInUse())
+    }
+
+    /// Tells the client which remote desktops have a window, for the buttons in its own.
+    func show(desktops: [DesktopSwitcher.Desktop], own: UUID) {
+        control?.send(DesktopSwitcher.message(desktops, own: own))
+    }
+
+    /// The client's window comes forward (`DesktopSwitcher.activation`).
+    func activate(token: String) {
+        control?.send(DesktopSwitcher.activation(token: token))
     }
 }

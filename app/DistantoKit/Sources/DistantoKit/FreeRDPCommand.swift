@@ -113,7 +113,10 @@ public struct FreeRDPCommand: Equatable, Sendable {
         if let question = options.disconnectQuestion {
             environment.merge(question.environment) { _, new in new }  // patch 0011
         }
-        // Patches 0023, 0030.
+        // The PIN dialog says which connection it is for (it inherits the client's environment).
+        environment[PINDialogMessages.connectionVariable] = Self.windowName(of: profile)
+        environment[PINDialogMessages.computerVariable] = profile.computer.description
+        // Patches 0023, 0030, 0037.
         environment.merge(titleBar?.environment(name: Self.windowName(of: profile)) ?? [:]) { _, new in new }
         // Certificate chosen by Distanto when the card holds several (patched FreeRDP).
         if let certificateSHA1, CardCertificate.isFingerprint(certificateSHA1) {

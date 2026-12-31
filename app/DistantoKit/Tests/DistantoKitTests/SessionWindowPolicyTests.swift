@@ -1,13 +1,15 @@
 import DistantoKit
+import Foundation
 import Testing
 
 #if canImport(CoreGraphics)
     import CoreGraphics
-#else
-    import Foundation
 #endif
 
 struct SessionWindowPolicyTests {
+    let office = UUID()
+    let archive = UUID()
+
     @Test func keepsDistantoUntilTheDesktopAppears() {
         let policy = SessionWindowPolicy()
         #expect(!policy.forwardsActivation(windowVisible: false, modalOpen: false))
@@ -16,7 +18,7 @@ struct SessionWindowPolicyTests {
 
     @Test func handsActivationToTheDesktop() {
         var policy = SessionWindowPolicy()
-        policy.desktopShown()
+        policy.desktopUsed(office)
         #expect(policy.forwardsActivation(windowVisible: false, modalOpen: false))
         #expect(policy.reopen(isActive: true) == .showDesktop)
         // An inactive Distanto cannot hand over yet; it does once activated.
@@ -25,32 +27,85 @@ struct SessionWindowPolicyTests {
 
     @Test func keepsOpenWindowsAndAlertsInFront() {
         var policy = SessionWindowPolicy()
-        policy.desktopShown()
+        policy.desktopUsed(office)
         #expect(!policy.forwardsActivation(windowVisible: true, modalOpen: false))
         #expect(!policy.forwardsActivation(windowVisible: false, modalOpen: true))
+        #expect(SessionWindowPolicy.hidesMainWindow(editing: false))
+        #expect(!SessionWindowPolicy.hidesMainWindow(editing: true))
     }
 
     @Test func bringsDistantoBackOnlyAfterTheDesktop() {
-        var failedEarly = SessionWindowPolicy()
-        let restoresAfterFailure = failedEarly.sessionEnded()
-        #expect(!restoresAfterFailure)  // its window never hid
-
         var policy = SessionWindowPolicy()
-        policy.desktopShown()
-        let restores = policy.sessionEnded()
-        #expect(restores)
+        #expect(policy.sessionEnded(office, failed: true) == .nothing)  // its window never hid
+        policy.desktopUsed(office)
+        #expect(policy.sessionEnded(office, failed: false) == .mainWindow)
         #expect(!policy.isShowingDesktop)
         #expect(!policy.forwardsActivation(windowVisible: false, modalOpen: false))
     }
 
+    @Test func theDockStandsForTheDesktopUsedLast() {
+        var policy = SessionWindowPolicy()
+        policy.desktopUsed(office)
+        policy.desktopUsed(archive)
+        #expect(policy.lastUsed == archive)
+        policy.desktopUsed(office)
+        #expect(policy.lastUsed == office && policy.desktops == [office, archive])
+    }
+
+    /// A new desktop that did not come forward (the user is in another one) is not the one used last.
+    @Test func aNewDesktopCountsAsUsedOnceInFront() {
+        var policy = SessionWindowPolicy()
+        policy.desktopAppeared(office)
+        #expect(policy.isShowingDesktop && policy.desktopToShow == office && policy.lastUsed == office)
+        policy.desktopUsed(office)
+        policy.desktopAppeared(archive)
+        #expect(policy.lastUsed == office && policy.desktopToShow == archive)
+        var closed = policy
+        #expect(closed.sessionEnded(office, failed: false) == .desktop(archive))
+        var gone = policy
+        #expect(gone.sessionEnded(archive, failed: false) == .nothing && gone.desktopToShow == office)
+        policy.desktopUsed(archive)
+        #expect(policy.desktops == [archive, office] && policy.desktopToShow == archive)
+        policy.desktopUsed(office)
+        #expect(policy.desktopToShow == office)
+        // Before the ones used earlier.
+        let third = UUID()
+        policy.desktopAppeared(third)
+        #expect(policy.desktops == [office, third, archive])
+    }
+
+    @Test func theOtherDesktopFollowsOneThatEnded() {
+        var both = SessionWindowPolicy()
+        both.desktopUsed(office)
+        both.desktopUsed(archive)
+        var policy = both
+        #expect(policy.sessionEnded(archive, failed: false) == .desktop(office))
+        #expect(policy.sessionEnded(office, failed: false) == .mainWindow)
+        // Closed from elsewhere: the one in front stays.
+        policy = both
+        #expect(policy.sessionEnded(office, failed: false) == .nothing)
+        #expect(policy.lastUsed == archive)
+        // Disconnected in Distanto's window: it stays in front.
+        policy = both
+        #expect(policy.sessionEnded(archive, failed: false, usingDistanto: true) == .nothing)
+        #expect(policy.lastUsed == office)
+        #expect(policy.sessionEnded(office, failed: false, usingDistanto: true) == .mainWindow)
+        // An error is told in Distanto's window, also of a connection that never showed its desktop.
+        policy = both
+        #expect(policy.sessionEnded(office, failed: true) == .mainWindow)
+        #expect(policy.sessionEnded(UUID(), failed: true) == .mainWindow)
+        #expect(policy.sessionEnded(UUID(), failed: false) == .nothing)
+    }
+
     @Test func noticeShowsOverTheDesktopOnlyWhileReconnecting() {
         var policy = SessionWindowPolicy()
-        #expect(!policy.showsReconnectNotice(phase: .reconnecting))  // no desktop yet
-        policy.desktopShown()
-        #expect(policy.showsReconnectNotice(phase: .reconnecting))
-        #expect(!policy.showsReconnectNotice(phase: .connected))  // restored
-        #expect(!policy.showsReconnectNotice(phase: .ended(.failed(.connectionLost))))
-        #expect(!policy.showsReconnectNotice(phase: .ended(.closedByUser)))
+        #expect(!policy.showsReconnectNotice(for: office, phase: .reconnecting))  // no desktop yet
+        policy.desktopUsed(office)
+        #expect(policy.showsReconnectNotice(for: office, phase: .reconnecting))
+        #expect(!policy.showsReconnectNotice(for: archive, phase: .reconnecting))
+        #expect(!policy.showsReconnectNotice(for: office, phase: .connected))  // restored
+        #expect(!policy.showsReconnectNotice(for: office, phase: .ended(.failed(.connectionLost))))
+        #expect(!policy.showsReconnectNotice(for: office, phase: .ended(.closedByUser)))
     }
 
     @Test func noticeSitsInTheMiddleOfTheDesktopWindow() {

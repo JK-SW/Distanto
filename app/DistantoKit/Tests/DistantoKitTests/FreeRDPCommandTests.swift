@@ -56,6 +56,8 @@ struct FreeRDPCommandTests {
                 "KRB5_CONFIG": "/Users/test/Library/Application Support/Distanto/FreeRDP/krb5.conf",
                 "KRB5CCNAME": "MEMORY:distanto",
                 "SDL_MAC_BACKGROUND_APP": "1",
+                "DISTANTO_PIN_CONNECTION": "Office",
+                "DISTANTO_PIN_COMPUTER": "pc01.corp.example",
             ])
     }
 
@@ -386,7 +388,8 @@ extension FreeRDPCommandTests {
     /// The client shows the controls in its title bar only with their texts (patch 0023).
     @Test func titleBarControls() throws {
         let texts = TitleBarControls(
-            scale: "Scale", smaller: "Smaller", larger: "Larger", connectionScale: "When connected", log: "Log")
+            scale: "Scale", smaller: "Smaller", larger: "Larger", connectionScale: "When connected", log: "Log",
+            app: "Show app", reconnecting: "Reconnecting")
         let with = try FreeRDPCommand(
             executable: client, profile: profile(), pkcs11Module: module, config: config, titleBar: texts)
         let without = try FreeRDPCommand(executable: client, profile: profile(), pkcs11Module: module, config: config)
@@ -395,6 +398,7 @@ extension FreeRDPCommandTests {
         #expect(with.environment["FREERDP_TITLEBAR_LARGER"] == "Larger")
         #expect(with.environment["FREERDP_TITLEBAR_DEFAULT_SCALE"] == "When connected")
         #expect(with.environment["FREERDP_TITLEBAR_LOG"] == "Log")
+        #expect(with.environment["FREERDP_TITLEBAR_APP"] == "Show app")
         // The same scales as the connection settings.
         #expect(with.environment["FREERDP_TITLEBAR_SCALES"] == "100,125,150,175,200,225,250,300")
         #expect(with.environment["FREERDP_TITLEBAR_DISCONNECT"] == nil, "no connection bar without its texts")
@@ -405,6 +409,7 @@ extension FreeRDPCommandTests {
     @Test func connectionBar() throws {
         let texts = TitleBarControls(
             scale: "Scale", smaller: "Smaller", larger: "Larger", connectionScale: "When connected", log: "Log",
+            app: "Show app", reconnecting: "Reconnecting",
             bar: .init(log: "Log", window: "Exit Full Screen", fullScreen: "Full screen", disconnect: "Disconnect"))
         let command = try FreeRDPCommand(
             executable: client, profile: profile(), pkcs11Module: module, config: config, titleBar: texts)
@@ -470,29 +475,5 @@ extension FreeRDPCommandTests {
             #expect(custom[FreeRDPCommand.userConfigHomeVariable] == nil)
         #endif
         #expect(!environment.keys.contains { $0.hasPrefix("LD_") })
-    }
-}
-
-extension FreeRDPCommandTests {
-    /// Core Audio on macOS; on Linux no output named, so the client connects without sound when
-    /// PulseAudio cannot be opened.
-    @Test func soundGoesToTheSystemsOutput() {
-        #if os(macOS)
-            #expect(FreeRDPCommand.soundArgument == "/sound:sys:mac")
-        #else
-            #expect(FreeRDPCommand.soundArgument == "/sound")
-        #endif
-    }
-}
-
-extension FreeRDPCommandTests {
-    /// On Linux the remote desktop's window belongs to Distanto (one icon in the panel).
-    @Test func desktopWindowBelongsToDistanto() throws {
-        let arguments = try command(profile()).arguments
-        #if os(Linux)
-            #expect(arguments.contains("/wm-class:io.github.jk_sw.Distanto"))
-        #else
-            #expect(!arguments.contains { $0.hasPrefix("/wm-class") })
-        #endif
     }
 }

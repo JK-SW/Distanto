@@ -38,6 +38,11 @@ struct LogView: View {
                 }
             }
         }
+        // Another connection's log starts at its end.
+        .id(model.selectedProfile?.id)
+        .navigationTitle(
+            LogWindow.windowTitle(LogWindow.title.translated(), connection: model.selectedProfile?.name)
+        )
         .toolbar {
             Picker(selection: $importantOnly) {
                 Text(shared: LogWindow.important).tag(true)
@@ -98,16 +103,18 @@ extension LogView {
 
     /// Saves a ZIP archive with the important messages, the whole log and the diagnostic information.
     private func saveLog() {
+        // All of the connection shown now: another one may be selected while the panel is open (it
+        // failed, or its log button was clicked).
         let session = model.session
         let now = Date.now
+        let anonymizer = model.logAnonymizer
+        let diagnostics = model.diagnosticReport(at: now).text
         let panel = NSSavePanel()
         panel.nameFieldStringValue = LogArchive.name(at: now)
         panel.allowedContentTypes = [.zip]
         panel.canCreateDirectories = true
         guard panel.runModal() == .OK, let target = panel.url else { return }
-        let anonymizer = model.logAnonymizer
         let important = Self.importantText(session.eventEntries)
-        let diagnostics = model.diagnosticReport(at: now).text
         let file = session.logFileURL
         let lines = session.log.texts
         let folder = String(LogArchive.name(at: now).dropLast(".zip".count))

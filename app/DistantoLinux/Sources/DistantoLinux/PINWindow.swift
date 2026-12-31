@@ -155,6 +155,10 @@ final class PINWindow {
         let icon = DistantoLinux.icon("distanto-pin-symbolic", size: 48, "accent")
         self.icon = icon
         var lines = [label(PINDialog.title.translated(), "title-3", xalign: 0.5, wraps: true)]
+        // Several connections may be open: which one the PIN is for.
+        if let connection = PINDialogMessages.connection(in: ProcessInfo.processInfo.environment, host: host) {
+            lines.append(label(connection, "heading", xalign: 0.5, wraps: true))
+        }
         if let host {
             lines.append(label(PINDialog.signingIn(to: host).translated(), "dim-label", xalign: 0.5, wraps: true))
         }

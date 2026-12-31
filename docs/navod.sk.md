@@ -101,6 +101,20 @@ ponúkne rovno heslo. Karta zostane vo Windows k dispozícii (napr. na podpisy).
    z nastavenia pripojenia.
 5. Na Macu sa po odpojení alebo zatvorení vzdialenej plochy okno Distanto znova zobrazí.
 
+**Viac počítačov naraz:** ďalšie pripojenie spustíte rovnako ako prvé. Tlačidlo **Zobraziť Distanto** v záhlaví
+vzdialenej plochy (na Linuxe v lište pripojenia) vás vráti do okna Distanto, kde vyberiete iné pripojenie a kliknete na
+**Pripojiť** (alebo naň v zozname dvakrát kliknete).
+- Karta prihlasuje pripojenia jedno po druhom: ďalšie čaká vo fronte, kým predchádzajúce kartu používa, a potom
+  pokračuje samo. Windows z karty čítajú aj po otvorení plochy, takže to môže trvať minútu až dve. PIN zadáte pre každé pripojenie zvlášť; okno PINu ukazuje, pre ktoré je.
+- Medzi plochami prepínate tlačidlami s názvami pripojení v záhlaví vzdialenej plochy (na Linuxe v lište pripojenia).
+  Keď je plôch viac než tri alebo je okno úzke, je tam namiesto nich jedno tlačidlo so zoznamom. Na ďalšiu plochu
+  prejdete aj klávesovou skratkou.
+- V zozname pripojení je pri každom vidieť jeho stav. Dvojitým kliknutím na pripojené, alebo tlačidlom
+  **Zobraziť plochu**, otvoríte jeho plochu.
+- Na Macu vás ikona v Docku a ⌘Tab vráti na plochu, ktorú ste používali naposledy. Po kliknutí pravým tlačidlom na
+  ikonu vyberiete ktorúkoľvek z nich, okno Distanto alebo odpojenie.
+- K rovnakému počítaču sa dvakrát pripojiť nedá, Windows by prvú reláciu odovzdali druhému pripojeniu.
+
 **Schránka** (keď je v nastavení pripojenia zapnutá): text a obrázky skopírujete medzi počítačom a Windows oboma smermi.
 Súbory na Macu tiež oboma smermi – súbor skopírovaný vo Finderi vložíte v Prieskumníkovi Windows a naopak. Na Linuxe
 zatiaľ len do Windows (skopírovať v správcovi súborov, vložiť v Prieskumníkovi); z Windows do Linuxu súbory zatiaľ nejdú.
@@ -123,7 +137,7 @@ všetky predvolene zapnuté:
 Klávesové skratky klienta (celá obrazovka, odpojenie…) sa používajú s klávesmi **ľavý Control + ľavý Option +
 ľavý Shift** (na Linuxe **Ctrl + Alt + Shift**) a písmenom (napr. **Enter** = celá obrazovka). **+** a **−**
 zväčší či zmenší mierku vzdialenej plochy o krok, **0** vráti mierku z nastavení pripojenia (aj na numerickej
-klávesnici). Všetky ukáže tlačidlo s klávesnicou v záhlaví okna Distanto.
+klávesnici). **N** prejde na ďalšiu vzdialenú plochu, **H** ukáže okno Distanto. Všetky ukáže tlačidlo s klávesnicou v záhlaví okna Distanto.
 
 ## Aktualizácie
 
@@ -222,7 +236,7 @@ správy (`important.txt`), celý log so všetkými podrobnosťami (`connection.l
 údaje (`diagnostics.txt`: verzia aplikácie a systému, model počítača, displeje, softvér a typ karty, nastavenia
 pripojenia bez adries) – aby ste ho mohli poslať IT oddeleniu. Mená počítača a brány, názov pripojenia
 a účet Windows sú v archíve nahradené `***`, takže ho môžete poslať bez úprav. Log nikdy neobsahuje PIN.
-Logy posledných piatich pripojení sú aj v priečinku `~/Library/Logs/Distanto` (na Linuxe
+Logy posledných desiatich pripojení sú aj v priečinku `~/Library/Logs/Distanto` (na Linuxe
 `~/.local/state/distanto/logs`).
 
 Chybu aplikácie alebo námet nahláste v [Issues](https://github.com/JK-SW/Distanto/issues) a priložte archív

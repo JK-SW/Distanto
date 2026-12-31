@@ -10,7 +10,6 @@ extension AppAlert {
         case .profilesNotReadable: "Saved connections cannot be read"
         case .profilesNotSaved: "Connections could not be saved"
         case .rdpUnreadable: "The file cannot be imported"
-        case .rdpDuringConnection: "The file cannot be opened during a connection"
         case .rdpWhileEditing: "The file cannot be opened now"
         case .noMiddleware: "Smart card software is missing"
         case .clientMissing, .clientSettingsNotSaved, .modulePathUnusable:
@@ -37,8 +36,6 @@ extension AppAlert {
             "Your changes will be lost when the app quits. Check the free disk space."
         case .rdpUnreadable:
             "It is not a valid Remote Desktop file or it does not contain a computer address."
-        case .rdpDuringConnection:
-            "Disconnect, then open the file again."
         case .rdpWhileEditing:
             "Finish editing the connection (Save or Cancel), then open the file again."
         case .noMiddleware:

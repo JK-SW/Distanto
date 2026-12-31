@@ -18,7 +18,7 @@ struct FailureView: View {
                 } label: {
                     Text(shared: action.title)
                 }
-                .disabled(model.isBusy)
+                .disabled(!model.canConnectAgain)
                 .padding(.top, 4)
                 .accessibilityIdentifier(action.accessibilityIdentifier)
             }

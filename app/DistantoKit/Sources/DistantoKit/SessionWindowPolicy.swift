@@ -1,37 +1,73 @@
-#if canImport(CoreGraphics)
-    public import CoreGraphics
-#else
-    public import Foundation  // CGRect and CGFloat
-#endif
+public import Foundation
 
-/// Which window Distanto shows while a connection runs: one at a time – Distanto's window until
-/// the remote desktop appears, then the remote desktop (the client has no Dock icon, so Distanto
-/// stands for it), and Distanto's window again when the session ends.
+/// Which window is in front while connections run: Distanto's window until a remote desktop appears,
+/// then that desktop (the client has no Dock icon, so Distanto stands for it). With more of them the
+/// one used last; Distanto's window comes back when the last one ends or one ends with an error.
 public struct SessionWindowPolicy: Equatable, Sendable {
-    public private(set) var isShowingDesktop = false
+    /// The connections whose remote desktop has a window, the one used last first.
+    public private(set) var desktops: [UUID] = []
+    public var isShowingDesktop: Bool { !desktops.isEmpty }
+    /// The remote desktop the Dock icon and the app switcher stand for.
+    public var lastUsed: UUID? { desktops.first }
+    /// A desktop that just appeared and did not come forward yet (the system may refuse it, or the user
+    /// edits a connection).
+    private var arrived: UUID?
+    /// The one Distanto hands the focus to: a new one, else the one used last.
+    public var desktopToShow: UUID? { arrived ?? lastUsed }
 
     /// What a click on Distanto's Dock icon does.
     public enum Reopen: Equatable, Sendable {
         /// No remote desktop: the system's default (show Distanto's window).
         case standard
-        /// Bring the remote desktop forward.
+        /// Bring the remote desktop used last forward.
         case showDesktop
         /// Distanto is not active yet; it hands over once active (`forwardsActivation`).
         case nothing
     }
 
+    /// What comes forward after a connection ended.
+    public enum AfterEnd: Equatable, Sendable {
+        case nothing
+        case mainWindow
+        case desktop(UUID)
+    }
+
     public init() {}
 
-    /// The remote desktop appeared: Distanto's window hides and the desktop gets the focus.
-    public mutating func desktopShown() {
-        isShowingDesktop = true
+    /// The remote desktop appeared. Until it comes forward, the one in front stays the one used last
+    /// (closing that one shows the new one).
+    public mutating func desktopAppeared(_ id: UUID) {
+        desktops.removeAll { $0 == id }
+        desktops.insert(id, at: min(1, desktops.count))
+        arrived = id
     }
 
-    /// Returns whether Distanto's window must come back (it was hidden for the desktop).
-    public mutating func sessionEnded() -> Bool {
-        defer { isShowingDesktop = false }
-        return isShowingDesktop
+    /// The remote desktop is in front, or the user went to it.
+    public mutating func desktopUsed(_ id: UUID) {
+        arrived = nil
+        desktops.removeAll { $0 == id }
+        desktops.insert(id, at: 0)
     }
+
+    /// - Parameters:
+    ///   - failed: the connection ended with an error, which Distanto's window tells.
+    ///   - usingDistanto: the user is in one of Distanto's own windows, which stays in front.
+    public mutating func sessionEnded(_ id: UUID, failed: Bool, usingDistanto: Bool = false) -> AfterEnd {
+        let hadDesktop = desktops.contains(id)
+        let wasLastUsed = desktops.first == id
+        desktops.removeAll { $0 == id }
+        if arrived == id { arrived = nil }
+        // Without a desktop: its window never hid, unless another desktop is in front of it.
+        guard hadDesktop else { return failed && isShowingDesktop ? .mainWindow : .nothing }
+        guard let next = desktops.first else { return .mainWindow }
+        if failed { return .mainWindow }
+        // One closed from elsewhere (Distanto's window, the Dock) changes nothing in front.
+        return wasLastUsed && !usingDistanto ? .desktop(next) : .nothing
+    }
+
+    /// Whether Distanto's window hides when a remote desktop comes forward: not while the user edits
+    /// a connection in it.
+    public static func hidesMainWindow(editing: Bool) -> Bool { !editing }
 
     /// Whether Distanto, just activated (Dock, app switcher), hands the focus to the remote
     /// desktop. Not while one of its windows or a modal alert (e.g. quit and disconnect?) is open.
@@ -41,8 +77,8 @@ public struct SessionWindowPolicy: Equatable, Sendable {
 
     /// Whether a notice shows over the remote desktop: the connection broke and the client
     /// reconnects; meanwhile the desktop keeps its last picture and does not respond.
-    public func showsReconnectNotice(phase: SessionPhase?) -> Bool {
-        isShowingDesktop && phase == .reconnecting
+    public func showsReconnectNotice(for id: UUID, phase: SessionPhase?) -> Bool {
+        desktops.contains(id) && phase == .reconnecting
     }
 
     /// Whether the reconnect notice is on screen now: only over the remote desktop, i.e. while the

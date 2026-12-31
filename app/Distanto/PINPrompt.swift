@@ -258,6 +258,15 @@ private struct PINPromptView: View {
             VStack(spacing: 6) {
                 Text(shared: PINDialog.title)
                     .font(.headline)
+                // Several connections may be open: which one the PIN is for.
+                if let connection = PINDialogMessages.connection(
+                    in: ProcessInfo.processInfo.environment, host: model.host)
+                {
+                    Text(verbatim: connection)
+                        .font(.callout.weight(.medium))
+                        .lineLimit(2)
+                        .accessibilityIdentifier("pin.connection")
+                }
                 if let host = model.host {
                     Text(shared: PINDialog.signingIn(to: host))
                         .font(.callout)

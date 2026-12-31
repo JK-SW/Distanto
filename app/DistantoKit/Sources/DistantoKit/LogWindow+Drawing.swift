@@ -1,5 +1,11 @@
 /// What the log window shows and how its lists change (both apps draw it from this).
 extension LogWindow {
+    /// The window's title with the connection whose log it shows (each has its own).
+    public static func windowTitle(_ title: String, connection: String?) -> String {
+        guard let connection, !connection.isEmpty else { return title }
+        return "\(title) – \(connection)"
+    }
+
     /// What fills the window.
     public enum Page: Equatable, Sendable {
         /// No connection yet.

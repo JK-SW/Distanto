@@ -2,13 +2,14 @@ public import Foundation
 
 /// Log files of the last few connections, kept for support (they never contain the PIN).
 ///
-/// The newest is `last-session.log`, older ones `last-session.1.log` … `last-session.<keep-1>.log`,
-/// so a failed attempt is still there after the user tried again.
+/// Each connection has a file of its own, named by the time it started
+/// (`session-2026-12-31-104500.log`): several connections may be logged at once, so an older file
+/// must not be renamed when another connection starts. `last-session.log` is a link to the newest.
 public struct SessionLogFiles: Sendable {
     public let directory: URL
     public let keep: Int
 
-    public init(directory: URL, keep: Int = 5) {
+    public init(directory: URL, keep: Int = 10) {
         self.directory = directory
         self.keep = max(keep, 1)
     }
@@ -17,37 +18,88 @@ public struct SessionLogFiles: Sendable {
         SessionLogFiles(directory: AppDirectories.logs())
     }
 
-    /// Log of the most recent connection.
-    public var latest: URL { url(index: 0) }
+    static let prefix = "session-"
+    /// Before connections could run side by side: `last-session.log`, `last-session.1.log`, …
+    static let formerPrefix = "last-session"
+
+    /// Leads to the log of the connection started last.
+    public var latest: URL { directory.appending(path: "last-session.log") }
 
     /// The name offered when the user saves the log: "Distanto-log-2026-11-26-1655.log".
     public static func exportName(at date: Date) -> String {
+        "Distanto-log-\(formatted(date, "yyyy-MM-dd-HHmm")).log"
+    }
+
+    private static func formatted(_ date: Date, _ format: String) -> String {
         let formatter = DateFormatter()
         formatter.locale = Locale(identifier: "en_US_POSIX")
-        formatter.dateFormat = "yyyy-MM-dd-HHmm"
-        return "Distanto-log-\(formatter.string(from: date)).log"
+        formatter.dateFormat = format
+        return formatter.string(from: date)
     }
 
-    /// `index` 0 is the newest log.
-    public func url(index: Int) -> URL {
-        directory.appending(path: index == 0 ? "last-session.log" : "last-session.\(index).log")
+    /// The logs, the newest first.
+    public func all() -> [URL] {
+        let files =
+            (try? FileManager.default.contentsOfDirectory(
+                at: directory, includingPropertiesForKeys: [.contentModificationDateKey])) ?? []
+        // By when they were written: the local time in the name may go back (another time zone). Then by
+        // the name (without the extension: "…-001" is later).
+        return files.filter { $0.lastPathComponent.hasPrefix(Self.prefix) && $0.pathExtension == "log" }
+            .map { file in
+                let written = try? file.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate
+                return (file, written ?? .distantPast, file.deletingPathExtension().lastPathComponent)
+            }
+            .sorted { ($0.1, $0.2) > ($1.1, $1.2) }
+            .map(\.0)
     }
 
-    /// Shifts the existing logs by one (dropping the oldest) and creates an empty newest log.
-    public func startNew() throws -> FileHandle {
+    /// Creates an empty log and deletes the oldest ones over the limit.
+    /// - Parameter inUse: the logs of connections that run or are shown; they are never deleted.
+    public func startNew(at date: Date = Date(), inUse: Set<URL> = []) throws -> (url: URL, handle: FileHandle) {
         let files = FileManager.default
         try files.createDirectory(at: directory, withIntermediateDirectories: true)
-        try? files.removeItem(at: url(index: keep - 1))
-        for index in stride(from: keep - 2, through: 0, by: -1) where files.fileExists(atPath: path(index)) {
-            try files.moveItem(at: url(index: index), to: url(index: index + 1))
+        renameFormerLogs()
+        let name = Self.prefix + Self.formatted(date, "yyyy-MM-dd-HHmmss")
+        // Two connections may start (or fail) within a second.
+        var url = directory.appending(path: "\(name).log")
+        var number = 1
+        while files.fileExists(atPath: url.path(percentEncoded: false)) {
+            url = directory.appending(path: "\(name)-\(String(format: "%03d", number)).log")
+            number += 1
         }
-        guard files.createFile(atPath: path(0), contents: nil) else {
+        guard files.createFile(atPath: url.path(percentEncoded: false), contents: nil) else {
             throw CocoaError(.fileWriteUnknown)
         }
-        return try FileHandle(forWritingTo: latest)
+        let handle = try FileHandle(forWritingTo: url)
+        let used = Set(inUse.map(\.lastPathComponent))
+        // Never the new one, whatever the clock said when the others were written.
+        let others = all().filter { $0.lastPathComponent != url.lastPathComponent }
+        for old in others.dropFirst(keep - 1) where !used.contains(old.lastPathComponent) {
+            try? files.removeItem(at: old)
+        }
+        try? files.removeItem(at: latest)
+        try? files.createSymbolicLink(
+            atPath: latest.path(percentEncoded: false), withDestinationPath: url.lastPathComponent)
+        return (url, handle)
     }
 
-    private func path(_ index: Int) -> String {
-        url(index: index).path(percentEncoded: false)
+    /// The logs of an older version get names of the current kind, by when they were written.
+    private func renameFormerLogs() {
+        let files = FileManager.default
+        let keys: Set<URLResourceKey> = [.isRegularFileKey, .contentModificationDateKey]
+        let found = (try? files.contentsOfDirectory(at: directory, includingPropertiesForKeys: Array(keys))) ?? []
+        for file in found
+        where file.lastPathComponent.hasPrefix(Self.formerPrefix) && file.pathExtension == "log" {
+            // Not the link to the newest log.
+            guard let values = try? file.resourceValues(forKeys: keys), values.isRegularFile == true,
+                let written = values.contentModificationDate
+            else { continue }
+            let name = Self.prefix + Self.formatted(written, "yyyy-MM-dd-HHmmss") + ".log"
+            do {
+                try files.moveItem(at: file, to: directory.appending(path: name))
+            } catch {
+                try? files.removeItem(at: file)  // written in the same second as another one
+            }
+        }
     }
 }

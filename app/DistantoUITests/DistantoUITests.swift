@@ -295,7 +295,8 @@ final class DistantoUITests: XCTestCase {
             XCTAssertTrue(app.buttons[button].isHittable, button)
         }
         app.buttons["toolbar.log"].click()
-        XCTAssertTrue(app.windows["Connection Log"].waitForExistence(timeout: 5))
+        // Whose log it is: several connections may be open.
+        XCTAssertTrue(app.windows["Connection Log – Office"].waitForExistence(timeout: 5))
         app.typeKey("w", modifierFlags: .command)
         app.buttons["toolbar.shortcuts"].click()
         XCTAssertTrue(app.windows["Keyboard Shortcuts"].waitForExistence(timeout: 5))

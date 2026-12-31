@@ -35,3 +35,13 @@ func systemKill(_ pid: pid_t, _ signal: Int32) -> Int32 {
 func systemForceKill(_ pid: pid_t) -> Int32 {
     systemKill(pid, SIGKILL)
 }
+
+func systemSend(_ socket: Int32, _ buffer: UnsafeRawPointer?, _ count: Int, _ flags: Int32) -> Int {
+    #if canImport(Darwin)
+        Darwin.send(socket, buffer, count, flags)
+    #elseif canImport(Glibc)
+        Glibc.send(socket, buffer, count, flags)
+    #else
+        Musl.send(socket, buffer, count, flags)
+    #endif
+}

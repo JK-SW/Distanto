@@ -11,8 +11,6 @@ public enum AppAlert: Identifiable, Hashable, Sendable {
     case profilesFromNewerVersion
     case profilesNotSaved
     case rdpUnreadable
-    /// A file opened from outside while a connection starts or runs.
-    case rdpDuringConnection
     /// A file opened from outside while the connection editor is open.
     case rdpWhileEditing
     case noMiddleware

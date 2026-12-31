@@ -48,10 +48,6 @@ extension ConnectionLogTests {
                 "com.freerdp.core.gateway.rdg_sc",
                 "[sc_pkcs11_open]: C_OpenSession(slot 0) failed 0x00000030, trying once more"
             ),
-            (
-                "com.freerdp.smartcardlogon",
-                "[smartcard_recover_card]: the smart card in reader 'Reader 1' is used by another program, waiting"
-            ),
         ] {
             _ = log.consume(Log.line("INFO", tag, text))
         }

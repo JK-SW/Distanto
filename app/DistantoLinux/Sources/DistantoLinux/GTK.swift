@@ -62,6 +62,49 @@ func onItemsChanged(_ list: OpaquePointer?, _ action: @escaping @MainActor () ->
         releaseAction, GConnectFlags(rawValue: 0))
 }
 
+/// `pressed` of a click gesture (which click in a row, where).
+private typealias Pressed = @convention(c) (gpointer?, gint, gdouble, gdouble, gpointer?) -> Void
+private let doubleClickSignal: Pressed = { _, count, _, _, data in
+    guard count == 2 else { return }
+    let action = Int(bitPattern: data)
+    MainActor.assumeIsolated { run(action, argument: 0) }
+}
+
+/// Calls `action` on a double click on the widget (its single clicks still work).
+@MainActor
+func onDoubleClick(_ widget: Widget?, _ action: @escaping @MainActor () -> Void) {
+    let gesture = gtk_gesture_click_new()
+    let box = Unmanaged.passRetained(SignalAction { _ in action() }).toOpaque()
+    g_signal_connect_data(
+        UnsafeMutableRawPointer(gesture), "pressed", unsafeBitCast(doubleClickSignal, to: GCallback.self), box,
+        releaseAction, GConnectFlags(rawValue: 0))
+    gtk_widget_add_controller(widget, gesture)
+}
+
+/// `close-request` of a window: whether it stays open.
+private typealias CloseRequest = @convention(c) (gpointer?, gpointer?) -> gboolean
+private let closeRequestSignal: CloseRequest = { _, data in
+    let question = Int(bitPattern: data)
+    return MainActor.assumeIsolated {
+        guard let data = UnsafeMutableRawPointer(bitPattern: question) else { return 0 }
+        return Unmanaged<CloseQuestion>.fromOpaque(data).takeUnretainedValue().staysOpen() ? 1 : 0
+    }
+}
+
+@MainActor
+private final class CloseQuestion {
+    let staysOpen: @MainActor () -> Bool
+    init(_ staysOpen: @escaping @MainActor () -> Bool) { self.staysOpen = staysOpen }
+}
+
+/// Asks `staysOpen` when the user closes the window (kept as long as the app runs).
+@MainActor
+func onCloseRequest(_ window: Widget?, staysOpen: @escaping @MainActor () -> Bool) {
+    g_signal_connect_data(
+        window, "close-request", unsafeBitCast(closeRequestSignal, to: GCallback.self),
+        Unmanaged.passRetained(CloseQuestion(staysOpen)).toOpaque(), nil, GConnectFlags(rawValue: 0))
+}
+
 @MainActor
 private func run(_ action: Int, argument: Int) {
     guard let data = UnsafeMutableRawPointer(bitPattern: action) else { return }

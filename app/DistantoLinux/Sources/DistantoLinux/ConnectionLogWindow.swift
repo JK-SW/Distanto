@@ -24,6 +24,8 @@ final class ConnectionLogWindow {
     /// What the lists show: updated only when it changed (the details: only the new lines added).
     private var drawnEvents: [ConnectionLog.Entry] = []
     private var drawnLines: ClosedRange<Int>?
+    /// The connection whose log they are.
+    private var drawnConnection: UUID?
 
     init(model: AppModel) {
         self.model = model
@@ -41,7 +43,6 @@ final class ConnectionLogWindow {
         }
         let window = adw_window_new()
         self.window = window
-        gtk_window_set_title(cast(window), LogWindow.title.translated())
         gtk_window_set_default_size(cast(window), 760, 520)
         gtk_window_set_hide_on_close(cast(window), 1)
         // Not destroyed with the main window (it would be gone under this one): hidden, it stays.
@@ -166,6 +167,13 @@ final class ConnectionLogWindow {
         let session = model.session
         let entries = session.eventEntries
         let hasLog = session.hasLog
+        let connection = model.selectedProfile
+        gtk_window_set_title(
+            cast(window), LogWindow.windowTitle(LogWindow.title.translated(), connection: connection?.name))
+        if drawnConnection != connection?.id {
+            drawnConnection = connection?.id
+            drawnLines = nil  // the lines of each log are numbered from the start
+        }
         if importantOnly {
             if entries != drawnEvents {
                 let follow = showsEnd(eventsScroll)

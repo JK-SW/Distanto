@@ -25,12 +25,16 @@ final class MainWindow {
     private var drawnTile: CardTile?
     /// An alert dialog is open: the next alert waits until it closes.
     var alertOpen = false
-    /// What a running connection (or one being prepared) locks: the selected connection must not change.
-    private var lockedWhileBusy: [Widget?] = []
-    private var editButtons: [Widget?] = []
+    /// The listed connections' rows: what changes in them while connections run.
+    private var rows: [ConnectionRow] = []
+    /// Closing the window quits; with connections open it asks, then waits for the clients to end.
+    var quit = PendingQuit()
+    var quitQuestionOpen = false
     /// The buttons of the shown notices (a module problem, a failure's action, a connection without
-    /// a gateway), locked like the others.
+    /// a gateway), locked while the selected connection runs.
     var noticeButtons: [Widget?] = []
+    /// Those that connect again after a failure.
+    var failureButtons: [Widget?] = []
     /// The main menu on the sidebar and on the welcome (the visible one opens with F10).
     var menuButtons: (sidebar: Widget?, welcome: Widget?)
     /// Connect, Cancel or Disconnect of the shown connection (it gets the focus back after drawing).
@@ -39,6 +43,15 @@ final class MainWindow {
     var cardSpinner: Widget?
     private var editorDialog: ProfileEditorDialog?
     private lazy var logWindow = ConnectionLogWindow(model: model)
+
+    private struct ConnectionRow {
+        let profile: ConnectionProfile
+        let row: Widget?
+        let mark: Widget?
+        let edit: Widget?
+        /// What it shows (drawn again only when it changes).
+        var status: ConnectionRowStatus?
+    }
 
     private enum Content: Equatable {
         case welcome(Welcome.CardStep, StatusTone, ModuleProblem?)
@@ -100,6 +113,7 @@ final class MainWindow {
         // From the app (a failed connection's details) and from the remote desktop's title bar.
         model.openLogWindow = { [weak self] in self?.showLog() }
         model.onShowLog = { [weak self] in self?.logWindow.present(over: nil) }
+        followDesktops(from: window)
         redrawPicturesOnStyleChanges()
         update()
         followEditor()
@@ -136,6 +150,7 @@ final class MainWindow {
     private func draw() {
         if listed != model.profiles { fillList() }
         selectListedRow()
+        showRowStatuses()
         let readiness = model.cardReadiness
         let tile = CardTile(readiness: readiness, active: model.isCardActive, checking: model.cards.isChecking)
         if tile != drawnTile { drawCardTile(tile) }
@@ -143,6 +158,7 @@ final class MainWindow {
         if shown != drawnContent {
             drawnContent = shown
             noticeButtons = []
+            failureButtons = []
             // Drawing anew replaces the button: one a user stands on (Cancel during the steps) keeps the focus.
             let hadFocus = mainButton.map { gtk_widget_has_focus($0) != 0 } ?? false
             mainButton = nil
@@ -162,9 +178,7 @@ final class MainWindow {
             if hadFocus, let mainButton { gtk_widget_grab_focus(mainButton) }
         }
         showCardActivity()
-        for button in lockedWhileBusy + editButtons + noticeButtons {
-            gtk_widget_set_sensitive(button, model.isBusy ? 0 : 1)
-        }
+        enableNoticeButtons()
         showAlert()
     }
 
@@ -200,10 +214,9 @@ final class MainWindow {
             return .welcome(Welcome.CardStep(readiness, locale: Texts.locale), readiness.stepTone, problem)
         }
         guard let profile = model.selectedProfile, let shown = model.connectionDetail else { return nil }
-        let session = model.session
-        let button = SessionButton(phase: session.phase, running: session.isRunning)
+        let button = model.sessionButton
         // Like the macOS app: Connect when ready, Cancel and Disconnect until the client is stopping.
-        let enabled = button == .connect ? model.isReadyToConnect : !session.isStopping
+        let enabled = button == .connect ? model.isReadyToConnect : !model.session.isStopping
         var failureContext: FailureContext?
         if case .failed = shown.session { failureContext = model.failureContext }
         let summary =
@@ -212,7 +225,7 @@ final class MainWindow {
         return .detail(
             Detail(
                 profile: profile, content: shown, summary: summary, button: button, enabled: enabled,
-                failureContext: failureContext))
+                showsDesktopButton: model.selectedDesktop != nil, failureContext: failureContext))
     }
 
     private func draw(_ content: Content) -> Widget? {
@@ -247,7 +260,6 @@ final class MainWindow {
         gtk_widget_set_tooltip_text(importFile, ConnectionCommand.importRDPFile.title.translated())
         on(newConnection, "clicked") { [weak self] in self?.model.beginNewProfile() }
         on(importFile, "clicked") { [weak self] in self?.chooseRDPFile() }
-        lockedWhileBusy = [newConnection, importFile]
         let actions = box(GTK_ORIENTATION_HORIZONTAL, spacing: 6, [styled(newConnection, "flat"), importFile])
         let bottom = margins(box(GTK_ORIENTATION_VERTICAL, spacing: 6, [tile, actions]), vertical: 8, horizontal: 8)
 
@@ -265,7 +277,7 @@ final class MainWindow {
     private func fillList() {
         listed = model.profiles
         gtk_list_box_remove_all(cast(list))
-        editButtons = []
+        rows = []
         for profile in listed {
             let row = adw_action_row_new()
             adw_preferences_row_set_title(cast(row), profile.name)
@@ -276,9 +288,31 @@ final class MainWindow {
             gtk_widget_set_valign(edit, GTK_ALIGN_CENTER)
             gtk_widget_set_tooltip_text(edit, ConnectionCommand.editConnection.title.translated())
             on(edit, "clicked") { [weak self] in self?.model.beginEditing(profile) }
+            let mark = icon("media-record-symbolic", size: 8)
+            gtk_widget_set_visible(mark, 0)
+            adw_action_row_add_suffix(cast(row), mark)
             adw_action_row_add_suffix(cast(row), edit)
-            editButtons.append(edit)
+            // Shows the connection's remote desktop, or connects.
+            onDoubleClick(row) { [weak self] in self?.model.open(profile.id) }
+            rows.append(ConnectionRow(profile: profile, row: row, mark: mark, edit: edit))
             gtk_list_box_append(cast(list), row)
+        }
+    }
+
+    /// How each connection is doing, below its computer and as a colored dot; a running one must not
+    /// be edited.
+    private func showRowStatuses() {
+        for index in rows.indices {
+            let shown = rows[index]
+            gtk_widget_set_sensitive(shown.edit, model.isActive(shown.profile) ? 0 : 1)
+            let status = model.rowStatus(of: shown.profile.id)
+            guard status != shown.status else { continue }
+            rows[index].status = status
+            let computer = shown.profile.computer.description
+            adw_action_row_set_subtitle(cast(shown.row), computer + (status.map { "\n" + $0.title.translated() } ?? ""))
+            gtk_widget_set_visible(shown.mark, status == nil ? 0 : 1)
+            if let old = shown.status { gtk_widget_remove_css_class(shown.mark, old.tone.styleClass) }
+            if let status { gtk_widget_add_css_class(shown.mark, status.tone.styleClass) }
         }
     }
 
@@ -332,14 +366,14 @@ final class MainWindow {
 
     func connectButton(_ kind: SessionButton, enabled: Bool) -> Widget? {
         let button = styled(gtk_button_new_with_label(kind.title.translated()), "pill")
-        if kind == .connect { gtk_widget_add_css_class(button, "suggested-action") }
+        // Show Desktop is the suggested one when there is a desktop.
+        if kind == .connect, model.selectedDesktop == nil { gtk_widget_add_css_class(button, "suggested-action") }
         gtk_widget_set_size_request(button, 280, 44)
         gtk_widget_set_halign(button, GTK_ALIGN_CENTER)
         gtk_widget_set_sensitive(button, enabled ? 1 : 0)
         mainButton = button
         on(button, "clicked") { [weak self] in
-            guard let self else { return }
-            if kind == .connect { model.connect() } else { model.session.stop() }
+            if kind == .connect { self?.model.connect() } else { self?.model.stopSelected() }
         }
         return button
     }

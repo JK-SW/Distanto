@@ -42,18 +42,18 @@ extension AppModel {
     }
 
     /// Automatic security remembers what the computer chose (see `SecurityPlan`).
-    public func rememberNegotiatedSecurity() {
-        guard let lastAttempt, lastAttempt.security.remembersOutcome, let method = session.negotiatedSecurity else {
-            return
-        }
+    func rememberNegotiatedSecurity(of session: ConnectionSession) {
+        guard let lastAttempt = session.lastAttempt, lastAttempt.security.remembersOutcome,
+            let method = session.controller.negotiatedSecurity
+        else { return }
         logger.info("Connection security negotiated: \(public: method.rawValue)")
         securityMemory.remember(lastAttempt.security.remembering(method, at: Date()), for: lastAttempt.profile)
     }
 
     /// What is remembered after a failed connection (`SecurityPlan.outcome`); a weaker method only
     /// when the user confirms it (`connectWithWeakerSecurity`), never unnoticed.
-    public func securityOutcome(_ end: SessionEnd) {
-        guard let lastAttempt, case .failed(let failure) = end else { return }
+    func securityOutcome(_ end: SessionEnd, of session: ConnectionSession) {
+        guard let lastAttempt = session.lastAttempt, case .failed(let failure) = end else { return }
         // The computer requires NLA: look for the root CA again at once.
         if lastAttempt.security.requiresNLAWithoutAnchor(after: failure) { pkinitLookupFailed = [] }
         switch lastAttempt.security.outcome(of: failure) {
@@ -66,6 +66,11 @@ extension AppModel {
             logger.info("NLA failed with automatic security: the next attempts go without it")
             securityMemory.rememberNLAFailed(for: lastAttempt.profile, at: Date())
         }
+    }
+
+    /// The selected connection's last attempt.
+    public var lastAttempt: (profile: ConnectionProfile, security: SecurityPlan)? {
+        session(of: selectedProfile?.id)?.lastAttempt
     }
 
     /// The last attempt is the selected connection, unchanged (an action on its failure is meant for it).
@@ -120,9 +125,11 @@ extension AppModel {
     /// The user wants to try NLA again.
     public func tryNLAAgain() {
         guard requiresFailedNLA, let lastAttempt else { return }
+        connect()
+        guard isBusy else { return }  // it did not start
+        // Before the method is chosen (`prepare` runs after this).
         logger.info("NLA tried again by the user")
         securityMemory.forgetNLAFailed(for: lastAttempt.profile)
-        connect()
     }
 
     /// The computer's certificate changed and the user may trust the new one (same connection).
@@ -142,12 +149,15 @@ extension AppModel {
     /// round of methods the computer refuses), or, if the client did not say which, it chooses again.
     public func connectWithWeakerSecurity() {
         guard securityWeakened, let lastAttempt else { return }
+        let offered = session.computerOffers
+        connect()
+        guard isBusy else { return }  // it did not start
+        // Before the method is chosen (`prepare` runs after this).
         logger.info("Weaker connection security accepted by the user")
         securityMemory.forget(for: lastAttempt.profile)
-        if let offered = session.computerOffers {
+        if let offered {
             securityMemory.remember(RememberedSecurity(method: offered, date: Date()), for: lastAttempt.profile)
         }
-        connect()
     }
 
     /// The user trusts the computer's new certificate (after `computerCertificateChanged`).

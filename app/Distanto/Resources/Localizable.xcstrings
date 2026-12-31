@@ -52,6 +52,89 @@
         }
       }
     },
+    "%lld connections will be closed.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld connection will be closed."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld connections will be closed."
+                }
+              }
+            }
+          }
+        },
+        "cs": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Ukončí se %lld připojení."
+                }
+              },
+              "few": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Ukončí se %lld připojení."
+                }
+              },
+              "many": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Ukončí se %lld připojení."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Ukončí se %lld připojení."
+                }
+              }
+            }
+          }
+        },
+        "sk": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Ukončí sa %lld pripojenie."
+                }
+              },
+              "few": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Ukončia sa %lld pripojenia."
+                }
+              },
+              "many": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Ukončí sa %lld pripojenia."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Ukončí sa %lld pripojení."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "A reconnection attempt failed: %@": {
       "extractionState": "manual",
       "localizations": {
@@ -218,6 +301,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "Vo Windows došlo k chybe a relácia skončila"
+          }
+        }
+      }
+    },
+    "Another connection or program is using the card": {
+      "extractionState": "manual",
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kartu právě používá jiné připojení nebo program"
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kartu práve používa iné pripojenie alebo program"
+          }
+        }
+      }
+    },
+    "Another connection or program is using the card. Waiting…": {
+      "extractionState": "manual",
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kartu právě používá jiné připojení nebo program. Čeká se…"
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kartu práve používa iné pripojenie alebo program. Čaká sa…"
           }
         }
       }
@@ -1377,6 +1494,23 @@
         }
       }
     },
+    "Connecting continues by itself as soon as the card is free.": {
+      "extractionState": "manual",
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Připojování bude samo pokračovat, jakmile bude karta volná."
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pripájanie bude samo pokračovať, hneď ako bude karta voľná."
+          }
+        }
+      }
+    },
     "Connecting…": {
       "extractionState": "manual",
       "localizations": {
@@ -1683,6 +1817,23 @@
         }
       }
     },
+    "Disconnect %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Odpojit %@"
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Odpojiť %@"
+          }
+        }
+      }
+    },
     "Disconnect from the remote desktop?": {
       "extractionState": "manual",
       "localizations": {
@@ -1696,23 +1847,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Odpojiť od vzdialenej plochy?"
-          }
-        }
-      }
-    },
-    "Disconnect, then open the file again.": {
-      "extractionState": "manual",
-      "localizations": {
-        "cs": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Odpojte se a pak soubor otevřete znovu."
-          }
-        },
-        "sk": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Odpojte sa a potom súbor otvorte znova."
           }
         }
       }
@@ -2342,6 +2476,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Brána"
+          }
+        }
+      }
+    },
+    "Go to the next remote desktop": {
+      "extractionState": "manual",
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Přejít na další vzdálenou plochu"
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Prejsť na ďalšiu vzdialenú plochu"
           }
         }
       }
@@ -3280,6 +3431,23 @@
         }
       }
     },
+    "Not connected": {
+      "extractionState": "manual",
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nepřipojeno"
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nepripojené"
+          }
+        }
+      }
+    },
     "Not set": {
       "extractionState": "manual",
       "localizations": {
@@ -3547,6 +3715,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Obnovujem pripojenie (pokus %lld z %lld)…"
+          }
+        }
+      }
+    },
+    "Reconnecting…": {
+      "extractionState": "manual",
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Obnovuje se…"
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Obnovuje sa…"
           }
         }
       }
@@ -3993,6 +4178,40 @@
         }
       }
     },
+    "Show Desktop": {
+      "extractionState": "manual",
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zobrazit plochu"
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zobraziť plochu"
+          }
+        }
+      }
+    },
+    "Show Distanto": {
+      "extractionState": "manual",
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zobrazit Distanto"
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zobraziť Distanto"
+          }
+        }
+      }
+    },
     "Show as": {
       "extractionState": "manual",
       "localizations": {
@@ -4023,6 +4242,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Zobraziť na"
+          }
+        }
+      }
+    },
+    "Show the Distanto window": {
+      "extractionState": "manual",
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zobrazit okno Distanto"
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zobraziť okno Distanto"
           }
         }
       }
@@ -4775,6 +5011,23 @@
         }
       }
     },
+    "The computer is already in use by the connection %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Počítač už používá připojení %@"
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Počítač už používa pripojenie %@"
+          }
+        }
+      }
+    },
     "The computer offers only weaker connection security": {
       "extractionState": "manual",
       "localizations": {
@@ -4924,6 +5177,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Obnovený certifikát počítača overil Kerberos a bol uložený."
+          }
+        }
+      }
+    },
+    "The connection %@ is using the card now. This one connects by itself once the card is free.": {
+      "extractionState": "manual",
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kartu teď používá připojení %@. Jakmile se uvolní, spustí se toto připojení."
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kartu teraz používa pripojenie %@. Hneď ako sa uvoľní, spustí sa toto pripojenie."
           }
         }
       }
@@ -5213,23 +5483,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Súbor nie je možné importovať"
-          }
-        }
-      }
-    },
-    "The file cannot be opened during a connection": {
-      "extractionState": "manual",
-      "localizations": {
-        "cs": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Soubor nelze otevřít během připojení"
-          }
-        },
-        "sk": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Súbor nie je možné otvoriť počas pripojenia"
           }
         }
       }
@@ -6285,6 +6538,57 @@
         }
       }
     },
+    "Waiting": {
+      "extractionState": "manual",
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Čeká"
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Čaká"
+          }
+        }
+      }
+    },
+    "Waiting for the PIN": {
+      "extractionState": "manual",
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Čeká na PIN"
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Čaká na PIN"
+          }
+        }
+      }
+    },
+    "Waiting in the queue": {
+      "extractionState": "manual",
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Čeká ve frontě"
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Čaká vo fronte"
+          }
+        }
+      }
+    },
     "Warning": {
       "extractionState": "manual",
       "localizations": {
@@ -6383,6 +6687,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Okno"
+          }
+        }
+      }
+    },
+    "Windows allows you one session on a computer. Disconnect that connection first.": {
+      "extractionState": "manual",
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Windows vám na jednom počítači dovolí jen jednu relaci. Nejdřív odpojte uvedené připojení."
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Windows vám na jednom počítači dovolí len jednu reláciu. Najskôr odpojte uvedené pripojenie."
           }
         }
       }

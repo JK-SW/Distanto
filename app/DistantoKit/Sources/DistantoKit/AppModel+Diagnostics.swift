@@ -12,6 +12,8 @@ extension AppModel {
             computer: profile?.computer.host ?? "", gateway: profile?.gateway?.host, name: profile?.name ?? "")
     }
 
+    nonisolated public static var cardSectionTitle: String { "Smart card" }
+
     /// - Parameters:
     ///   - readers: the readers the system lists.
     ///   - signature: describes the module's signature (the result of the check before loading).
@@ -44,7 +46,7 @@ extension AppModel {
         if let certificate = signInCertificate {
             items.append(("Sign-in certificate", Self.describe(certificate, key: key(certificate))))
         }
-        return .init("Smart card", items)
+        return .init(Self.cardSectionTitle, items)
     }
 
     public func connectionSection() -> DiagnosticReport.Section {

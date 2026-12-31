@@ -73,7 +73,7 @@ the offer to support the project:
 `CheckForNewVersions` (Bool, the switch in Settings): `false` stops the daily look for a newer version
 (`linux-version.txt` of the latest release) and its notice. The data is in
 `~/.config/distanto` (connections, the client's settings) and `~/.local/state/distanto/logs` (the logs of
-the last five connections).
+the last ten connections).
 
 The Linux app logs errors to standard error, which the desktop session's journal keeps
 (`journalctl --user`). Its other messages, which macOS does not keep by default either, are written

@@ -124,4 +124,31 @@ struct FreeRDPClientConfigTests {
         #expect(try install(scrollLikeThisMac: true).useLocalMouseScrollDirection)
         #expect(try !install(scrollLikeThisMac: false).useLocalMouseScrollDirection)
     }
+
+    @Test func connectionsHaveTheirOwnSettingsAndCommonCertificates() throws {
+        let directory = FileManager.default.temporaryDirectory.appending(path: "config-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let common = FreeRDPClientConfig(directory: directory)
+        let stored = directory.appending(path: "freerdp/server")
+        try FileManager.default.createDirectory(at: stored, withIntermediateDirectories: true)
+        try Data("pem".utf8).write(to: stored.appending(path: "pc01.example.com_3389.pem"))
+        let profile = ConnectionProfile(name: "Office", computer: try HostAddress(parsing: "pc01.example.com"))
+        let kerberos = KerberosSetup(
+            plugins: directory.appending(path: "plugins"), computer: profile.computer, gateway: nil, anchor: nil)
+        let (office, archive) = (UUID(), UUID())
+        for id in [office, archive, office] {
+            try common.forConnection(id).install(for: profile, kerberos: kerberos)
+        }
+        #expect(common.forConnection(office).kerberosConfigURL != common.forConnection(archive).kerberosConfigURL)
+        func certificate(_ id: UUID, _ name: String) -> URL {
+            common.forConnection(id).directory.appending(path: "freerdp/server/\(name)")
+        }
+        #expect(try String(contentsOf: certificate(office, "pc01.example.com_3389.pem"), encoding: .utf8) == "pem")
+        // One trusted in a connection is known in the other one, and stays when that is deleted.
+        try Data("new".utf8).write(to: certificate(office, "pc02.example.com_3389.pem"))
+        common.removeConnections(except: [archive])
+        let removed = common.forConnection(office).directory.path(percentEncoded: false)
+        #expect(!FileManager.default.fileExists(atPath: removed))
+        #expect(try String(contentsOf: certificate(archive, "pc02.example.com_3389.pem"), encoding: .utf8) == "new")
+    }
 }

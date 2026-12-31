@@ -97,16 +97,17 @@ struct AppModelTests {
         #expect(model.alert == .rdpUnreadable && model.editing == nil)
     }
 
-    @Test(.usesPreferences) func noFileIsImportedWhileConnecting() throws {
+    @Test(.usesPreferences) func aFileIsImportedAlsoWhileConnecting() throws {
         defer { cleanUp() }
         let model = model()
         let file = directory.appending(path: "office.rdp")
         try "full address:s:pc01.example.com\r\n".write(to: file, atomically: true, encoding: .utf8)
-        model.isPreparingConnection = true  // the file was chosen while a connection started
-        model.importRDP(from: file)
-        model.cannotImportRDP(named: "other.rdp")
-        #expect(model.editing == nil && model.alert == nil)
-        model.isPreparingConnection = false
+        let running = ConnectionProfile(name: "Office", computer: try HostAddress(parsing: "pc02.example.com"))
+        model.save(running)
+        model.makeSession(for: running.id).preparing = running
+        model.beginEditing(running)
+        model.delete(running)
+        #expect(model.isBusy && model.editing == nil && model.profiles == [running])
         model.importRDP(from: file)
         #expect(model.editing?.computer == "pc01.example.com")
     }
@@ -116,11 +117,6 @@ struct AppModelTests {
         let model = model()
         let file = directory.appending(path: "office.rdp")
         try "full address:s:pc01.example.com\r\n".write(to: file, atomically: true, encoding: .utf8)
-        model.isPreparingConnection = true
-        model.open(rdpFile: file)
-        #expect(model.editing == nil && model.alert == .rdpDuringConnection)
-        model.isPreparingConnection = false
-        model.alert = nil
         model.isImportingRDP = true  // Import's file dialog was open
         model.open(rdpFile: file)
         #expect(model.editing?.computer == "pc01.example.com" && model.alert == nil && !model.isImportingRDP)

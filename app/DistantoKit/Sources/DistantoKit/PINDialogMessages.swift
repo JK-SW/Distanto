@@ -21,6 +21,10 @@ public enum PINDialogMessages {
     /// The environment variable with the session ID.
     public static let sessionVariable = "DISTANTO_PIN_SESSION"
 
+    /// The connection's name and computer, shown in the dialog.
+    public static let connectionVariable = "DISTANTO_PIN_CONNECTION"
+    public static let computerVariable = "DISTANTO_PIN_COMPUTER"
+
     public static func newSessionID() -> String {
         UUID().uuidString
     }
@@ -28,6 +32,15 @@ public enum PINDialogMessages {
     /// The session ID of the environment, if it holds a usable one.
     public static func sessionID(in environment: [String: String]) -> String? {
         environment[sessionVariable].flatMap { UUID(uuidString: $0)?.uuidString }
+    }
+
+    /// The name of the connection the PIN is for (several may be open), as the dialog shows it above
+    /// the computer (`host`); `nil` when it would say the same.
+    public static func connection(in environment: [String: String], host: String?) -> String? {
+        guard let name = environment[connectionVariable], !name.isEmpty else { return nil }
+        guard let host else { return name }
+        let same = [host, environment[computerVariable]].contains { $0?.lowercased() == name.lowercased() }
+        return same ? nil : name
     }
 
     /// The notification came from the dialog of `session`.
