@@ -8,9 +8,18 @@ verze se číslují podle [Semantic Versioning](https://semver.org/lang/cs/). Ak
 ### Opraveno
 - Mac: karta nebo token, které po probuzení počítače přestaly odpovídat, se samy obnoví. Už je není potřeba
   vytahovat a znovu zasouvat.
+- Mac: karta, která po probuzení počítače přestala odpovídat, se obnoví i v připojené vzdálené ploše. Dřív Windows
+  hlásily chybu komunikace s kartou.
 - Mac: když se vzdálená plocha po probuzení počítače obnovuje, nevadí jí karta, která přestala odpovídat. Dřív se
   obnovení nepodařilo a bylo potřeba připojit se znovu.
-- Mac: když systém nevydá certifikáty z vložené karty, Distanto si je přečte přímo přes software karty.
+- Mac: když systém nevydá certifikáty z vložené karty, Distanto si je přečte přímo přes software karty. Začne s tím
+  nejpozději po 10 sekundách.
+- Připojení počká na kartu, kterou zrovna používá jiný program. Dřív skončilo hlášením, že na kartě není certifikát.
+- Krátká porucha čtení karty před ověřením PINu už připojení neukončí. PIN se přitom nikdy neposílá znovu.
+- Mac: uspání počítače už nezpůsobí zbytečný reset karty, se kterou pracuje vzdálená plocha.
+- Zamčená vzdálená plocha se už nezasekne při čtení karty, když ji používá víc programů najednou.
+- Mac: po probuzení počítače se karta neresetuje, dokud vzdálená plocha znovu nekomunikuje.
+- Zamčená vzdálená plocha už po resetu karty jiným programem nehlásí, že na kartě není certifikát.
 - Problém s kartou se ukazuje jen jednou. Chyba posledního připojení „Na kartě nebyl nalezen certifikát“ zmizí,
   jakmile karta zase funguje.
 - Mac: po zasunutí karty nebo tokenu se hned ukáže „Načítám kartu…“, dřív to někdy chvíli trvalo.

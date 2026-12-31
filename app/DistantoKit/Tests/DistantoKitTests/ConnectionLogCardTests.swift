@@ -35,6 +35,29 @@ extension ConnectionLogTests {
         #expect(log.consume(noService) == .error)
     }
 
+    /// What the client solved itself is told as information only: not listed.
+    @Test func problemsTheClientSolvedAreNotListed() {
+        var log = ConnectionLog()
+        _ = log.consume(Log.gdiInit)
+        for (tag, text) in [
+            (
+                "com.freerdp.utils.smartcard.call",
+                "[smartcard_transmit]: command with protocol 0 refused, sending it with the card's protocol 1"
+            ),
+            (
+                "com.freerdp.core.gateway.rdg_sc",
+                "[sc_pkcs11_open]: C_OpenSession(slot 0) failed 0x00000030, trying once more"
+            ),
+            (
+                "com.freerdp.smartcardlogon",
+                "[smartcard_recover_card]: the smart card in reader 'Reader 1' is used by another program, waiting"
+            ),
+        ] {
+            _ = log.consume(Log.line("INFO", tag, text))
+        }
+        #expect(log.entries.map(\.event) == [.desktopShown])
+    }
+
     /// Only changes are listed; the card is in the reader when connecting.
     @Test func cardRemovedAndInserted() {
         var log = ConnectionLog()
