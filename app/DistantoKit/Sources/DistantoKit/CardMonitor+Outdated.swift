@@ -1,6 +1,7 @@
 extension CardMonitor {
     /// After every event about the cards.
     func settle() {
+        if awaitsFirstAnswer { awaitsFirstAnswer = platform.awaitsCertificates() }
         expectCertificates()
         stopOutdatedCheck()
     }

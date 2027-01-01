@@ -43,6 +43,8 @@ verze se číslují podle [Semantic Versioning](https://semver.org/lang/cs/). Ak
 - Zamčená vzdálená plocha už po resetu karty jiným programem nehlásí, že na kartě není certifikát.
 - Problém s kartou se ukazuje jen jednou. Chyba posledního připojení „Na kartě nebyl nalezen certifikát“ zmizí,
   jakmile karta zase funguje.
+- Mac: když software karty po svém pádu systému neodpovídá, okno Distanto se ukáže hned a nezamrzne. Certifikáty si
+  pak Distanto přečte přímo přes software karty.
 - Mac: po zasunutí karty nebo tokenu se hned ukáže „Načítám kartu…“, dřív to někdy chvíli trvalo.
 - Po vytažení karty během jejího načítání se kolečko hned zastaví a karta zasunutá znovu na nic nečeká.
 - Vytažení karty během její kontroly už nezpůsobí hlášení, že se Distanto neočekávaně ukončilo.

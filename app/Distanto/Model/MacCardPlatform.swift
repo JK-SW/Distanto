@@ -17,10 +17,12 @@ extension CardPlatform {
             let demoCard: DemoCard? = nil
         #endif
         let logger = AppLogger.unified(category: "card")
+        let certificates = SystemCertificates(read: MacCardWatch.readCertificates)
         var platform = CardPlatform(
-            readCertificates: MacCardWatch.readCertificates,
-            watch: { report in MacCardWatch(logger: logger, report: report) },
+            readCertificates: { certificates.certificates },
+            watch: { report in MacCardWatch(certificates: certificates, logger: logger, report: report) },
             checkExecutable: Bundle.main.executableURL, logger: logger, demoCard: demoCard)
+        platform.awaitsCertificates = { !certificates.hasAnswered }
         platform.certificatesFromModule = MacCardWatch.certificates(readThroughModule:)
         platform.systemWithholdsCertificates = { MacCardWatch.systemWithholdsCertificates() }
         platform.canResetCards = true
@@ -34,38 +36,50 @@ private final class MacCardWatch {
     private let watcher = TKTokenWatcher()
     private let readers = CardReaderWatcher()
     private var observers: [any NSObjectProtocol] = []
+    private let certificates: SystemCertificates
     private let logger: AppLogger
 
-    init(logger: AppLogger, report: @escaping @MainActor @Sendable (CardEvent) -> Void) {
+    init(
+        certificates: SystemCertificates, logger: AppLogger,
+        report: @escaping @MainActor @Sendable (CardEvent) -> Void
+    ) {
+        self.certificates = certificates
         self.logger = logger
+        certificates.onChange = { report(.tokensChanged) }
+        certificates.refresh()
         readers.onChange = { present in report(.cardInSomeReader(present)) }
         readers.onReaderChange = { reader, present in report(.reader(reader, cardIn: present)) }
         // CryptoTokenKit calls its handlers on an XPC queue: they must not be main actor isolated
         // (Swift would trap), so they are explicitly @Sendable and hop to the main actor.
         watcher.setInsertionHandler { @Sendable [weak self] tokenID in
-            Task { @MainActor in self?.tokenInserted(tokenID, report: report) }
+            Task { @MainActor in self?.tokenInserted(tokenID) }
         }
         observers.append(
             NSWorkspace.shared.notificationCenter.addObserver(
                 forName: NSWorkspace.didWakeNotification, object: nil, queue: .main
             ) { @Sendable _ in
-                Task { @MainActor in report(.wokeUp) }
+                Task { @MainActor in
+                    // The cards may have been changed meanwhile: what was known before sleeping must not
+                    // be checked and confirmed as the cards now.
+                    certificates.refresh(within: .seconds(10)) { report(.wokeUp) }
+                }
             })
     }
 
-    private func tokenInserted(_ tokenID: String, report: @escaping @MainActor @Sendable (CardEvent) -> Void) {
+    private func tokenInserted(_ tokenID: String) {
         logger.info("Token inserted: \(public: tokenID)")
-        let logger = logger
+        let (logger, certificates) = (logger, certificates)
         watcher.addRemovalHandler(
             { @Sendable removed in
                 Task { @MainActor in
                     logger.info("Token removed: \(public: removed)")
-                    report(.tokensChanged)
+                    certificates.tokenRemoved(removed)
                 }
             }, forTokenID: tokenID)
-        report(.tokensChanged)
+        certificates.refresh()
     }
 
+    /// Blocks until the card's software answers (`SystemCertificates`): never on the main actor.
     nonisolated static func readCertificates() -> [CardCertificate] {
         let query: [String: Any] = [
             kSecClass as String: kSecClassIdentity,

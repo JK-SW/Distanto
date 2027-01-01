@@ -14,8 +14,12 @@ public enum CardEvent: Sendable {
 
 /// What the card monitor needs from the platform.
 public struct CardPlatform: Sendable {
-    /// The certificates with a private key on all inserted cards, read without the PIN.
+    /// The certificates with a private key on all inserted cards, read without the PIN. Must not block:
+    /// the last ones known; newer ones are reported as `CardEvent.tokensChanged`.
     public var readCertificates: @MainActor @Sendable () -> [CardCertificate]
+    /// The certificates are not known yet, the system has not answered since the start: a card is being
+    /// read, not missing.
+    public var awaitsCertificates: @MainActor @Sendable () -> Bool = { false }
     /// Starts reporting the events; what it returns keeps the watching going (kept by the monitor).
     public var watch: @MainActor @Sendable (@escaping @MainActor @Sendable (CardEvent) -> Void) -> AnyObject?
     /// The app's executable, run with `CardMonitor.checkArgument` to check a card in its own process.
