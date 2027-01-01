@@ -186,6 +186,10 @@ public final class AppModel {
         store = platform.profiles
         securityMemory = platform.securityMemory
         clientConfig = platform.clientConfig
+        // Already at the start, not only with the next change or connection.
+        for folder in [store?.fileURL.deletingLastPathComponent(), platform.session.logFiles.directory] {
+            if let folder { AppDirectories.makePrivate(folder) }
+        }
         load()
         refreshMiddleware()
         checkGateway(force: true)  // also when launched in the background (no activation)

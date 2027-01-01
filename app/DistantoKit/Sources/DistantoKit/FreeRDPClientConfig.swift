@@ -140,8 +140,7 @@ public struct FreeRDPClientConfig: Sendable {
         let config = SDLConfig(useLocalMouseScrollDirection: profile.input.scrollLikeThisMac)
         let encoder = JSONEncoder()
         encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
-        try FileManager.default.createDirectory(
-            at: sdlConfigURL.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try AppDirectories.createPrivate(sdlConfigURL.deletingLastPathComponent())
         try encoder.encode(config).write(to: sdlConfigURL, options: .atomic)
         let fileManager = FileManager.default
         try linkSharedCertificates()
@@ -166,7 +165,7 @@ public struct FreeRDPClientConfig: Sendable {
     private func linkSharedCertificates() throws {
         guard let sharedCertificates else { return }
         let files = FileManager.default
-        try files.createDirectory(at: sharedCertificates, withIntermediateDirectories: true)
+        try AppDirectories.createPrivate(sharedCertificates)
         let link = certificatesURL.path(percentEncoded: false).trimmingSuffix("/")
         let target = sharedCertificates.path(percentEncoded: false).trimmingSuffix("/")
         if let current = try? files.destinationOfSymbolicLink(atPath: link) {

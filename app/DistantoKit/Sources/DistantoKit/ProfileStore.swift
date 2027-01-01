@@ -137,8 +137,7 @@ public struct ProfileStore: Sendable {
         let encoder = JSONEncoder()
         encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
         let data = try encoder.encode(Contents(profiles: profiles, selectedID: selectedID))
-        try FileManager.default.createDirectory(
-            at: fileURL.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try AppDirectories.createPrivate(fileURL.deletingLastPathComponent())
         try data.write(to: fileURL, options: .atomic)
     }
 
