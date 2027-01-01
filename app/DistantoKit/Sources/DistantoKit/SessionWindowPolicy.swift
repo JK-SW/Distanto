@@ -65,6 +65,27 @@ public struct SessionWindowPolicy: Equatable, Sendable {
         return wasLastUsed && !usingDistanto ? .desktop(next) : .nothing
     }
 
+    /// How long the next remote desktop waits after one ended (`AfterEnd.desktop`): macOS first removes
+    /// the Space of a full-screen desktop that closed. Distanto activated meanwhile left its menu bar
+    /// over the next desktop in full screen.
+    public static let handOverDelay: Duration = .milliseconds(800)
+
+    /// What the user has in front after that wait.
+    public enum Front: Equatable, Sendable {
+        /// The next remote desktop (macOS chose it).
+        case next
+        /// One of Distanto's own windows, also one that is just being opened.
+        case distanto
+        /// An app the user went to.
+        case chosenApp
+        /// Nothing the user asked for.
+        case other
+    }
+
+    /// Whether Distanto still hands the focus to the remote desktop `id` after that wait: not when it
+    /// ended too, or the user went to another one, to Distanto or to another app.
+    public func handsOver(to id: UUID, front: Front) -> Bool { desktopToShow == id && front == .other }
+
     /// Whether Distanto's window hides when a remote desktop comes forward: not while the user edits
     /// a connection in it.
     public static func hidesMainWindow(editing: Bool) -> Bool { !editing }
@@ -106,6 +127,37 @@ public struct SessionWindowPolicy: Equatable, Sendable {
         guard isShowingDesktop else { return .standard }
         return isActive ? .showDesktop : .nothing
     }
+}
+
+/// The next remote desktop waits for the focus after one ended (`SessionWindowPolicy.handOverDelay`).
+public struct HandOver: Equatable, Sendable {
+    /// macOS puts an app in front by itself within 45 ms after the client ended (measured); a later
+    /// change is the user's (app switcher, click, swipe to another Space).
+    static let systemChoice: Duration = .milliseconds(250)
+
+    public let desktop: UUID
+    public let ended: ContinuousClock.Instant
+    /// The user went to another app meanwhile.
+    public private(set) var userChoseApp = false
+    /// The user went to Distanto meanwhile.
+    public private(set) var userChoseDistanto = false
+
+    public init(to desktop: UUID, ended: ContinuousClock.Instant) {
+        self.desktop = desktop
+        self.ended = ended
+    }
+
+    /// An app other than Distanto and its remote desktops came forward.
+    public mutating func otherAppActivated(at time: ContinuousClock.Instant) {
+        if isUsers(at: time) { userChoseApp = true }
+    }
+
+    /// Distanto came forward; macOS may choose it by itself too (one of its windows is open).
+    public mutating func distantoActivated(at time: ContinuousClock.Instant) {
+        if isUsers(at: time) { userChoseDistanto = true }
+    }
+
+    private func isUsers(at time: ContinuousClock.Instant) -> Bool { time - ended >= Self.systemChoice }
 }
 
 /// How often the reconnect notice looks where the remote desktop window is. macOS reports moves of

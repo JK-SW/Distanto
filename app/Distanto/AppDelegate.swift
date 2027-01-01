@@ -28,6 +28,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     /// The remote desktop on its way forward while Distanto is not active yet: it gets the activation
     /// even with one of Distanto's windows open (`forwardActivation`), until a few seconds pass.
     private var openingDesktop: (id: UUID, until: ContinuousClock.Instant)?
+    /// A remote desktop ended and the next one waits for the focus (`SessionWindowPolicy.handOverDelay`):
+    /// until then Distanto brings none forward. The latest one counts.
+    private var handOver: HandOver?
     /// Over each remote desktop that reconnects.
     private var reconnectNotices: [UUID: ReconnectNotice] = [:]
     /// Quitting waits for the clients to end (`applicationShouldTerminate`).
@@ -80,9 +83,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     /// A remote desktop came forward, however the user got to it (its window, another desktop's
     /// title bar, Mission Control): the Dock icon stands for it from now on.
     @objc private func appActivated(_ notification: Notification) {
-        guard let app = notification.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication,
-            let id = model?.desktops.first(where: { $0.processID == app.processIdentifier })?.id
+        guard let app = notification.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication
         else { return }
+        guard let id = model?.desktops.first(where: { $0.processID == app.processIdentifier })?.id else {
+            if app == .current {
+                handOver?.distantoActivated(at: .now)
+            } else {
+                handOver?.otherAppActivated(at: .now)
+            }
+            return
+        }
         openingDesktop = nil
         windows.desktopUsed(id)
         hideMainWindow()
@@ -118,7 +128,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             return
         }
         let failed = if case .failed = end { true } else { false }
-        let usingDistanto = NSApp.isActive && isWindowVisible
         switch windows.sessionEnded(id, failed: failed, usingDistanto: usingDistanto) {
         case .nothing: break
         case .mainWindow:
@@ -126,16 +135,44 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             if failed, mainWindow?.isVisible != true { model?.select(id) }
             showMainWindow()
         case .desktop(let next):
-            // Only an active app can hand over the activation (also `forwardActivation`).
-            NSApp.activate()
-            showDesktop(next)
+            let started = HandOver(to: next, ended: .now)
+            handOver = started
+            Task { [weak self] in
+                try? await Task.sleep(for: SessionWindowPolicy.handOverDelay)
+                guard let self, let handOver, handOver.ended == started.ended else { return }
+                self.handOver = nil
+                finish(handOver)
+            }
         }
     }
+
+    private func finish(_ handOver: HandOver) {
+        // After the question before quitting, `applicationShouldTerminate` goes on.
+        guard !quit.isWaiting, NSApp.modalWindow == nil else { return }
+        guard windows.handsOver(to: handOver.desktop, front: front(after: handOver)) else {
+            // Distanto came forward meanwhile (Dock, a desktop chosen in its menu).
+            if NSApp.isActive { forwardActivation() }
+            return
+        }
+        // Only an active app can hand over the activation (also `forwardActivation`).
+        NSApp.activate()
+        showDesktop(handOver.desktop)
+    }
+
+    private func front(after handOver: HandOver) -> SessionWindowPolicy.Front {
+        if model?.session(of: handOver.desktop)?.controller.clientApplication?.isActive == true { return .next }
+        if openingWindow != nil || (handOver.userChoseDistanto && usingDistanto) { return .distanto }
+        return handOver.userChoseApp && !NSApp.isActive ? .chosenApp : .other
+    }
+
+    /// The user is in one of Distanto's own windows.
+    private var usingDistanto: Bool { NSApp.isActive && isWindowVisible }
 
     // MARK: Distanto's windows
 
     private func showMainWindow() {
         openingDesktop = nil
+        handOver = nil  // the next remote desktop would cover it
         if let mainWindow {
             if mainWindow.isMiniaturized { mainWindow.deminiaturize(nil) }
             mainWindow.makeKeyAndOrderFront(nil)
@@ -149,6 +186,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     /// The log button in a remote desktop window's title bar: the client let Distanto come forward
     /// (it was the active app), and the log window keeps it there (`forwardActivation`).
     private func showLog() {
+        handOver = nil
         willOpenWindow()
         model?.openLogWindow?()
         NSApp.activate()
@@ -193,7 +231,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     /// Dock or app switcher while connected: the user wants the remote desktop.
     private func forwardActivation() {
-        guard openingWindow == nil else { return }
+        guard openingWindow == nil, handOver == nil else { return }
         if let desktop = openingDesktop, NSApp.modalWindow == nil {
             openingDesktop = nil
             if desktop.until > .now { return showDesktop(desktop.id) }
@@ -206,7 +244,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationShouldHandleReopen(_: NSApplication, hasVisibleWindows _: Bool) -> Bool {
         switch windows.reopen(isActive: NSApp.isActive) {
         case .standard: return true
-        case .showDesktop: showCurrentDesktop()
+        case .showDesktop: if handOver == nil { showCurrentDesktop() }
         case .nothing: break
         }
         return false
@@ -289,7 +327,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         alert.informativeText = QuitQuestion.message(connections: model.activeSessions.count).translated()
         alert.addButton(withTitle: QuitQuestion.quit.translated())
         alert.addButton(withTitle: QuitQuestion.cancel.translated())
-        guard alert.runModal() == .alertFirstButtonReturn else { return .terminateCancel }
+        guard alert.runModal() == .alertFirstButtonReturn else {
+            // Back to the remote desktop, also when the one in front ended behind the question.
+            DispatchQueue.main.async { [weak self] in
+                MainActor.assumeIsolated { if NSApp.isActive { self?.forwardActivation() } }
+            }
+            return .terminateCancel
+        }
         let connected = model.sessions.contains(where: \.hasDesktop)
         model.stopAll()
         guard isRunning else { return .terminateNow }  // only the gateway check ran
