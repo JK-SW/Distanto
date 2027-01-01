@@ -1,0 +1,11 @@
+--- a/libfreerdp/utils/smartcard_operations.c
++++ b/libfreerdp/utils/smartcard_operations.c
+@@ -808,7 +808,7 @@
+ 		          scard_get_ioctl_string(ioControlCode, TRUE),
+ 		          scard_get_ioctl_string(ioControlCode, FALSE), ioControlCode,
+ 		          Stream_GetPosition(s), Stream_Length(s), difference);
+-		winpr_HexDump(TAG, WLOG_WARN, Stream_ConstPointer(s), difference);
++		/* Not the rest itself: it may be a part of a command with the PIN. */
+ 	}
+ 
+ 	if (Stream_GetPosition(s) > Stream_Length(s))

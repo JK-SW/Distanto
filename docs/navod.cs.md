@@ -175,7 +175,7 @@ a v souboru `~/.config/io.github.jk_sw.Distanto.plist`; smažte je, pokud je už
 - PIN se nikde neukládá. Dialog pro PIN přijme jen PIN v délce, jakou karta povoluje, a upozorní,
   když už byl dříve zadán chybný PIN nebo jde o poslední pokus. Po dobu připojení zůstává PIN jen
   v paměti klienta (pro přihlášení do Windows a obnovení po výpadku); PIN, který karta odmítne,
-  se už nikdy znovu nepoužije.
+  se už nikdy znovu nepoužije. Ani jiná otevřená plocha pak dříve zadaný PIN kartě nepošle.
 - Po dobu připojení je karta zpřístupněna vzdálenému počítači (kvůli přihlášení do Windows).
   Programy ve vzdálené relaci ji mohou používat stejně, jako by byla vložená přímo v něm.
   Po skončení práce se odpojte, případně kartu vytáhněte.
@@ -206,6 +206,7 @@ a v souboru `~/.config/io.github.jk_sw.Distanto.plist`; smažte je, pokud je už
 | Vloženou kartu nelze přečíst | Karta je ve čtečce, ale nainstalovaný software ji nezná (např. obecný OpenSC místo software od vydavatele karty), nebo jde o jinou kartu. Pokud je to vaše přihlašovací karta, nainstalujte software určený pro ni, případně kartu vytáhněte a znovu zasuňte. |
 | Chybný PIN | Zadejte správný PIN – opakované chyby kartu zablokují. |
 | Karta přihlášení odmítla | PIN mohl být chybný, nebo selhala karta či čtečka. Vytáhněte kartu, vložte ji znovu a připojte se. Opakované chybné PINy kartu zablokují. |
+| PIN je potřeba zadat znovu | Od připojení byl u karty použit chybný PIN, nebo byl PIN změněn. Distanto proto dříve zadaný PIN znovu nepoužilo, aby se karta nezablokovala. Připojte se znovu a zadejte platný PIN. |
 | Typ klíče na kartě není podporován | K bráně se lze přihlásit jen kartou s klíčem RSA. Kontaktujte IT oddělení. |
 | Bránu nelze kontaktovat | Zkontrolujte připojení k internetu a adresu brány. |
 | Připojení nemá zadanou bránu | Distanto se připojuje jen přes bránu. Klikněte na **Upravit připojení** a doplňte adresu brány. |

@@ -80,6 +80,21 @@ struct SessionLogReconnectTests {
         #expect(SessionLogParser.failure(in: absent) == nil)
     }
 
+    /// The PIN was changed while the desktop was open: the kept one is not offered (patch 0039).
+    @Test(arguments: [
+        "the card refused another connection's PIN", "the card reports wrong PINs (0x00010000)",
+        "the PIN guard cannot be read",
+    ])
+    func theKeptPINIsNotOffered(reason: String) {
+        var parser = SessionLogParser()
+        parser.consume(Log.gdiInit)
+        parser.consume(Log.networkDisconnect)
+        parser.consume(Log.reconnecting(0))
+        let line = "[sc_may_offer_kept_pin]: \(reason) - not offering the kept PIN"
+        parser.consume(Log.line("ERROR", "com.freerdp.core.gateway.rdg_sc", line))
+        #expect(parser.processExited(status: 1) == .ended(.failed(.pinNotOffered)))
+    }
+
     /// FreeRDP also reconnects after some server errors; the error then belongs to the old connection.
     @Test func reconnectsAfterAServerError() {
         var parser = SessionLogParser()

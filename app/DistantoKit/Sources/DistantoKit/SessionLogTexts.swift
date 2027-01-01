@@ -15,6 +15,7 @@ extension SessionLogParser {
             "FREERDP_SMARTCARD_CERT_SHA1",
             "WRONG PIN",
             "PIN is LOCKED",
+            "not offering the kept PIN",
             "certificate not trusted",
             "inner TLS certificate differs",
             "Network disconnect!",
@@ -77,6 +78,8 @@ extension SessionLogParser {
             ("WRONG PIN", .wrongPIN),
             // The card refused the sign-in with another code: the PIN is never offered again (patch 0001).
             ("- not retrying", .cardRefusedLogin),
+            // It may have been changed since (patch 0039).
+            ("not offering the kept PIN", .pinNotOffered),
             // The computer's certificate changed (patch 0016); before "certificate not trusted", logged after it.
             ("changed since it was first trusted", .computerCertificateChanged),
             ("certificate not trusted", .untrustedCertificate),
@@ -176,5 +179,20 @@ extension SessionLogParser {
             return .other(String(line[range]))
         }
         return nil
+    }
+
+    /// Failures of a reconnection worth telling apart from a lost connection: the user has to act.
+    static func reportedWhenReconnecting(_ failure: SessionFailure) -> SessionFailure? {
+        switch failure {
+        case .wrongPIN, .cardLocked, .cardRefusedLogin, .pinNotOffered, .noCertificate, .multipleCertificates,
+            .untrustedCertificate, .gatewayCertificateNotPublic, .gatewayCertificateChanged, .gatewayDenied,
+            .computerCertificateChanged, .notAllowedOnComputer, .kerberosFailed, .clockSkew, .domainUnreachable,
+            .computerUnknownToDomain, .accountUnknownToDomain, .accountRevoked, .domainNotTrusted,
+            .cardCertificateRejected, .accountDisabled, .accountLockedOut, .accountExpired, .accountRestricted,
+            .computerNotAllowedByGateway, .gatewayNoSmartCard:
+            failure
+        default:
+            nil
+        }
     }
 }

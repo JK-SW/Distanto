@@ -1,0 +1,326 @@
+--- a/libfreerdp/core/gateway/rdg_sc.c
++++ b/libfreerdp/core/gateway/rdg_sc.c
+@@ -18,6 +18,11 @@
+ #include <string.h>
+ #include <stdlib.h>
+ #include <dlfcn.h>
++#include <errno.h>
++#include <fcntl.h>
++#include <unistd.h>
++#include <sys/file.h>
++#include <sys/stat.h>
+ 
+ #include <openssl/ssl.h>
+ #include <openssl/rsa.h>
+@@ -26,6 +31,7 @@
+ #include <openssl/objects.h>
+ #include <openssl/evp.h>
+ 
++#include <winpr/crypto.h>
+ #include <winpr/crt.h>
+ #include <winpr/synch.h>
+ #include <freerdp/log.h>
+@@ -65,6 +71,121 @@
+ 	return g_pinRejected;
+ }
+ 
++/* A PIN the card accepted is kept and offered again when the session reconnects. Meanwhile it may
++ * have been changed, and every client of the app keeps one of its own: together they would lock the
++ * card. So before a kept PIN is offered again, neither the card may report wrong PINs nor the PIN
++ * another client kept have been refused. */
++static BOOL g_pinAccepted = FALSE;
++/* What the token reported right after it accepted the PIN: a flag still set then says nothing. */
++static BOOL g_tokenFlagsKnown = FALSE;
++static CK_FLAGS g_tokenFlagsIgnored = 0;
++/* The card this client signs in with: SHA-256 of what identifies the token, empty when unknown. */
++#define SC_CARD_ID_LENGTH 64
++static char g_cardId[SC_CARD_ID_LENGTH + 1] = { 0 };
++/* Kept PINs this card had refused (see the guard file) when it accepted this client's PIN. */
++static BOOL g_guardKnown = FALSE;
++static size_t g_guardCount = 0;
++
++#define SC_PIN_FLAGS (CKF_USER_PIN_COUNT_LOW | CKF_USER_PIN_FINAL_TRY | CKF_USER_PIN_LOCKED)
++#define SC_GUARD_WAIT_MS 30000
++
++typedef enum
++{
++	SC_GUARD_LOCKED,
++	SC_GUARD_BUSY,
++	SC_GUARD_UNUSED, /* the app gave none */
++	SC_GUARD_FAILED
++} scGuardState;
++
++/* The file all clients of the app share (FREERDP_PIN_GUARD). Its lock lets one client at a time
++ * offer a PIN. It has a line for each kept PIN a card refused, with the id of that card; it holds
++ * nothing else. When the lock stays busy, the file is still open for reading. */
++static scGuardState sc_guard_lock(int* fd)
++{
++	*fd = -1;
++	// NOLINTNEXTLINE(concurrency-mt-unsafe)
++	const char* path = getenv("FREERDP_PIN_GUARD");
++	if (!path || !*path)
++		return SC_GUARD_UNUSED;
++
++	const int file = open(path, O_RDWR | O_CREAT | O_APPEND | O_CLOEXEC | O_NOFOLLOW, 0600);
++	if (file < 0)
++	{
++		WLog_WARN(TAG, "cannot open the PIN guard: errno %d", errno);
++		return SC_GUARD_FAILED;
++	}
++	for (unsigned waited = 0; flock(file, LOCK_EX | LOCK_NB) != 0; waited += 100)
++	{
++		const int error = errno;
++		const BOOL busy = (error == EWOULDBLOCK) || (error == EINTR);
++		if (!busy || (waited >= SC_GUARD_WAIT_MS))
++		{
++			WLog_WARN(TAG, "cannot lock the PIN guard: errno %d", error);
++			if (busy)
++			{
++				*fd = file;
++				return SC_GUARD_BUSY;
++			}
++			close(file);
++			return SC_GUARD_FAILED;
++		}
++		Sleep(100);
++	}
++	*fd = file;
++	return SC_GUARD_LOCKED;
++}
++
++/* Counts the kept PINs this card refused. A line that does not name a card, or any line when this
++ * client does not know its card, counts too. */
++static BOOL sc_guard_count(int fd, size_t* count)
++{
++	char line[SC_CARD_ID_LENGTH] = { 0 };
++	size_t length = 0;
++	size_t found = 0;
++	off_t offset = 0;
++
++	if (fd < 0)
++		return FALSE;
++	while (TRUE)
++	{
++		char data[512] = { 0 };
++		const ssize_t size = pread(fd, data, sizeof(data), offset);
++		if (size < 0)
++			return FALSE;
++		for (ssize_t i = 0; i <= size; i++)
++		{
++			if ((i < size) && (data[i] != '\n'))
++			{
++				if (length < sizeof(line))
++					line[length] = data[i];
++				length++;
++				continue;
++			}
++			if ((i == size) && (size > 0))
++				break; /* the line may go on in the next part */
++			const BOOL otherCard = (length == sizeof(line)) && (g_cardId[0] != '\0') &&
++			                       (memcmp(line, g_cardId, sizeof(line)) != 0);
++			if ((length > 0) && !otherCard)
++				found++;
++			length = 0;
++		}
++		if (size == 0)
++			break;
++		offset += size;
++	}
++	*count = found;
++	return TRUE;
++}
++
++/* Tells the other clients that this card refused a kept PIN. The line break comes first, so a line
++ * that was not written whole does not spoil the next one. */
++static BOOL sc_guard_add(int fd)
++{
++	char line[SC_CARD_ID_LENGTH + 2] = { 0 };
++	const int length = snprintf(line, sizeof(line), "\n%s", g_cardId[0] ? g_cardId : "unknown");
++	return (length > 0) && (write(fd, line, (size_t)length) == length);
++}
++
+ static const BYTE di_sha1[] = { 0x30, 0x21, 0x30, 0x09, 0x06, 0x05, 0x2b, 0x0e,
+                                 0x03, 0x02, 0x1a, 0x05, 0x00, 0x04, 0x14 };
+ static const BYTE di_sha256[] = { 0x30, 0x31, 0x30, 0x0d, 0x06, 0x09, 0x60, 0x86, 0x48, 0x01,
+@@ -200,6 +321,144 @@
+ 	}
+ }
+ 
++/* Cards are told apart by the token, not by the certificate: two on one card share its PIN. */
++static void sc_identify_card(rdgSc* sc, UINT32 slotId)
++{
++	CK_TOKEN_INFO info = { 0 };
++	BYTE id[sizeof(info.manufacturerID) + sizeof(info.model) + sizeof(info.serialNumber)] = { 0 };
++	BYTE hash[SC_CARD_ID_LENGTH / 2] = { 0 };
++
++	g_cardId[0] = '\0';
++	if (sc->p11->C_GetTokenInfo((CK_SLOT_ID)slotId, &info) != CKR_OK)
++		return;
++	memcpy(id, info.manufacturerID, sizeof(info.manufacturerID));
++	memcpy(&id[sizeof(info.manufacturerID)], info.model, sizeof(info.model));
++	memcpy(&id[sizeof(info.manufacturerID) + sizeof(info.model)], info.serialNumber,
++	       sizeof(info.serialNumber));
++	if (!winpr_Digest(WINPR_MD_SHA256, id, sizeof(id), hash, sizeof(hash)))
++		return;
++	for (size_t i = 0; i < sizeof(hash); i++)
++		(void)snprintf(&g_cardId[2 * i], 3, "%02x", hash[i]);
++}
++
++/* Whether the PIN the card accepted before may be offered again. */
++static BOOL sc_may_offer_kept_pin(rdgSc* sc, UINT32 slotId, scGuardState guard, int fd)
++{
++	if (guard == SC_GUARD_BUSY)
++	{
++		WLog_INFO(TAG, "another connection is signing in with the card, trying again later");
++		return FALSE;
++	}
++	if (guard != SC_GUARD_UNUSED)
++	{
++		size_t count = 0;
++		if (!g_guardKnown || !sc_guard_count(fd, &count))
++		{
++			g_pinRejected = TRUE;
++			WLog_ERR(TAG, "the PIN guard cannot be read - not offering the kept PIN");
++			return FALSE;
++		}
++		if (count != g_guardCount)
++		{
++			g_pinRejected = TRUE;
++			WLog_ERR(TAG, "the card refused another connection's PIN - not offering the kept PIN");
++			return FALSE;
++		}
++	}
++	if (g_tokenFlagsKnown)
++	{
++		CK_TOKEN_INFO info = { 0 };
++		const CK_RV rv = sc->p11->C_GetTokenInfo((CK_SLOT_ID)slotId, &info);
++		if (rv != CKR_OK)
++		{
++			/* Most likely the card is not there; a later reconnection may try again. */
++			WLog_ERR(TAG, "C_GetTokenInfo(slot %" PRIu32 ") failed 0x%08lx", slotId,
++			         (unsigned long)rv);
++			return FALSE;
++		}
++		const CK_FLAGS flags = info.flags & SC_PIN_FLAGS & ~g_tokenFlagsIgnored;
++		if (flags != 0)
++		{
++			g_pinRejected = TRUE;
++			WLog_ERR(TAG, "the card reports wrong PINs (0x%08lx) - not offering the kept PIN",
++			         (unsigned long)flags);
++			return FALSE;
++		}
++	}
++	return TRUE;
++}
++
++/* Exactly one login attempt - a wrong PIN must not be retried (card PIN counter). */
++static BOOL sc_login_once(rdgSc* sc, const char* pin)
++{
++	const CK_RV rv =
++	    sc->p11->C_Login(sc->session, CKU_USER, (CK_UTF8CHAR_PTR)pin, (CK_ULONG)strlen(pin));
++	if ((rv == CKR_PIN_INCORRECT) || (rv == CKR_PIN_LEN_RANGE) || (rv == CKR_PIN_INVALID))
++	{
++		g_pinRejected = TRUE;
++		WLog_ERR(TAG, "WRONG PIN - not retrying. Check remaining attempts before trying again!");
++		return FALSE;
++	}
++	if ((rv == CKR_PIN_LOCKED) || (rv == CKR_PIN_EXPIRED))
++	{
++		g_pinRejected = TRUE;
++		WLog_ERR(TAG, "PIN is LOCKED");
++		return FALSE;
++	}
++	if ((rv != CKR_OK) && (rv != CKR_USER_ALREADY_LOGGED_IN))
++	{
++		/* Some middleware reports a wrong PIN with another code: never offer it again either,
++		 * unless the card was not there to check it (a later reconnection may try again). */
++		if (!sc_login_failed_without_card(rv))
++			g_pinRejected = TRUE;
++		WLog_ERR(TAG, "C_Login failed 0x%08lx%s", (unsigned long)rv,
++		         g_pinRejected ? " - not retrying" : "");
++		return FALSE;
++	}
++	return TRUE;
++}
++
++static BOOL sc_login(rdgSc* sc, UINT32 slotId, const char* pin)
++{
++	if (g_pinRejected)
++	{
++		WLog_ERR(TAG, "the card refused the PIN before - not offering it again");
++		return FALSE;
++	}
++
++	int fd = -1;
++	const scGuardState guard = sc_guard_lock(&fd);
++	BOOL ok = FALSE;
++	if (!g_pinAccepted)
++	{
++		/* Before the login: a PIN refused to another client from now on counts. That holds without
++		 * the lock too, when another client has kept it for too long. */
++		sc_identify_card(sc, slotId);
++		g_guardKnown = sc_guard_count(fd, &g_guardCount);
++	}
++	/* A PIN the user has just typed is always offered. */
++	if (!g_pinAccepted || sc_may_offer_kept_pin(sc, slotId, guard, fd))
++	{
++		ok = sc_login_once(sc, pin);
++		if (!ok && g_pinAccepted && g_pinRejected && (fd >= 0))
++		{
++			/* The PIN was most likely changed: the other clients must not offer theirs. */
++			if (!sc_guard_add(fd))
++				WLog_ERR(TAG, "cannot tell the other connections the PIN was refused");
++		}
++		else if (ok && !g_pinAccepted)
++		{
++			CK_TOKEN_INFO info = { 0 };
++			g_pinAccepted = TRUE;
++			g_tokenFlagsKnown = sc->p11->C_GetTokenInfo((CK_SLOT_ID)slotId, &info) == CKR_OK;
++			g_tokenFlagsIgnored = info.flags & SC_PIN_FLAGS;
++		}
++	}
++	if (fd >= 0)
++		close(fd); /* also unlocks it */
++	return ok;
++}
++
+ static BOOL sc_pkcs11_open(rdgSc* sc, const char* modulePath, UINT32 slotId, const char* certIdHex,
+                            const char* pin)
+ {
+@@ -247,35 +506,8 @@
+ 	}
+ 	sc->sessionOpen = TRUE;
+ 
+-	/* Exactly one login attempt - a wrong PIN must not be retried (card PIN counter). */
+-	if (g_pinRejected)
+-	{
+-		WLog_ERR(TAG, "the card refused the PIN before - not offering it again");
+-		return FALSE;
+-	}
+-	rv = sc->p11->C_Login(sc->session, CKU_USER, (CK_UTF8CHAR_PTR)pin, (CK_ULONG)strlen(pin));
+-	if ((rv == CKR_PIN_INCORRECT) || (rv == CKR_PIN_LEN_RANGE) || (rv == CKR_PIN_INVALID))
+-	{
+-		g_pinRejected = TRUE;
+-		WLog_ERR(TAG, "WRONG PIN - not retrying. Check remaining attempts before trying again!");
+-		return FALSE;
+-	}
+-	if ((rv == CKR_PIN_LOCKED) || (rv == CKR_PIN_EXPIRED))
+-	{
+-		g_pinRejected = TRUE;
+-		WLog_ERR(TAG, "PIN is LOCKED");
++	if (!sc_login(sc, slotId, pin))
+ 		return FALSE;
+-	}
+-	if ((rv != CKR_OK) && (rv != CKR_USER_ALREADY_LOGGED_IN))
+-	{
+-		/* Some middleware reports a wrong PIN with another code: never offer it again either,
+-		 * unless the card was not there to check it (a later reconnection may try again). */
+-		if (!sc_login_failed_without_card(rv))
+-			g_pinRejected = TRUE;
+-		WLog_ERR(TAG, "C_Login failed 0x%08lx%s", (unsigned long)rv,
+-		         g_pinRejected ? " - not retrying" : "");
+-		return FALSE;
+-	}
+ 
+ 	if (!hex_to_bin(certIdHex, &id, &idLen))
+ 	{

@@ -50,6 +50,7 @@ extension SessionFailure {
         case .wrongPIN: "Wrong PIN"
         case .cardLocked: "The card is locked"
         case .cardRefusedLogin: "The card refused the sign-in"
+        case .pinNotOffered: "The PIN must be entered again"
         case .gatewayUnreachable: "The gateway cannot be reached"
         case .gatewayDenied: "The gateway refused the sign-in"
         case .untrustedCertificate: "The gateway's certificate is not trusted"
@@ -131,8 +132,8 @@ extension SessionFailure {
         case .cardCertificateRejected: .card
         case .gatewayUnreachable, .connectionLost: .network
         case .pinTimedOut, .idleTimeout: .time
-        case .wrongPIN, .cardLocked, .cardRefusedLogin, .noCertificate, .multipleCertificates, .unsupportedCardKey,
-            .cardTakenOut:
+        case .wrongPIN, .cardLocked, .cardRefusedLogin, .pinNotOffered, .noCertificate, .multipleCertificates,
+            .unsupportedCardKey, .cardTakenOut:
             .card
         case .gatewayDenied, .computerUnreachable, .securityRefused, .kerberosFailed, .sessionTakenOver,
             .disconnectedByServer, .clientCrashed, .other, .domainUnreachable, .computerUnknownToDomain,
@@ -158,6 +159,12 @@ struct FailureAdvice {
             """
             The PIN may have been wrong, or the card or reader failed. Remove the card, insert it again \
             and connect once more. Be careful: after several wrong PINs the card gets locked.
+            """
+        case .pinNotOffered:
+            """
+            A wrong PIN was used with the card since you connected, or the PIN was changed. Distanto did not \
+            use the one you entered before, so the card does not get locked. Connect again and enter the \
+            current PIN.
             """
         case .cardLocked:
             "Too many wrong PINs were entered. Unlock the card with the PUK or contact your IT department."
