@@ -105,27 +105,33 @@ check_repository_key() {
 log() { printf '\033[1;34m==> %s\033[0m\n' "$*"; }
 die() { printf '\033[1;31mERROR: %s\033[0m\n' "$*" >&2; exit 1; }
 
-# dep_field NAME FIELD(version|sha|url)
+# dep_field NAME FIELD(version|sha|url|mirror); the mirror (same file, same checksum) is optional
 dep_field() {
-  local name="$1" field="$2" line v
+  local name="$1" field="$2" line v sha url mirror
   line="$(grep -E "^$name[[:space:]]" "$ROOT/scripts/deps.lock")" || die "unknown dependency $name"
-  read -r _ v sha url <<<"$line"
+  read -r _ v sha url mirror <<<"$line"
   case "$field" in
     version) echo "$v" ;;
     sha) echo "$sha" ;;
-    url) url="${url//\{v\}/$v}"; echo "${url//\{vmm\}/$(cut -d. -f1,2 <<<"$v")}" ;;
+    url | mirror)
+      if [[ $field == mirror ]]; then url="$mirror"; fi
+      url="${url//\{v\}/$v}"; echo "${url//\{vmm\}/$(cut -d. -f1,2 <<<"$v")}" ;;
   esac
 }
 
+# download URL FILE; a server that does not answer is given up soon
+download() { curl -fsSL --connect-timeout 20 --retry 2 -o "$2" "$1"; }
+
 # fetch NAME -> prints path of the verified archive
 fetch() {
-  local name="$1" url sha file
-  url="$(dep_field "$name" url)"; sha="$(dep_field "$name" sha)"
+  local name="$1" url mirror sha file
+  url="$(dep_field "$name" url)"; mirror="$(dep_field "$name" mirror)"; sha="$(dep_field "$name" sha)"
   file="$SRC/$name-$(dep_field "$name" version)-$(basename "${url%%\?*}")"
   mkdir -p "$SRC"
   if [[ ! -f "$file" ]]; then
     log "Downloading $name" >&2
-    curl -fsSL --retry 3 -o "$file.part" "$url"
+    download "$url" "$file.part" || { [[ -n "$mirror" ]] && download "$mirror" "$file.part"; } \
+      || die "cannot download $name"
     mv "$file.part" "$file"
   fi
   local got; got="$(sha256 <"$file")"
