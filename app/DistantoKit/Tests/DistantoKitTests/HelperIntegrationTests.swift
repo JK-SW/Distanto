@@ -53,6 +53,8 @@ struct HelperIntegrationTests {
             "has no interface, skipped",  // 0028: no crash when a channel has no interface
             "desktop scale request",  // 0031: desktop scale shortcuts
             "ending the transaction left open",  // 0032: disconnecting never waits for the card
+            "FREERDP_PIN_GUARD",  // 0039: a changed PIN is offered by one connection only
+            "not found among",  // 0040: the PIN goes only to the card with the chosen certificate
             "usable area of its display",  // 0033: the window in pixels on macOS too (not twice as large)
         ])
     func clientContainsPatch(_ text: String) throws {

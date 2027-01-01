@@ -140,6 +140,15 @@ struct FreeRDPClientConfigTests {
             try common.forConnection(id).install(for: profile, kerberos: kerberos)
         }
         #expect(common.forConnection(office).kerberosConfigURL != common.forConnection(archive).kerberosConfigURL)
+        // All of them watch the same file before they offer a PIN to the card (patch 0039).
+        #expect(common.forConnection(office).pinGuardURL == directory.appending(path: "pin-guard"))
+        #expect(common.forConnection(archive).pinGuardURL == common.pinGuardURL)
+        var withGateway = profile
+        withGateway.gateway = try HostAddress(parsing: "rdg.example.com")
+        let command = try FreeRDPCommand(
+            executable: directory, profile: withGateway, pkcs11Module: "/usr/lib/pkcs11.so",
+            config: common.forConnection(office))
+        #expect(command.environment["FREERDP_PIN_GUARD"] == common.pinGuardURL.path(percentEncoded: false))
         func certificate(_ id: UUID, _ name: String) -> URL {
             common.forConnection(id).directory.appending(path: "freerdp/server/\(name)")
         }

@@ -52,6 +52,10 @@ verze se číslují podle [Semantic Versioning](https://semver.org/lang/cs/). Ak
 - Mac: Distanto už neradí instalovat software karty, když nainstalovaný software kartu zná.
 
 ### Zabezpečení
+- Když se PIN karty změní, zatímco je otevřeno více vzdálených ploch, karta se při jejich obnovení nezablokuje. Starý PIN
+  zkusí nejvýš jedna plocha, ostatní požádají o nové připojení.
+- PIN se použije jen pro kartu s certifikátem, který Distanto pro připojení vybralo. Jiné kartě ve čtečce se nepošle.
+- Do logu se už nemůže dostat část příkazu pro kartu, kterému klient nerozuměl.
 - Linux: složky s připojeními a logy může otevřít jen váš uživatelský účet.
 - Aktualizovaný přibalený klient FreeRDP 3.35.1 a MIT Kerberos 1.22.5 s bezpečnostními opravami.
 - Mac: aktualizace aplikace používají Sparkle 2.11.2. Opravuje chybu, kvůli které mohl jiný program v počítači zneužít

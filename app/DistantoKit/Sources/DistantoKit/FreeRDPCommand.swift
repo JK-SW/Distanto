@@ -101,6 +101,7 @@ public struct FreeRDPCommand: Equatable, Sendable {
             // memory only (never in a file of the Mac's ticket cache).
             "KRB5_CONFIG": config.kerberosConfigURL.path(percentEncoded: false),
             "KRB5CCNAME": "MEMORY:distanto",
+            Self.pinGuardVariable: config.pinGuardURL.path(percentEncoded: false),
             // SDL would otherwise make the client a regular app with its own Dock icon.
             "SDL_MAC_BACKGROUND_APP": "1",
         ]
@@ -160,6 +161,9 @@ public struct FreeRDPCommand: Equatable, Sendable {
 
     /// The certificate to sign in with (patched FreeRDP, 0004); the PIN dialog reads it too.
     public static let certificateVariable = "FREERDP_SMARTCARD_CERT_SHA1"
+
+    /// The file the clients share while they offer a PIN to the card (patch 0039).
+    public static let pinGuardVariable = "FREERDP_PIN_GUARD"
 
     /// Variables of the app's environment the client and the PIN dialog it starts still get.
     /// Nothing else is passed on: WinPR reads its log settings from the environment (`WLOG_FILTER`

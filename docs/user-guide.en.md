@@ -177,7 +177,7 @@ file `~/.config/io.github.jk_sw.Distanto.plist`; delete them if you no longer ne
 - The PIN is never stored. The PIN dialog accepts only PINs of the length the card allows and warns
   when a wrong PIN was entered before or this is the last attempt. While connected the PIN stays
   only in the client's memory (to sign in to Windows and to reconnect after an outage); a PIN the
-  card rejected is never used again.
+  card rejected is never used again. No other open desktop then sends the card the PIN entered before.
 - While connected, the card is made available to the remote computer (for the Windows sign-in).
   Programs in the remote session can use it as if it were inserted there. Disconnect when you are
   done, or remove the card.
@@ -210,6 +210,7 @@ file `~/.config/io.github.jk_sw.Distanto.plist`; delete them if you no longer ne
 | The inserted card cannot be read | The card is in the reader, but the installed software does not know it (e.g. the generic OpenSC instead of the software from the card's issuer), or it is another card. If it is your sign-in card, install the software for it, or remove the card and insert it again. |
 | Wrong PIN | Enter the correct PIN – repeated mistakes lock the card. |
 | The card refused the sign-in | The PIN may have been wrong, or the card or reader failed. Remove the card, insert it again and connect. Repeated wrong PINs lock the card. |
+| The PIN must be entered again | A wrong PIN was used with the card since you connected, or the PIN was changed. Distanto did not use the one you entered before, so the card does not get locked. Connect again and enter the current PIN. |
 | The card's key type is not supported | Only cards with an RSA key can sign in to the gateway. Contact your IT department. |
 | The gateway cannot be reached | Check your internet connection and the gateway address. |
 | The connection has no gateway | Distanto connects only through an RD Gateway. Click **Edit Connection** and add the gateway address. |

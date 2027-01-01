@@ -142,6 +142,32 @@ build_freerdp() {
   cmake --build "$OBJ/freerdp" >"$OBJ/freerdp-build.log" 2>&1 || { tail -30 "$OBJ/freerdp-build.log"; die "FreeRDP build failed"; }
   cmake --install "$OBJ/freerdp" >/dev/null
   analyze_patched_sources "$s"
+  test_pin_guard "$s"
+}
+
+# Which PIN goes to which card (patches 0039 and 0040): tested here, where the sources are; the
+# functions are internal to libfreerdp. No card: a fake PKCS#11 module and FreeRDP's emulated card.
+test_pin_guard() {
+  local s="$1" dir="$OBJ/pin-guard" include name
+  log "Testing that the PIN goes only to its card and a changed one is offered once"
+  rm -rf "$dir"; mkdir -p "$dir"
+  local flags=()
+  for include in "$s/libfreerdp/core" "$s/libfreerdp/core/gateway" "$s/include" "$s/winpr/include" \
+    "$OBJ/freerdp" "$OBJ/freerdp/include" "$OBJ/freerdp/winpr/include" "$PREFIX/include"; do
+    flags+=("-I$include")
+  done
+  for name in pin-guard chosen-certificate; do
+    "$CC" -std=gnu2x -O1 -Wall -Werror -Wno-unused-function -Wno-deprecated-declarations "${flags[@]}" -o "$dir/$name" \
+      "$ROOT/scripts/tests/pin-guard/$name.c" -L"$PREFIX/lib" -lfreerdp3 -lwinpr3 -lssl -lcrypto -lpthread \
+      -Wl,-rpath,"$PREFIX/lib" || die "cannot build the test $name"
+  done
+  FREERDP_PIN_GUARD="$dir/guard" WLOG_LEVEL=OFF "$dir/pin-guard" || die "the PIN guard test failed"
+  printf '%s\n' '[req]' 'distinguished_name=dn' 'prompt=no' '[dn]' 'CN=Example User' >"$dir/openssl.cnf"
+  LD_LIBRARY_PATH="$PREFIX/lib" "$PREFIX/bin/openssl" req -x509 -newkey rsa:2048 -nodes -days 2 -config "$dir/openssl.cnf" \
+    -keyout "$dir/key.pem" -out "$dir/certificate.pem" 2>/dev/null </dev/null || die "cannot make a test certificate"
+  WLOG_LEVEL=OFF "$dir/chosen-certificate" "$dir/certificate.pem" "$dir/key.pem" \
+    || die "the test of the chosen certificate failed"
+  rm -rf "$dir"
 }
 
 # Analyzer findings in FreeRDP's own code of a file Distanto patches (message as printed, without

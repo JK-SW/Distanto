@@ -1,0 +1,100 @@
+--- a/libfreerdp/core/smartcardlogon.c
++++ b/libfreerdp/core/smartcardlogon.c
+@@ -1606,6 +1606,46 @@
+ }
+ #endif
+ 
++/* A front end may choose the certificate by its SHA-1 fingerprint (hex): only that one is used. The
++ * PIN was asked for its card; offered to another one, it would cost that card an attempt. */
++WINPR_ATTR_NODISCARD
++static BOOL smartcard_enumerateChosenCerts(const rdpSettings* settings,
++                                           SmartcardCertInfo*** scCerts, size_t* retCount,
++                                           BOOL gateway)
++{
++	if (!smartcard_enumerateCerts(settings, scCerts, retCount, gateway))
++		return FALSE;
++
++	// NOLINTNEXTLINE(concurrency-mt-unsafe)
++	const char* wanted = getenv("FREERDP_SMARTCARD_CERT_SHA1");
++	if (!wanted || (*retCount < 1))
++		return TRUE;
++
++	SmartcardCertInfo** list = *scCerts;
++	const size_t count = *retCount;
++	size_t kept = 0;
++	for (size_t i = 0; i < count; i++)
++	{
++		SmartcardCertInfo* info = list[i];
++		list[i] = nullptr;
++		char* hex = winpr_BinToHexString(info->sha1Hash, sizeof(info->sha1Hash), FALSE);
++		if ((kept == 0) && hex && (_stricmp(hex, wanted) == 0))
++			list[kept++] = info;
++		else
++			smartcardCertInfo_Free(info);
++		free(hex);
++	}
++	if (kept == 0)
++	{
++		WLog_WARN(TAG, "preselected smartcard certificate %s not found among %" PRIuz, wanted,
++		          count);
++		free((void*)list);
++		*scCerts = nullptr;
++	}
++	*retCount = kept;
++	return TRUE;
++}
++
+ BOOL smartcard_getCert(const rdpContext* context, SmartcardCertInfo** cert, BOOL gateway)
+ {
+ 	WINPR_ASSERT(context);
+@@ -1622,7 +1662,7 @@
+ 	card_read_whole = FALSE;
+ 	card_read_count = 0;
+ #endif
+-	if (!smartcard_enumerateCerts(settings, &cert_list, &count, gateway))
++	if (!smartcard_enumerateChosenCerts(settings, &cert_list, &count, gateway))
+ 		return FALSE;
+ 
+ #ifndef _WIN32
+@@ -1644,7 +1684,7 @@
+ 			card_read_whole = FALSE;
+ 			card_read_count = 0;
+ 			/* Failed: told below as no certificate found. */
+-			if (!smartcard_enumerateCerts(settings, &cert_list, &count, gateway))
++			if (!smartcard_enumerateChosenCerts(settings, &cert_list, &count, gateway))
+ 				count = 0;
+ 			WLog_INFO(TAG, "smart card read again after %s: %" PRIuz " usable certificate(s)",
+ 			          (done == CARD_WAS_RESET) ? "the reset" : "waiting for it", count);
+@@ -1671,29 +1711,9 @@
+ 	{
+ 		DWORD index = 0;
+ 
+-		/* A front end may preselect the certificate by its SHA-1 fingerprint (hex). */
+-		// NOLINTNEXTLINE(concurrency-mt-unsafe)
+-		const char* wanted = getenv("FREERDP_SMARTCARD_CERT_SHA1");
+-		BOOL preselected = FALSE;
+-		for (size_t i = 0; wanted && (i < count); i++)
+-		{
+-			char* hex = winpr_BinToHexString(cert_list[i]->sha1Hash, sizeof(cert_list[i]->sha1Hash),
+-			                                 FALSE);
+-			if (hex && (_stricmp(hex, wanted) == 0))
+-			{
+-				index = (DWORD)i;
+-				preselected = TRUE;
+-			}
+-			free(hex);
+-		}
+-
+-		if (!preselected && wanted)
+-			WLog_WARN(TAG, "preselected smartcard certificate %s not found", wanted);
+-
+-		if (!preselected &&
+-		    (!instance->ChooseSmartcard ||
+-		     !instance->ChooseSmartcard(context->instance, cert_list, (UINT32)count, &index,
+-		                                gateway)))
++		if (!instance->ChooseSmartcard ||
++		    !instance->ChooseSmartcard(context->instance, cert_list, (UINT32)count, &index,
++		                               gateway))
+ 		{
+ 			WLog_ERR(TAG, "more than one suitable smartcard certificate was found");
+ 			smartcardCertList_Free(cert_list, count);

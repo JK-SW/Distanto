@@ -14,13 +14,19 @@ public struct FreeRDPClientConfig: Sendable {
     /// configuration's own (`forConnection`).
     let sharedCertificates: URL?
 
+    /// The file all clients share while they offer a PIN to the card (`FREERDP_PIN_GUARD`, patch 0039):
+    /// after the card refused the PIN one of them kept, no other offers its own. It never holds a PIN.
+    let pinGuardURL: URL
+
     public init(directory: URL) {
-        self.init(directory: directory, sharedCertificates: nil)
+        self.init(
+            directory: directory, sharedCertificates: nil, pinGuardURL: directory.appending(path: "pin-guard"))
     }
 
-    private init(directory: URL, sharedCertificates: URL?) {
+    private init(directory: URL, sharedCertificates: URL?, pinGuardURL: URL) {
         self.directory = directory
         self.sharedCertificates = sharedCertificates
+        self.pinGuardURL = pinGuardURL
     }
 
     /// The configuration of one connection: several may run at once, each with its own Kerberos
@@ -29,7 +35,7 @@ public struct FreeRDPClientConfig: Sendable {
     public func forConnection(_ id: UUID) -> FreeRDPClientConfig {
         FreeRDPClientConfig(
             directory: connections.appending(path: id.uuidString, directoryHint: .isDirectory),
-            sharedCertificates: certificatesURL)
+            sharedCertificates: certificatesURL, pinGuardURL: pinGuardURL)
     }
 
     private var connections: URL { directory.appending(path: "connections", directoryHint: .isDirectory) }

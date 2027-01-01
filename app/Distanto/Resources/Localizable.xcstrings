@@ -186,6 +186,23 @@
         }
       }
     },
+    "A wrong PIN was used with the card since you connected, or the PIN was changed. Distanto did not use the one you entered before, so the card does not get locked. Connect again and enter the current PIN.": {
+      "extractionState": "manual",
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Od připojení byl u karty použit chybný PIN, nebo byl PIN změněn. Distanto proto dříve zadaný PIN znovu nepoužilo, aby se karta nezablokovala. Připojte se znovu a zadejte platný PIN."
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Od pripojenia bol pri karte použitý chybný PIN, alebo bol PIN zmenený. Distanto preto skôr zadaný PIN znova nepoužilo, aby sa karta nezablokovala. Pripojte sa znova a zadajte platný PIN."
+          }
+        }
+      }
+    },
     "About Distanto": {
       "extractionState": "manual",
       "localizations": {
@@ -4671,6 +4688,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "PIN mohol byť chybný, alebo zlyhala karta či čítačka. Vytiahnite kartu, znova ju vložte a pripojte sa znova. Pozor: po niekoľkých chybných PINoch sa karta zablokuje."
+          }
+        }
+      }
+    },
+    "The PIN must be entered again": {
+      "extractionState": "manual",
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "PIN je potřeba zadat znovu"
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "PIN treba zadať znova"
           }
         }
       }

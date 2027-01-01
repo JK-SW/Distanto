@@ -42,6 +42,8 @@ public enum SessionFailure: Hashable, Sendable {
     /// The card refused the sign-in with an error that does not say why: maybe a wrong PIN, maybe a
     /// failing card or reader. The PIN is not offered again.
     case cardRefusedLogin
+    /// Reconnecting: the PIN may have been changed, the kept one was not offered to the card (patch 0039).
+    case pinNotOffered
     case gatewayUnreachable
     case gatewayDenied
     /// The gateway's TLS certificate is not trusted (possible interception).
@@ -464,20 +466,6 @@ public struct SessionLogParser: Sendable {
     private func refined(_ failure: SessionFailure, line: String) -> SessionFailure {
         failure == .untrustedCertificate && gatewayTrustedBySystem && line.contains("certificate not trusted")
             ? .gatewayCertificateNotPublic : failure
-    }
-
-    /// Failures of a reconnection worth telling apart from a lost connection: the user has to act.
-    static func reportedWhenReconnecting(_ failure: SessionFailure) -> SessionFailure? {
-        switch failure {
-        case .wrongPIN, .cardLocked, .cardRefusedLogin, .noCertificate, .multipleCertificates, .untrustedCertificate,
-            .gatewayCertificateNotPublic, .gatewayCertificateChanged, .gatewayDenied, .computerCertificateChanged,
-            .notAllowedOnComputer, .kerberosFailed, .clockSkew, .domainUnreachable, .computerUnknownToDomain,
-            .accountUnknownToDomain, .accountRevoked, .domainNotTrusted, .cardCertificateRejected, .accountDisabled,
-            .accountLockedOut, .accountExpired, .accountRestricted, .computerNotAllowedByGateway, .gatewayNoSmartCard:
-            failure
-        default:
-            nil
-        }
     }
 
     /// Windows' reasons for ending a session ([MS-RDPBCGR] 2.2.5.1.1). An unknown code is an error

@@ -128,7 +128,7 @@ struct AppCatalogTests {
     }
 
     static let failures: [SessionFailure] = [
-        .noCertificate, .wrongPIN, .cardLocked, .cardRefusedLogin, .gatewayUnreachable, .gatewayDenied,
+        .noCertificate, .wrongPIN, .cardLocked, .cardRefusedLogin, .pinNotOffered, .gatewayUnreachable, .gatewayDenied,
         .untrustedCertificate, .gatewayCertificateNotPublic, .multipleCertificates, .gatewayCertificateChanged,
         .unsupportedCardKey, .pinTimedOut, .cardTakenOut, .computerUnreachable, .securityRefused,
         .computerOffersOnlyWeakerSecurity,
@@ -143,15 +143,15 @@ struct AppCatalogTests {
     /// Does not compile when `SessionFailure` gets a new case: add it here and to `failures`.
     @Test(arguments: failures) func failuresListsEveryCase(failure: SessionFailure) {
         switch failure {
-        case .noCertificate, .wrongPIN, .cardLocked, .cardRefusedLogin, .gatewayUnreachable, .gatewayDenied,
-            .untrustedCertificate, .gatewayCertificateNotPublic, .multipleCertificates, .gatewayCertificateChanged,
-            .unsupportedCardKey, .pinTimedOut, .cardTakenOut, .computerUnreachable, .securityRefused,
-            .computerOffersOnlyWeakerSecurity, .computerCertificateChanged, .notAllowedOnComputer, .kerberosFailed,
-            .clockSkew, .domainUnreachable, .computerUnknownToDomain, .accountUnknownToDomain, .accountRevoked,
-            .domainNotTrusted, .cardCertificateRejected, .accountDisabled, .accountLockedOut, .accountExpired,
-            .accountRestricted, .computerNotAllowedByGateway, .gatewayTemporarilyUnavailable, .gatewayNoSmartCard,
-            .computerRefused, .noLicense, .windowsFailed, .connectionLost, .sessionTakenOver, .idleTimeout,
-            .disconnectedByServer, .clientCrashed, .other:
+        case .noCertificate, .wrongPIN, .cardLocked, .cardRefusedLogin, .pinNotOffered, .gatewayUnreachable,
+            .gatewayDenied, .untrustedCertificate, .gatewayCertificateNotPublic, .multipleCertificates,
+            .gatewayCertificateChanged, .unsupportedCardKey, .pinTimedOut, .cardTakenOut, .computerUnreachable,
+            .securityRefused, .computerOffersOnlyWeakerSecurity, .computerCertificateChanged, .notAllowedOnComputer,
+            .kerberosFailed, .clockSkew, .domainUnreachable, .computerUnknownToDomain, .accountUnknownToDomain,
+            .accountRevoked, .domainNotTrusted, .cardCertificateRejected, .accountDisabled, .accountLockedOut,
+            .accountExpired, .accountRestricted, .computerNotAllowedByGateway, .gatewayTemporarilyUnavailable,
+            .gatewayNoSmartCard, .computerRefused, .noLicense, .windowsFailed, .connectionLost, .sessionTakenOver,
+            .idleTimeout, .disconnectedByServer, .clientCrashed, .other:
             #expect(Self.failures.contains(failure))
         }
     }

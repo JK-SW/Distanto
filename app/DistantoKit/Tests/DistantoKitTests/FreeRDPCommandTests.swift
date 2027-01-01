@@ -55,6 +55,7 @@ struct FreeRDPCommandTests {
                 "XDG_CONFIG_HOME": "/Users/test/Library/Application Support/Distanto/FreeRDP",
                 "KRB5_CONFIG": "/Users/test/Library/Application Support/Distanto/FreeRDP/krb5.conf",
                 "KRB5CCNAME": "MEMORY:distanto",
+                "FREERDP_PIN_GUARD": "/Users/test/Library/Application Support/Distanto/FreeRDP/pin-guard",
                 "SDL_MAC_BACKGROUND_APP": "1",
                 "DISTANTO_PIN_CONNECTION": "Office",
                 "DISTANTO_PIN_COMPUTER": "pc01.corp.example",
