@@ -51,6 +51,7 @@ defaults delete io.github.jk-sw.distanto AllowKeepSessionActive
 ## Saved by Distanto
 
 Distanto keeps its own state in these keys; do not set them: `RememberedSecurity`, `PKINITAnchors`,
+those starting with `DonationPrompt.` and, on Linux, `NewVersionCheck.`, and
 `ApprovedPKCS11Modules` (smart card modules approved in the app; only approvals saved by the app
 count, not values from a configuration profile or the command line).
 

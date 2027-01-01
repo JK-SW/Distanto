@@ -95,6 +95,7 @@ available in Windows (e.g. for signing).
      the scale when connected). The button next to it opens the connection log. In full screen, move the
      pointer to the top edge to show the title bar.
    - **Linux:** the Distanto window stays open (with **Disconnect**), the panel shows one Distanto icon.
+     Closing the Distanto window ends the connection; Distanto asks first.
      At the top of the remote desktop is the connection bar: it shows when you move the pointer to the top
      edge (and for a moment on its own after switching to full screen); its pin keeps it shown. It has the
      scale of the remote desktop (⊖, the percentage with a list, ⊕), the connection log, switching between
@@ -102,7 +103,8 @@ available in Windows (e.g. for signing).
 
    Windows resizes text and apps at once, without disconnecting; the next connection uses the scale of
    the connection settings again.
-5. On the Mac the Distanto window comes back when you disconnect or close the remote desktop.
+5. On the Mac the Distanto window comes back when you disconnect or close the remote desktop. With more desktops
+   open, the one you used before shows instead.
 
 **Several computers at once:** start another connection the same way as the first one. **Show Distanto** in the
 remote desktop's title bar (on Linux in the connection bar) takes you back to the Distanto window: select another
@@ -177,7 +179,8 @@ file `~/.config/io.github.jk_sw.Distanto.plist`; delete them if you no longer ne
 - The PIN is never stored. The PIN dialog accepts only PINs of the length the card allows and warns
   when a wrong PIN was entered before or this is the last attempt. While connected the PIN stays
   only in the client's memory (to sign in to Windows and to reconnect after an outage); a PIN the
-  card rejected is never used again. No other open desktop then sends the card the PIN entered before.
+  card rejected is never used again. No other open desktop signed in with the
+  same card then sends it the PIN entered before.
 - While connected, the card is made available to the remote computer (for the Windows sign-in).
   Programs in the remote session can use it as if it were inserted there. Disconnect when you are
   done, or remove the card.
@@ -210,7 +213,9 @@ file `~/.config/io.github.jk_sw.Distanto.plist`; delete them if you no longer ne
 | The inserted card cannot be read | The card is in the reader, but the installed software does not know it (e.g. the generic OpenSC instead of the software from the card's issuer), or it is another card. If it is your sign-in card, install the software for it, or remove the card and insert it again. |
 | Wrong PIN | Enter the correct PIN – repeated mistakes lock the card. |
 | The card refused the sign-in | The PIN may have been wrong, or the card or reader failed. Remove the card, insert it again and connect. Repeated wrong PINs lock the card. |
+| The card is locked | A wrong PIN was entered too many times. Unlock the card with the PUK or contact your IT department. |
 | The PIN must be entered again | A wrong PIN was used with the card since you connected, or the PIN was changed. Distanto did not use the one you entered before, so the card does not get locked. Connect again and enter the current PIN. |
+| Another connection or program is using the card | Wait: connecting continues by itself as soon as the card is free. If it takes long, close the programs that use the card. |
 | The card's key type is not supported | Only cards with an RSA key can sign in to the gateway. Contact your IT department. |
 | The gateway cannot be reached | Check your internet connection and the gateway address. |
 | The connection has no gateway | Distanto connects only through an RD Gateway. Click **Edit Connection** and add the gateway address. |
@@ -234,7 +239,7 @@ file `~/.config/io.github.jk_sw.Distanto.plist`; delete them if you no longer ne
 | Linux: Distanto sees no reader or card | Check that the smart card reader service runs: `systemctl status pcscd.socket` (if needed `sudo systemctl enable --now pcscd.socket`), and plug the reader in again. |
 
 Details are in the connection log: the button with a document in the Distanto window's title bar opens it
-(on the Mac also **Window → Connection Log**). By default (**Important**) it shows the course of the
+(on the Mac also **Window → Connection Log**). It shows the log of the connection selected in the list. By default (**Important**) it shows the course of the
 connection in words: warnings in orange (e.g. weaker RDP Security, a network outage or the card
 removed from the reader), errors in red.
 **Details** shows every line of the log; known harmless messages are gray. **Copy Log** copies what the

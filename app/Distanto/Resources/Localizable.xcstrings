@@ -2964,13 +2964,13 @@
         "cs": {
           "stringUnit": {
             "state": "translated",
-            "value": "Vyžaduje ověřování na úrovni sítě (NLA) a přihlášení kartou přes bránu s ním minule selhalo, proto ho Distanto nenabídl. Kontaktujte IT oddělení (NLA potřebuje bránu s KDC proxy); po opravě zkuste znovu s NLA."
+            "value": "Vyžaduje ověřování na úrovni sítě (NLA) a přihlášení kartou přes bránu s ním minule selhalo, proto ho Distanto nenabídlo. Kontaktujte IT oddělení (NLA potřebuje bránu s KDC proxy); po opravě zkuste znovu s NLA."
           }
         },
         "sk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Vyžaduje overovanie na úrovni siete (NLA) a prihlásenie kartou cez bránu s ním minule zlyhalo, preto ho Distanto neponúkol. Kontaktujte IT oddelenie (NLA potrebuje bránu s KDC proxy); po oprave skúste znova s NLA."
+            "value": "Vyžaduje overovanie na úrovni siete (NLA) a prihlásenie kartou cez bránu s ním minule zlyhalo, preto ho Distanto neponúklo. Kontaktujte IT oddelenie (NLA potrebuje bránu s KDC proxy); po oprave skúste znova s NLA."
           }
         }
       }

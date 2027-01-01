@@ -37,9 +37,9 @@ level authentication (Kerberos PKINIT with the card through the gateway's KDC pr
 RDP Security – by default the strongest the computer accepts.
 
 It bundles a patched [FreeRDP](https://github.com/FreeRDP/FreeRDP) client and adds a native UI:
-connection profiles, `.rdp` import, a guarded PIN dialog, card and certificate checks, clear
-error messages and a readable connection log whose saved archive hides the computer's and gateway's
-names.
+connection profiles, several connections at once with switching between the desktops, `.rdp` import,
+a guarded PIN dialog, card and certificate checks, clear error messages and a readable connection
+log whose saved archive hides the computer's and gateway's names.
 
 <p align="center">
   <img width="720" src="docs/images/en/main-window.png" alt="Distanto main window">
