@@ -94,6 +94,7 @@ ponúkne rovno heslo. Karta zostane vo Windows k dispozícii (napr. na podpisy).
      lupami ju zmenšíte alebo zväčšíte, kliknutím na číslo vyberiete zo zoznamu (aj mierku pri pripojení).
      Tlačidlo vedľa otvorí log pripojenia. Na celej obrazovke sa záhlavie ukáže po prejdení myšou k hornému okraju.
    - **Linux:** okno Distanto zostáva otvorené (s tlačidlom **Odpojiť**), v paneli je jedna ikona Distanto.
+     Zatvorením okna Distanto pripojenie ukončíte; Distanto sa predtým opýta.
      Hore vo vzdialenej ploche je lišta pripojenia: ukáže sa po prejdení myšou k hornému okraju (po prechode
      na celú obrazovku na chvíľu sama) a špendlíkom ju necháte zobrazenú. Je na nej mierka vzdialenej plochy
      (⊖, percentá so zoznamom, ⊕), log pripojenia, prepnutie medzi oknom a celou obrazovkou, minimalizácia
@@ -101,7 +102,8 @@ ponúkne rovno heslo. Karta zostane vo Windows k dispozícii (napr. na podpisy).
 
    Windows zmení veľkosť textu a aplikácií hneď, bez odpojenia; pri ďalšom pripojení platí opäť mierka
    z nastavenia pripojenia.
-5. Na Macu sa po odpojení alebo zatvorení vzdialenej plochy okno Distanto znova zobrazí.
+5. Na Macu sa po odpojení alebo zatvorení vzdialenej plochy okno Distanto znova zobrazí. Keď máte otvorených plôch
+   viac, ukáže sa namiesto neho tá, ktorú ste používali predtým.
 
 **Viac počítačov naraz:** ďalšie pripojenie spustíte rovnako ako prvé. Tlačidlo **Zobraziť Distanto** v záhlaví
 vzdialenej plochy (na Linuxe v lište pripojenia) vás vráti do okna Distanto, kde vyberiete iné pripojenie a kliknete na
@@ -124,7 +126,7 @@ zatiaľ len do Windows (skopírovať v správcovi súborov, vložiť v Prieskumn
 V **Distanto → Nastavenia…** (⌘,), na Linuxe v hlavnej ponuke (☰) → **Nastavenia…** (Ctrl+,), sú tri voľby,
 všetky predvolene zapnuté:
 - **Udržiavať pripojenie a po výpadku ho obnoviť** – pri krátkom výpadku siete sa Distanto pripojí
-  znova sám, bez nového PINu. Plocha medzitým ukazuje posledný obraz a nereaguje; nad ňou je okienko
+  znova samo, bez nového PINu. Plocha medzitým ukazuje posledný obraz a nereaguje; nad ňou je okienko
   „Pripojenie sa prerušilo. Obnovujem…“ s tlačidlom Odpojiť. Po 2,5–5 minútach to vzdá. Karta musí byť
   v čítačke: bez nej sa obnova nepodarí (Distanto ukáže, že na karte nenašiel certifikát).
 - **Počas pripojenia nenechať Mac uspať** (na Linuxe **počítač**) – počítač sa pri nečinnosti neuspí
@@ -175,7 +177,8 @@ a v súbore `~/.config/io.github.jk_sw.Distanto.plist`; zmažte ich, ak ich už 
 - PIN sa nikde neukladá. Dialóg na PIN prijme len PIN v dĺžke, akú karta povoľuje, a upozorní,
   keď už bol skôr zadaný chybný PIN alebo ide o posledný pokus. Počas pripojenia zostáva PIN len
   v pamäti klienta (na prihlásenie do Windows a obnovenie po výpadku); PIN, ktorý karta odmietne,
-  sa už nikdy znova nepoužije. Ani iná otvorená plocha potom skôr zadaný PIN karte nepošle.
+  sa už nikdy znova nepoužije. Ani iná otvorená plocha prihlásená
+  rovnakou kartou jej potom skôr zadaný PIN nepošle.
 - Počas pripojenia je karta sprístupnená vzdialenému počítaču (kvôli prihláseniu do Windows).
   Programy vo vzdialenej relácii ju môžu používať rovnako, ako keby bola vložená priamo v ňom.
   Po skončení práce sa odpojte, prípadne kartu vytiahnite.
@@ -190,7 +193,7 @@ a v súbore `~/.config/io.github.jk_sw.Distanto.plist`; zmažte ich, ak ich už 
 - Certifikát počítača si Distanto zapamätá pri prvom pripojení. Keď sa neskôr zmení, pripojenie
   zastaví (**Certifikát počítača sa zmenil**). Tlačidlom **Dôverovať novému certifikátu** ho prijmite,
   len keď správca počítača potvrdí, že bol obnovený, a jeho odtlačok SHA-256 súhlasí s odtlačkom v hlásení.
-  S NLA prijme Distanto obnovený certifikát sám: počítač pri prihlásení kartou (Kerberos) preukáže, že je
+  S NLA prijme Distanto obnovený certifikát samo: počítač pri prihlásení kartou (Kerberos) preukáže, že je
   to stále on, ešte predtým, ako mu Distanto pošle vaše prihlasovacie údaje.
 - Automatické zabezpečenie nikdy potichu neprejde na slabšie. Keď počítač predtým prijímal TLS alebo NLA
   a teraz ponúka len slabšie zabezpečenie, Distanto sa nepripojí, kým nekliknete na **Pripojiť sa
@@ -206,7 +209,9 @@ a v súbore `~/.config/io.github.jk_sw.Distanto.plist`; zmažte ich, ak ich už 
 | Vloženú kartu nemožno prečítať | Karta je v čítačke, ale nainštalovaný softvér ju nepozná (napr. všeobecný OpenSC namiesto softvéru od vydavateľa karty), alebo ide o inú kartu. Ak je to vaša prihlasovacia karta, nainštalujte softvér určený pre ňu, prípadne kartu vytiahnite a znova zasuňte. |
 | Chybný PIN | Zadajte správny PIN – opakované chyby kartu zablokujú. |
 | Karta prihlásenie odmietla | PIN mohol byť chybný, alebo zlyhala karta či čítačka. Vytiahnite kartu, vložte ju znova a pripojte sa. Opakované chybné PINy kartu zablokujú. |
+| Karta je zablokovaná | Chybný PIN bol zadaný príliš veľakrát. Odblokujte kartu kódom PUK alebo kontaktujte IT oddelenie. |
 | PIN treba zadať znova | Od pripojenia bol pri karte použitý chybný PIN, alebo bol PIN zmenený. Distanto preto skôr zadaný PIN znova nepoužilo, aby sa karta nezablokovala. Pripojte sa znova a zadajte platný PIN. |
+| Kartu práve používa iné pripojenie alebo program | Počkajte, pripájanie bude samo pokračovať, hneď ako bude karta voľná. Ak to trvá dlho, zatvorte programy, ktoré kartu používajú. |
 | Typ kľúča na karte nie je podporovaný | K bráne sa dá prihlásiť len kartou s kľúčom RSA. Kontaktujte IT oddelenie. |
 | Bránu nie je možné kontaktovať | Skontrolujte pripojenie k internetu a adresu brány. |
 | Pripojenie nemá zadanú bránu | Distanto sa pripája len cez bránu. Kliknite na **Upraviť pripojenie** a doplňte adresu brány. |
@@ -230,7 +235,7 @@ a v súbore `~/.config/io.github.jk_sw.Distanto.plist`; zmažte ich, ak ich už 
 | Linux: Distanto nevidí čítačku ani kartu | Skontrolujte, že beží služba čítačiek kariet: `systemctl status pcscd.socket` (prípadne `sudo systemctl enable --now pcscd.socket`), a čítačku pripojte znova. |
 
 Podrobnosti nájdete v logu pripojenia: otvorí ho tlačidlo s dokumentom v záhlaví okna Distanto (na Macu aj
-menu **Okno → Log pripojenia**). V predvolenom zobrazení **Dôležité** ukazuje
+menu **Okno → Log pripojenia**). Okno ukazuje log pripojenia, ktoré je vybrané v zozname. V predvolenom zobrazení **Dôležité** ukazuje
 zrozumiteľne priebeh pripojenia: upozornenia oranžovo (napr. slabšie zabezpečenie RDP, výpadok
 siete alebo vybratie karty z čítačky), chyby červeno. V zobrazení **Podrobnosti** uvidíte všetky
 riadky logu; známe neškodné správy sú sivé. Tlačidlo **Kopírovať log** skopíruje to, čo okno práve

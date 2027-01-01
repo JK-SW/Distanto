@@ -94,6 +94,7 @@ rovnou heslo. Karta zůstane ve Windows k dispozici (např. pro podpisy).
      lupami ho zmenšíte nebo zvětšíte, kliknutím na číslo vyberete ze seznamu (i měřítko při připojení).
      Tlačítko vedle otevře log připojení. Na celé obrazovce se záhlaví ukáže po najetí myší k hornímu okraji.
    - **Linux:** okno Distanto zůstává otevřené (s tlačítkem **Odpojit**), v panelu je jedna ikona Distanto.
+     Zavřením okna Distanto připojení ukončíte; Distanto se předtím zeptá.
      Nahoře ve vzdálené ploše je lišta připojení: ukáže se po najetí myší k hornímu okraji (po přechodu na
      celou obrazovku na chvíli sama) a špendlíkem ji necháte zobrazenou. Je na ní měřítko vzdálené plochy
      (⊖, procenta se seznamem, ⊕), log připojení, přepnutí mezi oknem a celou obrazovkou, minimalizace a
@@ -101,7 +102,8 @@ rovnou heslo. Karta zůstane ve Windows k dispozici (např. pro podpisy).
 
    Windows změní velikost textu a aplikací hned, bez odpojení; při dalším připojení platí zase měřítko
    z nastavení připojení.
-5. Na Macu se po odpojení nebo zavření vzdálené plochy okno Distanto zase zobrazí.
+5. Na Macu se po odpojení nebo zavření vzdálené plochy okno Distanto zase zobrazí. Když máte otevřených ploch
+   víc, ukáže se místo něj ta, kterou jste používali předtím.
 
 **Více počítačů najednou:** další připojení spustíte stejně jako první. Tlačítko **Zobrazit Distanto** v záhlaví
 vzdálené plochy (na Linuxu v liště připojení) vás vrátí do okna Distanto, kde vyberete jiné připojení a kliknete na
@@ -125,7 +127,7 @@ zatím jen do Windows (zkopírovat ve správci souborů, vložit v Průzkumníku
 V **Distanto → Nastavení…** (⌘,), na Linuxu v hlavní nabídce (☰) → **Nastavení…** (Ctrl+,), jsou tři volby,
 všechny výchozí zapnuté:
 - **Udržovat připojení a po výpadku ho obnovit** – při krátkém výpadku sítě se Distanto připojí
-  znovu sám, bez nového PINu. Plocha mezitím ukazuje poslední obraz a nereaguje; nad ní je okénko
+  znovu samo, bez nového PINu. Plocha mezitím ukazuje poslední obraz a nereaguje; nad ní je okénko
   „Připojení se přerušilo. Obnovuji…“ s tlačítkem Odpojit. Po 2,5–5 minutách to vzdá. Karta musí být
   ve čtečce: bez ní se obnova nepovede (Distanto ukáže, že na kartě nenašel certifikát).
 - **Během připojení nenechat Mac usnout** (na Linuxu **počítač**) – počítač při nečinnosti neusne a připojení
@@ -175,7 +177,8 @@ a v souboru `~/.config/io.github.jk_sw.Distanto.plist`; smažte je, pokud je už
 - PIN se nikde neukládá. Dialog pro PIN přijme jen PIN v délce, jakou karta povoluje, a upozorní,
   když už byl dříve zadán chybný PIN nebo jde o poslední pokus. Po dobu připojení zůstává PIN jen
   v paměti klienta (pro přihlášení do Windows a obnovení po výpadku); PIN, který karta odmítne,
-  se už nikdy znovu nepoužije. Ani jiná otevřená plocha pak dříve zadaný PIN kartě nepošle.
+  se už nikdy znovu nepoužije. Ani jiná otevřená plocha přihlášená
+  stejnou kartou jí pak dříve zadaný PIN nepošle.
 - Po dobu připojení je karta zpřístupněna vzdálenému počítači (kvůli přihlášení do Windows).
   Programy ve vzdálené relaci ji mohou používat stejně, jako by byla vložená přímo v něm.
   Po skončení práce se odpojte, případně kartu vytáhněte.
@@ -190,7 +193,7 @@ a v souboru `~/.config/io.github.jk_sw.Distanto.plist`; smažte je, pokud je už
 - Certifikát počítače si Distanto zapamatuje při prvním připojení. Když se později změní, připojení
   zastaví (**Certifikát počítače se změnil**). Tlačítkem **Důvěřovat novému certifikátu** ho přijměte,
   jen když správce počítače potvrdí, že byl obnoven, a jeho otisk SHA-256 souhlasí s otiskem v hlášce.
-  S NLA přijme Distanto obnovený certifikát sám: počítač při přihlášení kartou (Kerberos) prokáže, že je
+  S NLA přijme Distanto obnovený certifikát samo: počítač při přihlášení kartou (Kerberos) prokáže, že je
   to stále on, ještě než mu Distanto pošle vaše přihlašovací údaje.
 - Automatické zabezpečení nikdy potichu nepřejde na slabší. Když počítač dřív přijímal TLS nebo NLA
   a teď nabízí jen slabší zabezpečení, Distanto se nepřipojí, dokud nekliknete na **Připojit se
@@ -206,7 +209,9 @@ a v souboru `~/.config/io.github.jk_sw.Distanto.plist`; smažte je, pokud je už
 | Vloženou kartu nelze přečíst | Karta je ve čtečce, ale nainstalovaný software ji nezná (např. obecný OpenSC místo software od vydavatele karty), nebo jde o jinou kartu. Pokud je to vaše přihlašovací karta, nainstalujte software určený pro ni, případně kartu vytáhněte a znovu zasuňte. |
 | Chybný PIN | Zadejte správný PIN – opakované chyby kartu zablokují. |
 | Karta přihlášení odmítla | PIN mohl být chybný, nebo selhala karta či čtečka. Vytáhněte kartu, vložte ji znovu a připojte se. Opakované chybné PINy kartu zablokují. |
+| Karta je zablokovaná | Chybný PIN byl zadán příliš mnohokrát. Odblokujte kartu kódem PUK nebo kontaktujte IT oddělení. |
 | PIN je potřeba zadat znovu | Od připojení byl u karty použit chybný PIN, nebo byl PIN změněn. Distanto proto dříve zadaný PIN znovu nepoužilo, aby se karta nezablokovala. Připojte se znovu a zadejte platný PIN. |
+| Kartu právě používá jiné připojení nebo program | Počkejte, připojování bude samo pokračovat, jakmile bude karta volná. Pokud to trvá dlouho, zavřete programy, které kartu používají. |
 | Typ klíče na kartě není podporován | K bráně se lze přihlásit jen kartou s klíčem RSA. Kontaktujte IT oddělení. |
 | Bránu nelze kontaktovat | Zkontrolujte připojení k internetu a adresu brány. |
 | Připojení nemá zadanou bránu | Distanto se připojuje jen přes bránu. Klikněte na **Upravit připojení** a doplňte adresu brány. |
@@ -230,7 +235,7 @@ a v souboru `~/.config/io.github.jk_sw.Distanto.plist`; smažte je, pokud je už
 | Linux: Distanto nevidí čtečku ani kartu | Zkontrolujte, že běží služba čteček karet: `systemctl status pcscd.socket` (případně `sudo systemctl enable --now pcscd.socket`), a čtečku připojte znovu. |
 
 Podrobnosti najdete v logu připojení: otevře ho tlačítko s dokumentem v záhlaví okna Distanto (na Macu také
-menu **Okno → Log připojení**). Ve výchozím zobrazení **Důležité** ukazuje
+menu **Okno → Log připojení**). Okno ukazuje log připojení, které je vybrané v seznamu. Ve výchozím zobrazení **Důležité** ukazuje
 srozumitelně průběh připojení: varování oranžově (např. slabší zabezpečení RDP, výpadek sítě nebo
 vyjmutí karty ze čtečky), chyby červeně. V zobrazení **Podrobnosti** uvidíte všechny řádky logu;
 známé neškodné zprávy jsou šedé.
