@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16">
+  <!-- A clock, as the macOS app's "clock": a connection waits for its turn.
+       The app's own: Ubuntu's document-open-recent-symbolic means the history. -->
+  <path fill-rule="evenodd" d="M8 1a7 7 0 1 0 0 14A7 7 0 0 0 8 1zm0 1.5a5.5 5.5 0 1 1 0 11 5.5 5.5 0 0 1 0-11z"/>
+  <path d="M8 4.25a.75.75 0 0 1 .75.75v2.7l1.8 1.8a.75.75 0 0 1-1.06 1.06L7.47 8.53A.75.75 0 0 1 7.25 8V5A.75.75 0 0 1 8 4.25z"/>
+</svg>

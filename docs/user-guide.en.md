@@ -112,8 +112,8 @@ connection there and click **Connect** (or double-click it in the list).
 - Switch between the desktops with the buttons named after the connections in the remote desktop's title bar (on Linux
   in the connection bar). With more than three desktops, or in a narrow window, one button with a list takes their
   place. A keyboard shortcut goes to the next desktop too.
-- The list of connections shows how each one is doing. Double-click a connected one, or click **Show Desktop**, to go
-  to its desktop.
+- An icon in the list of connections shows how each one is doing; point at it to see it in words. Double-click a
+  connected one, or click **Show Desktop**, to go to its desktop.
 - On the Mac the Dock icon and ⌘Tab return to the desktop you used last. Right-click the icon to choose any of them,
   the Distanto window or to disconnect.
 - You cannot connect to the same computer twice: Windows would hand the first session over to the second connection.

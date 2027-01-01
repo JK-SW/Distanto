@@ -11,7 +11,7 @@ verze se číslují podle [Semantic Versioning](https://semver.org/lang/cs/). Ak
 - Přepínání mezi vzdálenými plochami tlačítky s názvy připojení v záhlaví okna (na Linuxu v liště připojení), nebo
   zkratkou levý Control + Option + Shift + N (na Linuxu Ctrl + Alt + Shift + N).
 - Tlačítko **Zobrazit Distanto** ve vzdálené ploše (také zkratka s písmenem H).
-- Seznam připojení ukazuje, které je připojené, připojuje se nebo skončilo chybou. Poklepáním se připojíte nebo
+- Seznam připojení ukazuje ikonou, které je připojené, připojuje se nebo skončilo chybou. Poklepáním se připojíte nebo
   zobrazíte jeho plochu.
 - Kliknutí pravým tlačítkem v seznamu připojení otevře nabídku: připojit, zobrazit plochu, odpojit, upravit, duplikovat
   a smazat. Ve volném místě pod připojeními nabídne nové připojení a import.
