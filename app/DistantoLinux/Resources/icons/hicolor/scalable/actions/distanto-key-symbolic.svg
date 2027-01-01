@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16">
+  <!-- A key, as the macOS app's "key.fill": a connection waits for the PIN.
+       The app's own: the icon themes' dialog-password-symbolic differ. -->
+  <path fill-rule="evenodd" d="M5 4a4 4 0 1 0 3.87 5H10v2h2V9h1v2h2V7H8.87A4 4 0 0 0 5 4zm-.5 2.5a1.5 1.5 0 1 1 0 3 1.5 1.5 0 0 1 0-3z"/>
+</svg>

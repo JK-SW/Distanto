@@ -110,6 +110,25 @@ public enum ConnectionRowStatus: Equatable, Sendable {
         case .waiting, .connecting, .pin, .stopping: .neutral
         }
     }
+
+    /// The picture in the list; each one differs by its shape, not only by the color.
+    public enum Mark: Equatable, Sendable {
+        /// A spinner: something is in progress.
+        case progress
+        case clock, key, checkmark, arrows, warning
+    }
+
+    public var mark: Mark {
+        switch self {
+        case .connecting, .stopping: .progress
+        case .waiting: .clock
+        // Not a spinner: it waits for the user.
+        case .pin: .key
+        case .connected: .checkmark
+        case .reconnecting: .arrows
+        case .failed: .warning
+        }
+    }
 }
 
 /// Gives every session what the PIN dialogs report; the platform is asked to observe them once.

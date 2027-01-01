@@ -49,6 +49,7 @@ final class MainWindow {
     private struct ConnectionRow {
         let profile: ConnectionProfile
         let row: Widget?
+        /// Holds the icon of the status, in the place of the edit button.
         let mark: Widget?
         let edit: Widget?
         /// What it shows (drawn again only when it changes).
@@ -267,9 +268,12 @@ final class MainWindow {
             gtk_widget_set_valign(edit, GTK_ALIGN_CENTER)
             gtk_widget_set_tooltip_text(edit, ConnectionCommand.editConnection.title.translated())
             on(edit, "clicked") { [weak self] in self?.model.beginEditing(profile) }
-            let mark = icon("media-record-symbolic", size: 8)
+            let mark = box(GTK_ORIENTATION_HORIZONTAL, spacing: 0, [])
             gtk_widget_set_visible(mark, 0)
             adw_action_row_add_suffix(cast(row), mark)
+            // The row's own relation to its subtitle would win over the description with the status.
+            gtk_accessible_reset_relation(cast(row), GTK_ACCESSIBLE_RELATION_DESCRIBED_BY)
+            setAccessibleDescription(row, profile.computer.description)
             adw_action_row_add_suffix(cast(row), edit)
             // Shows the connection's remote desktop, or connects.
             onDoubleClick(row) { [weak self] in self?.model.open(profile.id) }
@@ -278,21 +282,34 @@ final class MainWindow {
         }
     }
 
-    /// How each connection is doing, below its computer and as a colored dot; a running one must not
-    /// be edited.
+    /// How each connection is doing, as an icon: the row keeps its height. It takes the place of the
+    /// edit button, which a running connection does not offer. The words are in the tooltip and for
+    /// screen readers.
     private func showRowStatuses() {
         for index in rows.indices {
             let shown = rows[index]
-            gtk_widget_set_sensitive(shown.edit, model.isActive(shown.profile) ? 0 : 1)
+            gtk_widget_set_visible(shown.edit, model.isActive(shown.profile) ? 0 : 1)
             let status = model.rowStatus(of: shown.profile.id)
             guard status != shown.status else { continue }
             rows[index].status = status
-            let computer = shown.profile.computer.description
-            adw_action_row_set_subtitle(cast(shown.row), computer + (status.map { "\n" + $0.title.translated() } ?? ""))
+            let title = status?.title.translated()
+            setAccessibleDescription(
+                shown.row, [shown.profile.computer.description, title].compactMap(\.self).joined(separator: ", "))
+            gtk_widget_set_tooltip_text(shown.mark, title)
+            if let old = gtk_widget_get_first_child(shown.mark) { gtk_box_remove(cast(shown.mark), old) }
+            if let status { gtk_box_append(cast(shown.mark), statusIcon(status)) }
             gtk_widget_set_visible(shown.mark, status == nil ? 0 : 1)
-            if let old = shown.status { gtk_widget_remove_css_class(shown.mark, old.tone.styleClass) }
-            if let status { gtk_widget_add_css_class(shown.mark, status.tone.styleClass) }
         }
+    }
+
+    /// As wide as the edit button it replaces.
+    private func statusIcon(_ status: ConnectionRowStatus) -> Widget? {
+        let picture = status.mark.iconName.map { icon($0, status.tone.styleClass) } ?? spinner()
+        gtk_widget_set_size_request(picture, 34, 16)
+        gtk_widget_set_valign(picture, GTK_ALIGN_CENTER)
+        // The row's description says it.
+        hideFromScreenReaders(picture)
+        return picture
     }
 
     private func selectListedRow() {
@@ -355,5 +372,19 @@ final class MainWindow {
             if kind == .connect { self?.model.connect() } else { self?.model.stopSelected() }
         }
         return button
+    }
+}
+
+extension ConnectionRowStatus.Mark {
+    /// As the macOS app's symbols; `nil`: a spinner.
+    fileprivate var iconName: String? {
+        switch self {
+        case .progress: nil
+        case .clock: "distanto-clock-symbolic"
+        case .key: "distanto-key-symbolic"
+        case .checkmark: "distanto-check-symbolic"
+        case .arrows: "distanto-reconnect-symbolic"
+        case .warning: "dialog-warning-symbolic"
+        }
     }
 }

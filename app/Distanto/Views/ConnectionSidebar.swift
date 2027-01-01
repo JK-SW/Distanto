@@ -102,9 +102,6 @@ private struct ConnectionRow: View {
                         .font(.caption)
                         .foregroundStyle(.secondary)
                         .lineLimit(1)
-                    if let status {
-                        ConnectionRowStatusView(status: status)
-                    }
                 }
             } icon: {
                 Image(systemName: "desktopcomputer")
@@ -113,36 +110,62 @@ private struct ConnectionRow: View {
             // The texts get the room first, not the spacer before the button.
             .layoutPriority(1)
             Spacer(minLength: 4)
-            Button {
-                model.beginEditing(row.profile)
-            } label: {
-                Image(systemName: "slider.horizontal.3")
+            if let status {
+                ConnectionRowStatusView(status: status)
             }
-            .buttonStyle(.borderless)
-            .disabled(isActive)
-            .help(Text(shared: ConnectionCommand.editConnection.title))
-            .accessibilityLabel(Text(shared: ConnectionCommand.editConnection.title))
-            .accessibilityIdentifier("connection.edit")
+            // The status takes the place of the button, which a running connection does not offer.
+            if !isActive {
+                Button {
+                    model.beginEditing(row.profile)
+                } label: {
+                    Image(systemName: "slider.horizontal.3")
+                }
+                .buttonStyle(.borderless)
+                .help(Text(shared: ConnectionCommand.editConnection.title))
+                .accessibilityLabel(Text(shared: ConnectionCommand.editConnection.title))
+                .accessibilityIdentifier("connection.edit")
+            }
         }
         .padding(.vertical, 3)
     }
 }
 
-/// How the connection is doing, below its computer.
+/// How the connection is doing, as an icon: the row keeps its height. The words are in the tooltip
+/// and for screen readers.
 private struct ConnectionRowStatusView: View {
+    /// Increased in the selected row of the active window: the icon turns white like the texts.
+    @Environment(\.backgroundProminence) private var prominence
     let status: ConnectionRowStatus
 
     var body: some View {
-        HStack(spacing: 5) {
-            Circle()
-                .fill(status.tone.color)
-                .frame(width: 7, height: 7)
-                .accessibilityHidden(true)
-            Text(shared: status.title)
-                .lineLimit(1)
+        Group {
+            if let symbol = status.mark.symbol {
+                Image(systemName: symbol)
+                    .foregroundStyle(
+                        prominence == .increased ? AnyShapeStyle(.primary) : AnyShapeStyle(status.tone.color))
+            } else {
+                ProgressView().controlSize(.small)
+            }
         }
-        .font(.caption)
+        .frame(width: 20, height: 16)
+        .help(Text(shared: status.title))
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text(shared: status.title))
         .accessibilityIdentifier("connection.status")
+    }
+}
+
+extension ConnectionRowStatus.Mark {
+    /// `nil`: a spinner.
+    fileprivate var symbol: String? {
+        switch self {
+        case .progress: nil
+        case .clock: "clock"
+        case .key: "key.fill"
+        case .checkmark: "checkmark.circle.fill"
+        case .arrows: "arrow.triangle.2.circlepath"
+        case .warning: "exclamationmark.triangle.fill"
+        }
     }
 }
 

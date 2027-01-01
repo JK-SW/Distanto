@@ -112,8 +112,8 @@ vzdálené plochy (na Linuxu v liště připojení) vás vrátí do okna Distant
 - Mezi plochami přepínáte tlačítky s názvy připojení v záhlaví vzdálené plochy (na Linuxu v liště připojení). Když
   je ploch víc než tři nebo je okno úzké, je tam místo nich jedno tlačítko se seznamem. Na další plochu přejdete i
   klávesovou zkratkou.
-- V seznamu připojení je u každého vidět jeho stav. Poklepáním na připojené, nebo tlačítkem **Zobrazit plochu**,
-  otevřete jeho plochu.
+- V seznamu připojení je u každého ikona jeho stavu, po najetí myší se ukáže i slovy. Poklepáním na připojené, nebo
+  tlačítkem **Zobrazit plochu**, otevřete jeho plochu.
 - Na Macu vás ikona v Docku a ⌘Tab vrátí na plochu, kterou jste používali naposledy. Po kliknutí pravým tlačítkem na
   ikonu vyberete kteroukoli z nich, okno Distanto nebo odpojení.
 - Ke stejnému počítači se dvakrát připojit nejde, Windows by první relaci předaly druhému připojení.
