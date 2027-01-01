@@ -1,0 +1,540 @@
+--- a/winpr/libwinpr/smartcard/smartcard_pcsc.c
++++ b/winpr/libwinpr/smartcard/smartcard_pcsc.c
+@@ -30,6 +30,8 @@
+ #include <string.h>
+ #include <ctype.h>
+ #include <errno.h>
++#include <pthread.h>
++#include <time.h>
+ #endif
+ 
+ #include <stdio.h>
+@@ -224,6 +226,520 @@
+ static HMODULE g_PCSCModule = nullptr;
+ static PCSCFunctionTable g_PCSC = WINPR_C_ARRAY_INIT;
+ 
++#ifdef __APPLE__
++/* macOS: PCSC.framework keeps all contexts of the process in one dictionary. SCardReleaseContext
++ * removes from it without the lock the other calls look up with, so a release during any other
++ * call, also one with another context, crashes the process. These functions stand in front of the
++ * framework's:
++ *  - calls with a context only run one at a time (none of them blocks),
++ *  - calls with a card may block (a transaction of another handle), so they are only counted; a
++ *    context is released once none of them runs, later than asked for if need be. Its cards are
++ *    disconnected at once: the running call may wait for just their transaction. Until the
++ *    release the context serves whoever asks for a new one, so that they do not pile up,
++ *  - the callers get numbers of their own for the contexts, each only once: a released one stays
++ *    invalid, whoever has the framework's context now,
++ *  - SCardGetStatusChange asks again and again instead of blocking in the framework. */
++#define APPLE_STATUS_POLL_MS 250
++
++typedef struct s_apple_waiter
++{
++	SCARDCONTEXT hContext;
++	BOOL cancelled;
++	struct s_apple_waiter* next;
++} APPLE_WAITER;
++
++typedef struct s_apple_context
++{
++	SCARDCONTEXT hContext;   /* the caller's */
++	SCARDCONTEXT hFramework; /* the framework's */
++	BOOL released;           /* by the caller; in the framework once no card call runs */
++	BOOL broken;             /* not to be used again */
++	struct s_apple_context* next;
++} APPLE_CONTEXT;
++
++typedef struct s_apple_card
++{
++	SCARDHANDLE hCard;
++	APPLE_CONTEXT* context;
++	size_t calls; /* running now */
++	BOOL orphan;  /* its context was released: to be disconnected */
++	struct s_apple_card* next;
++} APPLE_CARD;
++
++static PCSCFunctionTable g_Apple = WINPR_C_ARRAY_INIT; /* the framework's functions */
++static pthread_mutex_t g_AppleLock = PTHREAD_MUTEX_INITIALIZER;
++static pthread_cond_t g_AppleCancelled = PTHREAD_COND_INITIALIZER;
++static APPLE_WAITER* g_AppleWaiters = nullptr;
++static APPLE_CARD* g_AppleCards = nullptr;
++static size_t g_AppleCardCalls = 0;
++static APPLE_CONTEXT* g_AppleContexts = nullptr;
++static SCARDCONTEXT g_AppleLastContext = 0;
++
++static void apple_cancel_locked(SCARDCONTEXT hContext)
++{
++	for (APPLE_WAITER* waiter = g_AppleWaiters; waiter; waiter = waiter->next)
++	{
++		if (waiter->hContext == hContext)
++			waiter->cancelled = TRUE;
++	}
++	pthread_cond_broadcast(&g_AppleCancelled);
++}
++
++/* nullptr: never given out, or released */
++WINPR_ATTR_NODISCARD
++static APPLE_CONTEXT* apple_context_locked(SCARDCONTEXT hContext)
++{
++	APPLE_CONTEXT* context = g_AppleContexts;
++	while (context && (context->released || (context->hContext != hContext)))
++		context = context->next;
++	return context;
++}
++
++WINPR_ATTR_NODISCARD
++static APPLE_CARD* apple_card_locked(SCARDHANDLE hCard)
++{
++	APPLE_CARD* card = g_AppleCards;
++	while (card && (card->hCard != hCard))
++		card = card->next;
++	return card;
++}
++
++static void apple_remove_card_locked(APPLE_CARD* card)
++{
++	for (APPLE_CARD** link = &g_AppleCards; *link; link = &(*link)->next)
++	{
++		if (*link == card)
++		{
++			*link = card->next;
++			free(card);
++			return;
++		}
++	}
++}
++
++/* No card call runs. */
++WINPR_ATTR_NODISCARD
++static PCSC_LONG apple_release_locked(APPLE_CONTEXT* context)
++{
++	APPLE_CARD* next = nullptr;
++	for (APPLE_CARD* card = g_AppleCards; card; card = next)
++	{
++		next = card->next;
++		if (card->context == context)
++			apple_remove_card_locked(card);
++	}
++
++	const PCSC_LONG status = g_Apple.pfnSCardReleaseContext(context->hFramework);
++	for (APPLE_CONTEXT** link = &g_AppleContexts; *link; link = &(*link)->next)
++	{
++		if (*link == context)
++		{
++			*link = context->next;
++			free(context);
++			break;
++		}
++	}
++	return status;
++}
++
++/* Counted as a card call by the caller. Disconnecting does not wait for transactions, and ends the
++ * one of this handle. */
++static void apple_disconnect_orphans_locked(void)
++{
++	APPLE_CARD* card = g_AppleCards;
++	while (card)
++	{
++		if (!card->orphan || (card->calls > 0))
++		{
++			card = card->next;
++			continue;
++		}
++
++		/* nobody else touches it meanwhile */
++		card->orphan = FALSE;
++		card->calls++;
++		pthread_mutex_unlock(&g_AppleLock);
++		PCSC_LONG status = SCARD_E_UNSUPPORTED_FEATURE;
++		if (g_Apple.pfnSCardDisconnect)
++			status = g_Apple.pfnSCardDisconnect(card->hCard, SCARD_LEAVE_CARD);
++		pthread_mutex_lock(&g_AppleLock);
++		card->calls--;
++
++		/* else the release of its context does it; until then that is not used again */
++		if (status == SCARD_S_SUCCESS)
++			apple_remove_card_locked(card);
++		else
++			WLog_DBG(TAG, "SCardDisconnect: 0x%08" PRIX32, (UINT32)status);
++		card = g_AppleCards; /* may have changed */
++	}
++}
++
++static void apple_card_call_begins(SCARDHANDLE hCard)
++{
++	pthread_mutex_lock(&g_AppleLock);
++	g_AppleCardCalls++;
++	APPLE_CARD* card = apple_card_locked(hCard);
++	if (card)
++		card->calls++;
++	pthread_mutex_unlock(&g_AppleLock);
++}
++
++static void apple_card_call_ended_locked(void)
++{
++	apple_disconnect_orphans_locked();
++	g_AppleCardCalls--;
++	if (g_AppleCardCalls > 0)
++		return;
++
++	APPLE_CONTEXT* next = nullptr;
++	for (APPLE_CONTEXT* context = g_AppleContexts; context; context = next)
++	{
++		next = context->next;
++		if (!context->released)
++			continue;
++		const PCSC_LONG status = apple_release_locked(context);
++		if (status != SCARD_S_SUCCESS)
++			WLog_DBG(TAG, "SCardReleaseContext: 0x%08" PRIX32, (UINT32)status);
++	}
++}
++
++static void apple_card_call_ended(SCARDHANDLE hCard, BOOL disconnected)
++{
++	pthread_mutex_lock(&g_AppleLock);
++	APPLE_CARD* card = apple_card_locked(hCard);
++	if (card && (card->calls > 0))
++	{
++		card->calls--;
++		if (disconnected && (card->calls == 0))
++			apple_remove_card_locked(card);
++	}
++	apple_card_call_ended_locked();
++	pthread_mutex_unlock(&g_AppleLock);
++}
++
++/* A context that waits for its release, without cards. */
++WINPR_ATTR_NODISCARD
++static APPLE_CONTEXT* apple_reusable_context_locked(void)
++{
++	if (!g_Apple.pfnSCardListReaders)
++		return nullptr;
++
++	for (APPLE_CONTEXT* context = g_AppleContexts; context; context = context->next)
++	{
++		BOOL usable = context->released && !context->broken;
++		for (const APPLE_CARD* card = g_AppleCards; card && usable; card = card->next)
++			usable = card->context != context;
++		if (!usable)
++			continue;
++
++		/* the service of the process may have ended since (it crashes when a card is removed) */
++		PCSC_DWORD length = 0;
++		const PCSC_LONG status =
++		    g_Apple.pfnSCardListReaders(context->hFramework, nullptr, nullptr, &length);
++		if ((status == SCARD_S_SUCCESS) || (status == (PCSC_LONG)SCARD_E_NO_READERS_AVAILABLE))
++			return context;
++		context->broken = TRUE;
++	}
++	return nullptr;
++}
++
++WINPR_ATTR_NODISCARD
++static PCSC_LONG apple_SCardEstablishContext(PCSC_DWORD dwScope, LPCVOID pvReserved1,
++                                             LPCVOID pvReserved2, LPSCARDCONTEXT phContext)
++{
++	PCSC_LONG status = SCARD_S_SUCCESS;
++
++	if (!phContext)
++		return (PCSC_LONG)SCARD_E_INVALID_PARAMETER;
++
++	pthread_mutex_lock(&g_AppleLock);
++	APPLE_CONTEXT* context = apple_reusable_context_locked();
++	if (!context)
++	{
++		context = calloc(1, sizeof(APPLE_CONTEXT));
++		if (!context)
++			status = (PCSC_LONG)SCARD_E_NO_MEMORY;
++		else
++			status = g_Apple.pfnSCardEstablishContext(dwScope, pvReserved1, pvReserved2,
++			                                          &context->hFramework);
++		if (status == SCARD_S_SUCCESS)
++		{
++			context->next = g_AppleContexts;
++			g_AppleContexts = context;
++		}
++		else
++			free(context);
++	}
++	if (status == SCARD_S_SUCCESS)
++	{
++		context->released = FALSE;
++		context->hContext = ++g_AppleLastContext;
++		*phContext = context->hContext;
++	}
++	pthread_mutex_unlock(&g_AppleLock);
++	return status;
++}
++
++WINPR_ATTR_NODISCARD
++static PCSC_LONG apple_SCardReleaseContext(SCARDCONTEXT hContext)
++{
++	PCSC_LONG status = SCARD_S_SUCCESS;
++
++	pthread_mutex_lock(&g_AppleLock);
++	APPLE_CONTEXT* context = apple_context_locked(hContext);
++	if (!context)
++		status = (PCSC_LONG)SCARD_E_INVALID_HANDLE;
++	else
++	{
++		apple_cancel_locked(hContext);
++		if (g_AppleCardCalls == 0)
++			status = apple_release_locked(context);
++		else
++		{
++			context->released = TRUE;
++			for (APPLE_CARD* card = g_AppleCards; card; card = card->next)
++			{
++				if (card->context == context)
++					card->orphan = TRUE;
++			}
++			g_AppleCardCalls++;
++			apple_card_call_ended_locked();
++		}
++	}
++	pthread_mutex_unlock(&g_AppleLock);
++	return status;
++}
++
++WINPR_ATTR_NODISCARD
++static PCSC_LONG apple_SCardIsValidContext(SCARDCONTEXT hContext)
++{
++	pthread_mutex_lock(&g_AppleLock);
++	const APPLE_CONTEXT* context = apple_context_locked(hContext);
++	const PCSC_LONG status = context ? g_Apple.pfnSCardIsValidContext(context->hFramework)
++	                                 : (PCSC_LONG)SCARD_E_INVALID_HANDLE;
++	pthread_mutex_unlock(&g_AppleLock);
++	return status;
++}
++
++WINPR_ATTR_NODISCARD
++static PCSC_LONG apple_SCardListReaderGroups(SCARDCONTEXT hContext, LPSTR mszGroups,
++                                             PCSC_LPDWORD pcchGroups)
++{
++	pthread_mutex_lock(&g_AppleLock);
++	const APPLE_CONTEXT* context = apple_context_locked(hContext);
++	const PCSC_LONG status =
++	    context ? g_Apple.pfnSCardListReaderGroups(context->hFramework, mszGroups, pcchGroups)
++	            : (PCSC_LONG)SCARD_E_INVALID_HANDLE;
++	pthread_mutex_unlock(&g_AppleLock);
++	return status;
++}
++
++WINPR_ATTR_NODISCARD
++static PCSC_LONG apple_SCardListReaders(SCARDCONTEXT hContext, LPCSTR mszGroups, LPSTR mszReaders,
++                                        PCSC_LPDWORD pcchReaders)
++{
++	pthread_mutex_lock(&g_AppleLock);
++	const APPLE_CONTEXT* context = apple_context_locked(hContext);
++	const PCSC_LONG status = context ? g_Apple.pfnSCardListReaders(context->hFramework, mszGroups,
++	                                                               mszReaders, pcchReaders)
++	                                 : (PCSC_LONG)SCARD_E_INVALID_HANDLE;
++	pthread_mutex_unlock(&g_AppleLock);
++	return status;
++}
++
++/* Nothing blocks in the framework, so only the waiting functions here are cancelled. */
++static PCSC_LONG apple_SCardCancel(SCARDCONTEXT hContext)
++{
++	pthread_mutex_lock(&g_AppleLock);
++	const BOOL valid = apple_context_locked(hContext) != nullptr;
++	if (valid)
++		apple_cancel_locked(hContext);
++	pthread_mutex_unlock(&g_AppleLock);
++	return valid ? SCARD_S_SUCCESS : (PCSC_LONG)SCARD_E_INVALID_HANDLE;
++}
++
++WINPR_ATTR_NODISCARD
++static PCSC_LONG apple_SCardGetStatusChange(SCARDCONTEXT hContext, PCSC_DWORD dwTimeout,
++                                            PCSC_SCARD_READERSTATE* rgReaderStates,
++                                            PCSC_DWORD cReaders)
++{
++	PCSC_LONG status = SCARD_S_SUCCESS;
++	APPLE_WAITER self = { hContext, FALSE, nullptr };
++	/* does not count the time the Mac sleeps */
++	const UINT64 start = clock_gettime_nsec_np(CLOCK_UPTIME_RAW) / 1000000;
++
++	pthread_mutex_lock(&g_AppleLock);
++	const APPLE_CONTEXT* context = apple_context_locked(hContext);
++	if (!context)
++	{
++		pthread_mutex_unlock(&g_AppleLock);
++		return (PCSC_LONG)SCARD_E_INVALID_HANDLE;
++	}
++	self.next = g_AppleWaiters;
++	g_AppleWaiters = &self;
++
++	while (TRUE)
++	{
++		status = g_Apple.pfnSCardGetStatusChange(context->hFramework, 0, rgReaderStates, cReaders);
++		if (status != (PCSC_LONG)SCARD_E_TIMEOUT)
++			break;
++
++		UINT64 wait = APPLE_STATUS_POLL_MS;
++		if (dwTimeout != INFINITE)
++		{
++			/* 1: PCSC_SCardGetStatusChange_Internal was asked not to wait */
++			const UINT64 waited = clock_gettime_nsec_np(CLOCK_UPTIME_RAW) / 1000000 - start;
++			if ((dwTimeout <= 1) || (waited >= dwTimeout))
++				break;
++			wait = MIN(wait, dwTimeout - waited);
++		}
++
++		const struct timespec ts = { 0, (long)(wait * 1000000) };
++		if (!self.cancelled)
++			(void)pthread_cond_timedwait_relative_np(&g_AppleCancelled, &g_AppleLock, &ts);
++
++		/* the context may be released by now */
++		if (self.cancelled)
++		{
++			status = (PCSC_LONG)SCARD_E_CANCELLED;
++			break;
++		}
++	}
++
++	for (APPLE_WAITER** link = &g_AppleWaiters; *link; link = &(*link)->next)
++	{
++		if (*link == &self)
++		{
++			*link = self.next;
++			break;
++		}
++	}
++	pthread_mutex_unlock(&g_AppleLock);
++	return status;
++}
++
++WINPR_ATTR_NODISCARD
++static PCSC_LONG apple_SCardConnect(SCARDCONTEXT hContext, LPCSTR szReader, PCSC_DWORD dwShareMode,
++                                    PCSC_DWORD dwPreferredProtocols, LPSCARDHANDLE phCard,
++                                    PCSC_LPDWORD pdwActiveProtocol)
++{
++	APPLE_CARD* card = calloc(1, sizeof(APPLE_CARD));
++	if (!card)
++		return (PCSC_LONG)SCARD_E_NO_MEMORY;
++
++	/* the counted call keeps the context */
++	pthread_mutex_lock(&g_AppleLock);
++	APPLE_CONTEXT* context = apple_context_locked(hContext);
++	if (context)
++		g_AppleCardCalls++;
++	pthread_mutex_unlock(&g_AppleLock);
++	if (!context)
++	{
++		free(card);
++		return (PCSC_LONG)SCARD_E_INVALID_HANDLE;
++	}
++
++	PCSC_LONG status = g_Apple.pfnSCardConnect(context->hFramework, szReader, dwShareMode,
++	                                           dwPreferredProtocols, phCard, pdwActiveProtocol);
++
++	pthread_mutex_lock(&g_AppleLock);
++	if (status == SCARD_S_SUCCESS)
++	{
++		card->hCard = *phCard;
++		card->context = context;
++		card->next = g_AppleCards;
++		g_AppleCards = card;
++		if (apple_context_locked(hContext) != context)
++		{
++			/* released meanwhile */
++			card->orphan = TRUE;
++			status = (PCSC_LONG)SCARD_E_CANCELLED;
++		}
++	}
++	else
++		free(card);
++	apple_card_call_ended_locked();
++	pthread_mutex_unlock(&g_AppleLock);
++	return status;
++}
++
++WINPR_ATTR_NODISCARD
++static PCSC_LONG apple_SCardDisconnect(SCARDHANDLE hCard, PCSC_DWORD dwDisposition)
++{
++	apple_card_call_begins(hCard);
++	const PCSC_LONG status = g_Apple.pfnSCardDisconnect(hCard, dwDisposition);
++	apple_card_call_ended(hCard, status == SCARD_S_SUCCESS);
++	return status;
++}
++
++#define APPLE_CARD_CALL(_name, _params, _args)                  \
++	WINPR_ATTR_NODISCARD static PCSC_LONG apple_##_name _params \
++	{                                                           \
++		apple_card_call_begins(hCard);                          \
++		const PCSC_LONG status = g_Apple.pfn##_name _args;      \
++		apple_card_call_ended(hCard, FALSE);                    \
++		return status;                                          \
++	}
++
++APPLE_CARD_CALL(SCardReconnect,
++                (SCARDHANDLE hCard, PCSC_DWORD dwShareMode, PCSC_DWORD dwPreferredProtocols,
++                 PCSC_DWORD dwInitialization, PCSC_LPDWORD pdwActiveProtocol),
++                (hCard, dwShareMode, dwPreferredProtocols, dwInitialization, pdwActiveProtocol))
++APPLE_CARD_CALL(SCardBeginTransaction, (SCARDHANDLE hCard), (hCard))
++APPLE_CARD_CALL(SCardEndTransaction, (SCARDHANDLE hCard, PCSC_DWORD dwDisposition),
++                (hCard, dwDisposition))
++APPLE_CARD_CALL(SCardStatus,
++                (SCARDHANDLE hCard, LPSTR mszReaderName, PCSC_LPDWORD pcchReaderLen,
++                 PCSC_LPDWORD pdwState, PCSC_LPDWORD pdwProtocol, LPBYTE pbAtr,
++                 PCSC_LPDWORD pcbAtrLen),
++                (hCard, mszReaderName, pcchReaderLen, pdwState, pdwProtocol, pbAtr, pcbAtrLen))
++APPLE_CARD_CALL(SCardControl,
++                (SCARDHANDLE hCard, PCSC_DWORD dwControlCode, LPCVOID pbSendBuffer,
++                 PCSC_DWORD cbSendLength, LPVOID pbRecvBuffer, PCSC_DWORD cbRecvLength,
++                 PCSC_LPDWORD lpBytesReturned),
++                (hCard, dwControlCode, pbSendBuffer, cbSendLength, pbRecvBuffer, cbRecvLength,
++                 lpBytesReturned))
++APPLE_CARD_CALL(SCardTransmit,
++                (SCARDHANDLE hCard, const PCSC_SCARD_IO_REQUEST* pioSendPci, LPCBYTE pbSendBuffer,
++                 PCSC_DWORD cbSendLength, PCSC_SCARD_IO_REQUEST* pioRecvPci, LPBYTE pbRecvBuffer,
++                 PCSC_LPDWORD pcbRecvLength),
++                (hCard, pioSendPci, pbSendBuffer, cbSendLength, pioRecvPci, pbRecvBuffer,
++                 pcbRecvLength))
++APPLE_CARD_CALL(SCardGetAttrib,
++                (SCARDHANDLE hCard, PCSC_DWORD dwAttrId, LPBYTE pbAttr, PCSC_LPDWORD pcbAttrLen),
++                (hCard, dwAttrId, pbAttr, pcbAttrLen))
++APPLE_CARD_CALL(SCardSetAttrib,
++                (SCARDHANDLE hCard, PCSC_DWORD dwAttrId, LPCBYTE pbAttr, PCSC_DWORD cbAttrLen),
++                (hCard, dwAttrId, pbAttr, cbAttrLen))
++
++/* Puts the functions above in front of the loaded ones (a missing one stays missing). */
++static void apple_guard_framework(void)
++{
++	g_Apple = g_PCSC;
++#define APPLE_GUARD(_name) \
++	if (g_PCSC.pfn##_name) \
++	g_PCSC.pfn##_name = apple_##_name
++	APPLE_GUARD(SCardEstablishContext);
++	APPLE_GUARD(SCardReleaseContext);
++	APPLE_GUARD(SCardIsValidContext);
++	APPLE_GUARD(SCardListReaderGroups);
++	APPLE_GUARD(SCardListReaders);
++	APPLE_GUARD(SCardCancel);
++	APPLE_GUARD(SCardGetStatusChange);
++	APPLE_GUARD(SCardConnect);
++	APPLE_GUARD(SCardReconnect);
++	APPLE_GUARD(SCardDisconnect);
++	APPLE_GUARD(SCardBeginTransaction);
++	APPLE_GUARD(SCardEndTransaction);
++	APPLE_GUARD(SCardStatus);
++	APPLE_GUARD(SCardControl);
++	APPLE_GUARD(SCardTransmit);
++	APPLE_GUARD(SCardGetAttrib);
++	APPLE_GUARD(SCardSetAttrib);
++#undef APPLE_GUARD
++}
++#endif
++
+ static HANDLE g_StartedEvent = nullptr;
+ static int g_StartedEventRefCount = 0;
+ 
+@@ -3785,6 +4301,7 @@
+ #endif
+ #ifdef __APPLE__
+ 	g_PnP_Notification = FALSE;
++	apple_guard_framework();
+ #endif
+ 	return 1;
+ }
