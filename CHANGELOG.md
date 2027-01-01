@@ -5,69 +5,54 @@ verze se číslují podle [Semantic Versioning](https://semver.org/lang/cs/). Ak
 
 ## [Unreleased]
 
+## [0.9.0] - 2027-01-01
+
+Připojte se k více počítačům najednou a přepínejte mezi nimi jedním kliknutím. Distanto si také lépe poradí
+s kartou po probuzení počítače a ve chvíli, kdy ji používá víc programů.
+
 ### Přidáno
-- Připojení k více počítačům najednou. Karta je přihlašuje jedno po druhém, PIN se zadává pro každé zvlášť a okno PINu
-  ukazuje, pro které připojení je.
-- Přepínání mezi vzdálenými plochami tlačítky s názvy připojení v záhlaví okna (na Linuxu v liště připojení), nebo
-  zkratkou levý Control + Option + Shift + N (na Linuxu Ctrl + Alt + Shift + N).
-- Tlačítko **Zobrazit Distanto** ve vzdálené ploše (také zkratka s písmenem H).
-- Seznam připojení ukazuje ikonou, které je připojené, připojuje se nebo skončilo chybou. Poklepáním se připojíte nebo
+- Připojení k více počítačům najednou. Přihlašují se jedno po druhém, PIN se zadává pro každé zvlášť a okno PINu
+  ukazuje, ke kterému patří.
+- Přepínání mezi vzdálenými plochami tlačítky v záhlaví okna (na Linuxu v liště připojení) nebo zkratkou levý
+  Control + Option + Shift + N (na Linuxu Ctrl + Alt + Shift + N).
+- Tlačítko „Zobrazit Distanto“ ve vzdálené ploše, také zkratka s písmenem H.
+- Seznam připojení ukazuje, které je připojené, připojuje se nebo skončilo chybou. Poklepáním se připojíte nebo
   zobrazíte jeho plochu.
-- Kliknutí pravým tlačítkem v seznamu připojení otevře nabídku: připojit, zobrazit plochu, odpojit, upravit, duplikovat
-  a smazat. Ve volném místě pod připojeními nabídne nové připojení a import.
-- Duplikování připojení, z nabídky i z úprav připojení.
+- Nabídka pravého tlačítka v seznamu: připojit, zobrazit plochu, odpojit, upravit, duplikovat a smazat.
 - Mac: nabídka ikony v Docku ukazuje všechny otevřené plochy.
 - Distanto řekne, když kartu právě používá jiné připojení nebo program.
 
 ### Změněno
 - Seznam připojení jde používat i během připojení: vybírat, přidávat, importovat a upravovat (kromě toho, které běží).
 - Každé připojení má svůj log a uchovává se jich deset (dřív pět).
-- Dvě připojení, která se liší jen názvem, už nejde uložit. Distanto řekne, které připojení má stejné nastavení.
+- Dvě připojení, která se liší jen názvem, už nejde uložit.
+- Když Windows ukončí relaci kvůli vypnutí, restartu nebo nečinnosti, Distanto to srozumitelně napíše.
 - Linux: zavření okna Distanto se během připojení nejdřív zeptá a pak připojení ukončí.
-- Když Windows ukončí relaci kvůli vypnutí, restartu nebo limitu nečinnosti, Distanto to srozumitelně napíše.
 
 ### Opraveno
-- Mac: karta nebo token, které po probuzení počítače přestaly odpovídat, se samy obnoví. Už je není potřeba
-  vytahovat a znovu zasouvat.
-- Mac: karta, která po probuzení počítače přestala odpovídat, se obnoví i v připojené vzdálené ploše. Dřív Windows
-  hlásily chybu komunikace s kartou.
-- Mac: když se vzdálená plocha po probuzení počítače obnovuje, nevadí jí karta, která přestala odpovídat. Dřív se
-  obnovení nepodařilo a bylo potřeba připojit se znovu.
-- Mac: když systém nevydá certifikáty z vložené karty, Distanto si je přečte přímo přes software karty. Začne s tím
-  nejpozději po 10 sekundách.
-- Připojení počká na kartu, kterou zrovna používá jiný program. Dřív skončilo hlášením, že na kartě není certifikát.
-- Krátká porucha čtení karty před ověřením PINu už připojení neukončí. PIN se přitom nikdy neposílá znovu.
-- Mac: uspání počítače už nezpůsobí zbytečný reset karty, se kterou pracuje vzdálená plocha.
-- Zamčená vzdálená plocha se už nezasekne při čtení karty, když ji používá víc programů najednou.
-- Mac: po probuzení počítače se karta neresetuje, dokud vzdálená plocha znovu nekomunikuje.
-- Zamčená vzdálená plocha už po resetu karty jiným programem nehlásí, že na kartě není certifikát.
-- Problém s kartou se ukazuje jen jednou. Chyba posledního připojení „Na kartě nebyl nalezen certifikát“ zmizí,
-  jakmile karta zase funguje.
-- Mac: když software karty po svém pádu systému neodpovídá, okno Distanto se ukáže hned a nezamrzne. Certifikáty si
-  pak Distanto přečte přímo přes software karty.
-- Mac: po zasunutí karty nebo tokenu se hned ukáže „Načítám kartu…“, dřív to někdy chvíli trvalo.
-- Po vytažení karty během jejího načítání se kolečko hned zastaví a karta zasunutá znovu na nic nečeká.
-- Vytažení karty během její kontroly už nezpůsobí hlášení, že se Distanto neočekávaně ukončilo.
-- Linux: po skončení připojení se výsledek ukáže hned a v logu nechybí poslední řádky.
-- Mac: Distanto už neradí instalovat software karty, když nainstalovaný software kartu zná.
-- Mac: vzdálená plocha se už neukončí chybou, když Windows pracují s kartou z více programů najednou.
-- Připojení další vzdálené plochy už neskončí hned chybou, když karta na chvíli neodpoví, protože s ní pracuje jiná
-  připojená plocha. Distanto to ještě jednou zkusí, PIN se přitom znovu neposílá.
+- Mac: karta, která po probuzení počítače přestala odpovídat, se sama obnoví, i v připojené vzdálené ploše. Už ji není
+  potřeba vytahovat a znovu zasouvat.
+- Mac: vzdálená plocha se po probuzení počítače obnoví, i když karta předtím neodpovídala.
+- Když kartu používá jiný program nebo jiná plocha, připojení na ni počká, místo aby skončilo chybou. PIN se přitom
+  nikdy neposílá znovu.
+- Vzdálená plocha se nezasekne ani neskončí chybou, když s kartou pracuje víc programů najednou.
+- Mac: okno Distanto se ukáže hned, i když software karty neodpovídá, a zasunutá karta se začne načítat okamžitě.
+- Chyba karty zmizí, jakmile karta zase funguje, a vytažení karty během načítání už nezpůsobí falešná hlášení.
+- Linux: výsledek připojení se ukáže hned po jeho skončení a v logu nechybí poslední řádky.
 
 ### Zabezpečení
-- Když se PIN karty změní, zatímco je otevřeno více vzdálených ploch, karta se při jejich obnovení nezablokuje. Starý PIN
-  zkusí nejvýš jedna plocha, ostatní požádají o nové připojení.
-- PIN se použije jen pro kartu s certifikátem, který Distanto pro připojení vybralo. Jiné kartě ve čtečce se nepošle.
+- Když se PIN karty změní při více otevřených plochách, karta se při jejich obnovení nezablokuje. Starý PIN zkusí
+  nejvýš jedna plocha.
+- PIN se použije jen pro kartu s certifikátem, který Distanto pro připojení vybralo.
 - Do logu se už nemůže dostat část příkazu pro kartu, kterému klient nerozuměl.
-- Linux: složky s připojeními a logy může otevřít jen váš uživatelský účet.
-- Aktualizovaný přibalený klient FreeRDP 3.35.1 a MIT Kerberos 1.22.5 s bezpečnostními opravami.
-- Mac: aktualizace aplikace používají Sparkle 2.11.2. Opravuje chybu, kvůli které mohl jiný program v počítači zneužít
-  aktualizaci schvalovanou správcem.
-- Linux: aktualizované knihovny pro práci s certifikáty.
+- Aktualizovaný FreeRDP 3.35.1 a MIT Kerberos 1.22.5 s bezpečnostními opravami.
+- Mac: Sparkle 2.11.2 opravuje chybu, kvůli které mohl jiný program v počítači zneužít aktualizaci schvalovanou
+  správcem.
+- Linux: složky s připojeními a logy může otevřít jen váš účet. Aktualizované knihovny pro práci s certifikáty.
 
 ### Odebráno
-- Mac: přechod ze starší aplikace CardGate (verze 0.7.4 a starší). Kdo ji ještě má, stáhne si Distanto ručně a připojení
-  v něm zadá znovu.
+- Mac: přechod ze starší aplikace CardGate (0.7.4 a starší). Kdo ji ještě má, stáhne si Distanto ručně a připojení zadá
+  znovu.
 
 ## [0.8.2] - 2026-12-16
 
