@@ -127,8 +127,9 @@ zatím jen do Windows (zkopírovat ve správci souborů, vložit v Průzkumníku
 V **Distanto → Nastavení…** (⌘,), na Linuxu v hlavní nabídce (☰) → **Nastavení…** (Ctrl+,), jsou tři volby,
 všechny výchozí zapnuté:
 - **Udržovat připojení a po výpadku ho obnovit** – při krátkém výpadku sítě se Distanto připojí
-  znovu samo, bez nového PINu. Plocha mezitím ukazuje poslední obraz a nereaguje; nad ní je okénko
-  „Připojení se přerušilo. Obnovuji…“ s tlačítkem Odpojit. Po 2,5–5 minutách to vzdá. Karta musí být
+  znovu samo, bez nového PINu. Plocha mezitím ukazuje poslední obraz a nereaguje. Na Macu je nad ní
+  okénko „Připojení se přerušilo. Obnovuji…“ s tlačítkem Odpojit, na Linuxu tuto zprávu ukazuje
+  hlavní okno Distanta. Po 2,5–5 minutách to vzdá. Karta musí být
   ve čtečce: bez ní se obnova nepovede (Distanto ukáže, že na kartě nenašel certifikát).
 - **Během připojení nenechat Mac usnout** (na Linuxu **počítač**) – počítač při nečinnosti neusne a připojení
   vydrží; displej může zhasnout podle nastavení systému. Zavření víka nebo ruční uspání počítač uspí i tak.
