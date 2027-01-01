@@ -57,7 +57,7 @@ public struct SessionLogFiles: Sendable {
     /// - Parameter inUse: the logs of connections that run or are shown; they are never deleted.
     public func startNew(at date: Date = Date(), inUse: Set<URL> = []) throws -> (url: URL, handle: FileHandle) {
         let files = FileManager.default
-        try files.createDirectory(at: directory, withIntermediateDirectories: true)
+        try AppDirectories.createPrivate(directory)
         renameFormerLogs()
         let name = Self.prefix + Self.formatted(date, "yyyy-MM-dd-HHmmss")
         // Two connections may start (or fail) within a second.

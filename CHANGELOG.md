@@ -52,6 +52,7 @@ verze se číslují podle [Semantic Versioning](https://semver.org/lang/cs/). Ak
 - Mac: Distanto už neradí instalovat software karty, když nainstalovaný software kartu zná.
 
 ### Zabezpečení
+- Linux: složky s připojeními a logy může otevřít jen váš uživatelský účet.
 - Aktualizovaný přibalený klient FreeRDP 3.35.1 a MIT Kerberos 1.22.5 s bezpečnostními opravami.
 - Mac: aktualizace aplikace používají Sparkle 2.11.2. Opravuje chybu, kvůli které mohl jiný program v počítači zneužít
   aktualizaci schvalovanou správcem.
