@@ -143,6 +143,19 @@ build_freerdp() {
   cmake --install "$OBJ/freerdp" >/dev/null
   analyze_patched_sources "$s"
   test_pin_guard "$s"
+  if [[ $PLATFORM == macos ]]; then test_pcsc_guard "$s"; fi
+}
+
+# macOS crashes when a card context is released during another call (patch 0042): a fake framework
+# and the system's one, without a card.
+test_pcsc_guard() {
+  local s="$1" program="$OBJ/pcsc-guard"
+  log "Testing that card contexts are released only between other calls"
+  "$CC" -std=gnu2x -O1 -Wall -Werror -Wno-unused-function -I"$s/winpr" -I"$s/winpr/include" \
+    -I"$OBJ/freerdp/winpr/include" -o "$program" "$ROOT/scripts/tests/pcsc-guard/pcsc-guard.c" \
+    -L"$PREFIX/lib" -lwinpr3 -Wl,-rpath,"$PREFIX/lib" || die "cannot build the PC/SC test"
+  "$program" || die "the PC/SC test failed"
+  rm -f "$program"
 }
 
 # Which PIN goes to which card (patches 0039 and 0040): tested here, where the sources are; the
@@ -182,6 +195,11 @@ known_upstream_findings() {
     libfreerdp/utils/passphrase.c)
       echo "Opened stream never closed. Potential resource leak [unix.Stream]"
       echo "Opened stream never closed. Potential resource leak [unix.Stream]" ;;
+    # the list of handles and the card cache own what was added to them
+    winpr/libwinpr/smartcard/smartcard_pcsc.c)
+      echo "Potential leak of memory pointed to by 'pCard' [unix.Malloc]"
+      echo "Potential leak of memory pointed to by 'data' [unix.Malloc]"
+      echo "Potential leak of memory pointed to by 'data' [unix.Malloc]" ;;
     *) ;;
   esac
 }
@@ -196,7 +214,7 @@ analyze_patched_sources() {
     libfreerdp/core/freerdp.c client/common/client.c client/SDL/SDL3/sdl_monitor.cpp client/SDL/SDL3/sdl_context.cpp client/SDL/SDL3/sdl_channels.cpp client/SDL/SDL3/sdl_connection_bar.cpp client/SDL/SDL3/sdl_desktops.cpp \
     client/SDL/SDL3/sdl_freerdp.cpp client/SDL/SDL3/sdl_utils.cpp client/SDL/SDL3/sdl_input.cpp \
     client/SDL/SDL3/sdl_window.cpp client/SDL/SDL3/sdl_disp.cpp client/SDL/SDL3/sdl_titlebar.cpp \
-    client/SDL/SDL3/sdl_titlebar_macos.mm winpr/libwinpr/ncrypt/ncrypt_pkcs11.c libfreerdp/utils/passphrase.c channels/smartcard/client/smartcard_main.c; do
+    client/SDL/SDL3/sdl_titlebar_macos.mm winpr/libwinpr/ncrypt/ncrypt_pkcs11.c winpr/libwinpr/smartcard/smartcard_pcsc.c libfreerdp/utils/passphrase.c channels/smartcard/client/smartcard_main.c; do
     [[ $PLATFORM == linux && "$file" == *_macos.mm ]] && continue   # built on macOS only
     cmd="$(python3 -I -c '
 import json, shlex, sys
