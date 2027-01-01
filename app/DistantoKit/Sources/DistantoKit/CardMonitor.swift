@@ -89,7 +89,7 @@ public final class CardMonitor {
 
     /// A card was just inserted and its software is still reading it (`CardReadingState`).
     private(set) var reading = CardReadingState()
-    public var isReadingCard: Bool { reading.isReading }
+    var awaitsFirstAnswer = false  // `CardPlatform.awaitsCertificates`
     /// A card is in some reader (`CardEvent.cardInSomeReader`), whether or not its software reads it.
     public private(set) var isCardInReader = false
     /// A card is in a reader, but the card software found nothing on it: no certificates, nothing being
@@ -131,6 +131,7 @@ public final class CardMonitor {
         }
         watching = platform.watch { [weak self] event in self?.handle(event) }
         refresh()
+        awaitFirstAnswer()
     }
 
     private func handle(_ event: CardEvent) {
