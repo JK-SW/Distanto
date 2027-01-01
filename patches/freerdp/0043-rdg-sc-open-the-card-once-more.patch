@@ -1,0 +1,78 @@
+--- a/libfreerdp/core/gateway/rdg_sc.c
++++ b/libfreerdp/core/gateway/rdg_sc.c
+@@ -459,6 +459,51 @@
+ 	return ok;
+ }
+ 
++/* Starts the module again, unless another part of the client started it and may be using it. */
++static BOOL sc_restart_module(rdgSc* sc)
++{
++	if (!sc->weInitialized)
++		return TRUE;
++	(void)sc->p11->C_Finalize(NULL);
++	const CK_RV rv = sc->p11->C_Initialize(NULL);
++	sc->weInitialized = (rv == CKR_OK);
++	if ((rv == CKR_OK) || (rv == CKR_CRYPTOKI_ALREADY_INITIALIZED))
++		return TRUE;
++	WLog_ERR(TAG, "C_Initialize failed 0x%08lx", (unsigned long)rv);
++	return FALSE;
++}
++
++/* The card or the reader answered garbage, or the module takes the card for removed because the
++ * system's smart card service did not answer (macOS, while another remote desktop uses the card or
++ * after the computer slept): tried once more with the module started again. The PIN was not used
++ * yet; the login is never repeated. */
++static BOOL sc_open_session(rdgSc* sc, UINT32 slotId)
++{
++	CK_RV rv = sc->p11->C_OpenSession((CK_SLOT_ID)slotId, CKF_SERIAL_SESSION, NULL, NULL,
++	                                  &sc->session);
++	switch (rv)
++	{
++		case CKR_DEVICE_ERROR:
++		case CKR_DEVICE_REMOVED:
++		case CKR_TOKEN_NOT_PRESENT:
++		case CKR_TOKEN_NOT_RECOGNIZED:
++			WLog_INFO(TAG, "C_OpenSession(slot %" PRIu32 ") failed 0x%08lx, trying once more",
++			          slotId, (unsigned long)rv);
++			Sleep(1000);
++			if (!sc_restart_module(sc))
++				return FALSE;
++			rv = sc->p11->C_OpenSession((CK_SLOT_ID)slotId, CKF_SERIAL_SESSION, NULL, NULL,
++			                            &sc->session);
++			break;
++		default:
++			break;
++	}
++	if (rv == CKR_OK)
++		return TRUE;
++	WLog_ERR(TAG, "C_OpenSession(slot %" PRIu32 ") failed 0x%08lx", slotId, (unsigned long)rv);
++	return FALSE;
++}
++
+ static BOOL sc_pkcs11_open(rdgSc* sc, const char* modulePath, UINT32 slotId, const char* certIdHex,
+                            const char* pin)
+ {
+@@ -488,22 +533,8 @@
+ 		return FALSE;
+ 	}
+ 
+-	rv = sc->p11->C_OpenSession((CK_SLOT_ID)slotId, CKF_SERIAL_SESSION, NULL, NULL, &sc->session);
+-	if (rv == CKR_DEVICE_ERROR)
+-	{
+-		/* The card or the reader answered garbage: it does again in a moment. The PIN was not used
+-		 * yet; the login below is never repeated. */
+-		WLog_INFO(TAG, "C_OpenSession(slot %" PRIu32 ") failed 0x%08lx, trying once more", slotId,
+-		          (unsigned long)rv);
+-		Sleep(1000);
+-		rv = sc->p11->C_OpenSession((CK_SLOT_ID)slotId, CKF_SERIAL_SESSION, NULL, NULL,
+-		                            &sc->session);
+-	}
+-	if (rv != CKR_OK)
+-	{
+-		WLog_ERR(TAG, "C_OpenSession(slot %" PRIu32 ") failed 0x%08lx", slotId, (unsigned long)rv);
++	if (!sc_open_session(sc, slotId))
+ 		return FALSE;
+-	}
+ 	sc->sessionOpen = TRUE;
+ 
+ 	if (!sc_login(sc, slotId, pin))

@@ -1,4 +1,5 @@
-/* A PIN the card accepted before is not offered again once it may be wrong (patch 0039). The client's
+/* A PIN the card accepted before is not offered again once it may be wrong (patch 0039),
+ * and a card away for a moment is opened once more before the PIN is used (patch 0043). The client's
  * source is included, so its internal login can be called; the PKCS#11 module is a fake below. Each
  * step runs in a process of its own, as the clients of several connections do. */
 #include <unistd.h>
@@ -33,7 +34,36 @@ static CK_RV fake_token_info(CK_SLOT_ID slot, CK_TOKEN_INFO* info)
 	return CKR_OK;
 }
 
-static CK_FUNCTION_LIST functions = { .C_Login = fake_login, .C_GetTokenInfo = fake_token_info };
+static CK_RV open_results[2];
+static unsigned opens, starts, stops;
+
+static CK_RV fake_open(CK_SLOT_ID slot, CK_FLAGS flags, void* application, CK_NOTIFY notify,
+                       CK_SESSION_HANDLE* session)
+{
+	(void)slot, (void)flags, (void)application, (void)notify;
+	*session = 5;
+	return opens < 2 ? open_results[opens++] : CKR_GENERAL_ERROR;
+}
+
+static CK_RV fake_start(void* arguments)
+{
+	(void)arguments;
+	starts++;
+	return CKR_OK;
+}
+
+static CK_RV fake_stop(void* reserved)
+{
+	(void)reserved;
+	stops++;
+	return CKR_OK;
+}
+
+static CK_FUNCTION_LIST functions = { .C_Login = fake_login,
+	                                  .C_GetTokenInfo = fake_token_info,
+	                                  .C_OpenSession = fake_open,
+	                                  .C_Initialize = fake_start,
+	                                  .C_Finalize = fake_stop };
 
 /* Signs in; whether that used the PIN and whether it may be tried again are checked too. */
 static BOOL signs_in(CK_RV result, CK_FLAGS flags, unsigned uses)
@@ -217,11 +247,40 @@ static void no_guard(void)
 	CHECK(signs_in(CKR_OK, 0, 1));
 }
 
+static BOOL opens_card(CK_RV first, CK_RV second, BOOL own_module)
+{
+	rdgSc sc = { .p11 = &functions, .weInitialized = own_module };
+	open_results[0] = first;
+	open_results[1] = second;
+	opens = starts = stops = 0;
+	const BOOL ok = sc_open_session(&sc, 7);
+	CHECK(sc.weInitialized == own_module && starts == stops);
+	return ok;
+}
+
+/* A card that seems to be away is tried once more with the module started again, unless another part
+ * of the client started it; never with the PIN. */
+static void card_away_for_a_moment(void)
+{
+	const CK_RV passing[] = { CKR_TOKEN_NOT_PRESENT, CKR_DEVICE_ERROR, CKR_DEVICE_REMOVED,
+		                      CKR_TOKEN_NOT_RECOGNIZED };
+	for (size_t i = 0; i < sizeof(passing) / sizeof(passing[0]); i++)
+	{
+		CHECK(opens_card(passing[i], CKR_OK, TRUE) && opens == 2 && starts == 1);
+		CHECK(opens_card(passing[i], CKR_OK, FALSE) && opens == 2 && starts == 0);
+		CHECK(!opens_card(passing[i], passing[i], TRUE) && opens == 2);
+	}
+	CHECK(opens_card(CKR_OK, CKR_OK, TRUE) && opens == 1 && starts == 0);
+	CHECK(!opens_card(CKR_SLOT_ID_INVALID, CKR_OK, TRUE) && opens == 1);
+	CHECK(logins == 0);
+}
+
 int main(void)
 {
 	void (*const steps[])(void) = { changed_pin,  new_connection,   mistyped_pin,    two_cards,
 		                            unknown_card, unknown_own_card, unfinished_line, busy_lock,
-		                            harmless,     unusable_guard,   no_guard,        wrong_pins_on_the_card };
+		                            harmless,     unusable_guard,   no_guard,        wrong_pins_on_the_card,
+		                            card_away_for_a_moment };
 	for (size_t i = 0; i < sizeof(steps) / sizeof(steps[0]); i++)
 	{
 		const pid_t child = fork();

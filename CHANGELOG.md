@@ -51,6 +51,8 @@ verze se číslují podle [Semantic Versioning](https://semver.org/lang/cs/). Ak
 - Linux: po skončení připojení se výsledek ukáže hned a v logu nechybí poslední řádky.
 - Mac: Distanto už neradí instalovat software karty, když nainstalovaný software kartu zná.
 - Mac: vzdálená plocha se už neukončí chybou, když Windows pracují s kartou z více programů najednou.
+- Připojení další vzdálené plochy už neskončí hned chybou, když karta na chvíli neodpoví, protože s ní pracuje jiná
+  připojená plocha. Distanto to ještě jednou zkusí, PIN se přitom znovu neposílá.
 
 ### Zabezpečení
 - Když se PIN karty změní, zatímco je otevřeno více vzdálených ploch, karta se při jejich obnovení nezablokuje. Starý PIN
