@@ -128,8 +128,9 @@ to Windows only for now (copy in the file manager, paste in Explorer); from Wind
 by default:
 - **Keep the connection alive and restore it after an outage** – after a short network outage
   Distanto connects again on its own, without a new PIN. Meanwhile the desktop shows its last picture
-  and does not respond; a small window over it says "The connection was interrupted. Reconnecting…"
-  and has a Disconnect button. It gives up after 2.5–5 minutes. The card must be in the reader: without
+  and does not respond. On a Mac, a small window over it says "The connection was interrupted.
+  Reconnecting…" and has a Disconnect button; on Linux, the main window of Distanto shows this message.
+  It gives up after 2.5–5 minutes. The card must be in the reader: without
   it reconnecting fails (Distanto says no certificate was found on the card).
 - **Keep the Mac awake while connected** (on Linux **the computer**) – the computer does not sleep when
   idle and the connection stays up; the display may turn off as set in the system. Closing the lid or
