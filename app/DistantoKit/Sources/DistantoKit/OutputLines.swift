@@ -57,15 +57,17 @@ extension FileHandle {
         let splitter = LockedSplitter()
         readabilityHandler = { handle in
             var buffer = [UInt8](repeating: 0, count: 65536)
-            var count = systemRead(handle.fileDescriptor, &buffer, buffer.count)
-            while count < 0, errno == EINTR {
+            var count = 0
+            // Everything there is, also the end: when the process writes and exits at once, Linux
+            // (libdispatch) reports both together, and this handler is not called again for the end.
+            repeat {
                 count = systemRead(handle.fileDescriptor, &buffer, buffer.count)
-            }
-            if count < 0, errno == EAGAIN { return }  // nothing yet after all
-            if count > 0 {
+                if count < 0, errno == EINTR { continue }
+                if count < 0, errno == EAGAIN { return }  // nothing yet after all
+                guard count > 0 else { break }
                 for line in splitter.append(buffer[0..<count]) { continuation.yield(line) }
-                return
-            }
+                guard Self.hasMore(handle.fileDescriptor) else { return }
+            } while true
             if count < 0 { onError(String(cString: strerror(errno))) }
             handle.readabilityHandler = nil
             if let last = splitter.finish() { continuation.yield(last) }
@@ -73,6 +75,12 @@ extension FileHandle {
         }
         continuation.onTermination = { [weak self] _ in self?.readabilityHandler = nil }
         return lines
+    }
+
+    /// Whether a read returns at once: with data, or because the other end is closed.
+    private static func hasMore(_ descriptor: Int32) -> Bool {
+        var state = pollfd(fd: descriptor, events: Int16(POLLIN), revents: 0)
+        return poll(&state, 1, 0) > 0
     }
 }
 
