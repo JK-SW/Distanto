@@ -97,6 +97,45 @@ struct SessionWindowPolicyTests {
         #expect(policy.sessionEnded(UUID(), failed: false) == .nothing)
     }
 
+    @Test func handsOverAfterTheWaitOnlyWhenStillWanted() {
+        let (office, archive, lab) = (UUID(), UUID(), UUID())
+        var policy = SessionWindowPolicy()
+        for id in [lab, office, archive] {
+            policy.desktopAppeared(id)
+            policy.desktopUsed(id)
+        }
+        #expect(policy.sessionEnded(archive, failed: false) == .desktop(office))
+        #expect(policy.handsOver(to: office, front: .other))
+        for front in [SessionWindowPolicy.Front.next, .distanto, .chosenApp] {
+            #expect(!policy.handsOver(to: office, front: front))
+        }
+        var moved = policy
+        moved.desktopUsed(lab)  // the user went to another one
+        #expect(!moved.handsOver(to: office, front: .other))
+        _ = policy.sessionEnded(office, failed: false)  // it ended too
+        #expect(!policy.handsOver(to: office, front: .other))
+    }
+
+    @Test func onlyALaterSwitchToDistantoIsTheUsers() {
+        let ended = ContinuousClock.now
+        var handOver = HandOver(to: office, ended: ended)
+        handOver.distantoActivated(at: ended + .milliseconds(45))  // macOS, one of its windows is open
+        #expect(!handOver.userChoseDistanto)
+        handOver.distantoActivated(at: ended + .milliseconds(400))
+        #expect(handOver.userChoseDistanto)
+        #expect(!handOver.userChoseApp)
+    }
+
+    @Test func onlyALaterSwitchToAnotherAppIsTheUsers() {
+        let ended = ContinuousClock.now
+        var handOver = HandOver(to: office, ended: ended)
+        #expect(!handOver.userChoseApp)
+        handOver.otherAppActivated(at: ended + .milliseconds(45))  // macOS, once the client is gone
+        #expect(!handOver.userChoseApp)
+        handOver.otherAppActivated(at: ended + .milliseconds(400))
+        #expect(handOver.userChoseApp)
+    }
+
     @Test func noticeShowsOverTheDesktopOnlyWhileReconnecting() {
         var policy = SessionWindowPolicy()
         #expect(!policy.showsReconnectNotice(for: office, phase: .reconnecting))  // no desktop yet
