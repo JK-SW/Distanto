@@ -297,15 +297,24 @@ struct ConnectionLogTests {
         #expect(log.entries.isEmpty)
     }
 
-    /// FreeRDP's own optimizations and thread priorities: written to the log, shown gray.
+    /// FreeRDP's own thread priorities: written to the log, shown gray.
     @Test func clientLimitsAreHarmless() {
         var log = ConnectionLog()
         #expect(
             log.consume(Log.line("WARN", "com.winpr.thread", "[x]: pthread_setschedprio(0) not implemented"))
                 == .harmless)
+    }
+
+    /// FreeRDP warns for every context of the redirected card it releases, also in a running session.
+    @Test func releasedCardContextsAreHarmless() {
+        var log = ConnectionLog()
         #expect(
-            log.consume(Log.line("WARN", "x", "[x]: TODO: Implement neon optimized version of this function"))
-                == .harmless)
+            log.consume(
+                Log.line(
+                    "WARN", "com.freerdp.core",
+                    "[smartcard_remove_all_contexts]: HashTable_Foreach(ctx->rgSCardContextList, "
+                        + "smartcard_first_key, (void*)&key)) failed!")) == .harmless)
+        #expect(log.entries.isEmpty)
     }
 
     /// The client reconnects after an error of the computer without an outage: still an interruption.

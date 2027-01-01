@@ -1,6 +1,6 @@
 --- a/winpr/libwinpr/sspi/Kerberos/kerberos.c
 +++ b/winpr/libwinpr/sspi/Kerberos/kerberos.c
-@@ -355,11 +355,15 @@
+@@ -358,11 +358,15 @@
  	WINPR_ASSERT(name);
  	WINPR_ASSERT(principal);
  
@@ -18,7 +18,7 @@
  		if (!upn)
  			return ENOMEM;
  
-@@ -528,7 +532,16 @@
+@@ -543,7 +547,16 @@
  
  	if (pszPrincipal)
  	{

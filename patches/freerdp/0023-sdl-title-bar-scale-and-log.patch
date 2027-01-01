@@ -1,6 +1,6 @@
 --- a/client/SDL/SDL3/CMakeLists.txt
 +++ b/client/SDL/SDL3/CMakeLists.txt
-@@ -70,6 +70,8 @@
+@@ -72,6 +72,8 @@
      sdl_win32.cpp
      sdl_x11.hpp
      sdl_x11.cpp
@@ -9,7 +9,7 @@
  )
  
  # Native X11 helpers for RAIL (_NET_WM_MOVERESIZE, compositor detection); no-op stubs without libX11.
-@@ -175,6 +177,13 @@
+@@ -177,6 +179,13 @@
    list(APPEND LIBS ${COREGRAPHICS_FRAMEWORK})
    # Cmd+Q and the question before disconnecting use AppKit through the runtime (sdl_context.cpp).
    list(APPEND LIBS objc)
@@ -33,7 +33,7 @@
  #include "sdl_prefs.hpp"
  #include "sdl_utils.hpp"
  
-@@ -605,6 +606,7 @@
+@@ -612,6 +613,7 @@
  			window.setLayoutPosition({ monitor->x, monitor->y });
  		}
  
@@ -43,16 +43,17 @@
  
 --- a/client/SDL/SDL3/sdl_disp.cpp
 +++ b/client/SDL/SDL3/sdl_disp.cpp
-@@ -17,6 +17,8 @@
+@@ -17,7 +17,9 @@
   * limitations under the License.
   */
  
 +#include <algorithm>
+ #include <mutex>
 +#include <string>
  #include <vector>
  #include <winpr/sysinfo.h>
  #include <winpr/assert.h>
-@@ -28,6 +30,7 @@
+@@ -29,6 +31,7 @@
  #include "sdl_disp.hpp"
  #include "sdl_input.hpp"
  #include "sdl_context.hpp"
@@ -60,7 +61,7 @@
  
  #include <freerdp/log.h>
  #define TAG CLIENT_TAG("sdl.disp")
-@@ -280,10 +283,119 @@
+@@ -307,10 +310,123 @@
  	                              static_cast<UINT32>(len), layouts.data());
  	if (ret != CHANNEL_RC_OK)
  		return false;
@@ -107,7 +108,10 @@
 +{
 +	auto settings = _sdl->context()->settings;
 +	WINPR_ASSERT(settings);
-+	if (!_adjustable || !_disp)
++	/* Held until the change is stored: uninit() closes the channel on the drdynvc thread. A channel
++	 * closed after that gets the new scale when it is up again. */
++	std::unique_lock lock(_lock);
++	if (!_adjustable) /* the channel is not up (sendResize checks it again) */
 +		return true;
 +
 +	const auto key = FreeRDP_MonitorOverrideFlags;
@@ -163,6 +167,7 @@
 +	_scaleChanged = true;
 +	WLog_Print(_sdl->getWLog(), WLOG_INFO, "desktop scale changed by the user: %s",
 +	           override ? std::to_string(target).c_str() : "the scale of each display");
++	lock.unlock();
 +
 +	/* As after resizing the window: its monitor gets the window's size (not the display's). */
 +	if (!freerdp_settings_get_bool(settings, FreeRDP_UseMultimon))
@@ -180,10 +185,10 @@
  bool sdlDispContext::addTimer()
  {
  	if (SDL_WasInit(SDL_INIT_EVENTS) == 0)
-@@ -464,6 +576,10 @@
- 	/* Windows ignores a layout sent right after the caps. Count the caps as a send, so the timer
- 	 * sends the layout once RESIZE_MIN_DELAY has passed instead of addTimer() sending it now. */
- 	_lastSentDate = GetTickCount64();
+@@ -496,6 +612,10 @@
+ 		 * now. */
+ 		_lastSentDate = GetTickCount64();
+ 	}
 +	if (_connectedScale == 0)
 +		_connectedScale = connectionScale();
 +	_adjustable = true;
@@ -191,11 +196,12 @@
  
  	if (freerdp_settings_get_bool(settings, FreeRDP_Fullscreen))
  	{
-@@ -507,6 +623,8 @@
- 		return false;
- 
- 	_disp = nullptr;
-+	_adjustable = false;
+@@ -545,7 +665,9 @@
+ 		/* waits for a layout that is being sent */
+ 		std::unique_lock lock(_lock);
+ 		_disp = nullptr;
++		_adjustable = false; /* together: changeScale() stores no change for a closed channel */
+ 	}
 +	showScale();
  	return _sdl->setResizeable(false);
  }
@@ -210,7 +216,7 @@
  #include <vector>
  
  #include <freerdp/types.h>
-@@ -46,6 +47,14 @@
+@@ -48,6 +49,14 @@
  	[[nodiscard]] bool handleEvent(const SDL_DisplayEvent& ev);
  	[[nodiscard]] bool handleEvent(const SDL_WindowEvent& ev);
  
@@ -225,7 +231,7 @@
    private:
  	[[nodiscard]] UINT DisplayControlCaps(UINT32 maxNumMonitors, UINT32 maxMonitorAreaFactorA,
  	                                      UINT32 maxMonitorAreaFactorB);
-@@ -56,6 +65,10 @@
+@@ -58,6 +67,10 @@
  	[[nodiscard]] bool sendLayout(const rdpMonitor* monitors, size_t nmonitors);
  
  	[[nodiscard]] bool addTimer();
@@ -236,7 +242,7 @@
  
  	[[nodiscard]] bool updateMonitor(SDL_WindowID id);
  	[[nodiscard]] bool updateMonitors(SDL_EventType type, SDL_DisplayID displayID);
-@@ -75,4 +88,16 @@
+@@ -81,4 +94,16 @@
  	SDL_TimerID _timer = 0;
  	unsigned _timer_retries = 0;
  	std::vector<DISPLAY_CONTROL_MONITOR_LAYOUT> _last_sent_layout;
@@ -263,7 +269,7 @@
  
  #if defined(_WIN32)
  #define SDL_TAG CLIENT_TAG("SDL")
-@@ -360,6 +361,15 @@
+@@ -368,6 +369,15 @@
  						sdl->getRailChannelContext().handleLocalMoveRequested(id, moveType);
  					}
  					break;
@@ -706,7 +712,7 @@
  		case SDL_EVENT_USER_WINDOW_MINIMIZE:
  		case SDL_EVENT_USER_OVERLAY:
  		case SDL_EVENT_USER_WINDOW_RESTORE:
-@@ -423,6 +427,8 @@
+@@ -425,6 +429,8 @@
  			EV_CASE_STR(SDL_EVENT_USER_POINTER_SET);
  			EV_CASE_STR(SDL_EVENT_USER_RAIL_MOVE);
  			EV_CASE_STR(SDL_EVENT_USER_OVERLAY);

@@ -1,0 +1,31 @@
+--- a/libfreerdp/core/transport.c
++++ b/libfreerdp/core/transport.c
+@@ -632,15 +632,24 @@
+ 		transport->gatewayRedirectPending = FALSE;
+ 		if (transport->GatewayEnabled && gateway_redirect_matches(transport->gateway, settings))
+ 		{
+-			if (!gateway_reopen_for_redirect(transport->gateway, hostname, port, timeout))
++			if (gateway_reopen_for_redirect(transport->gateway, hostname, port, timeout))
++			{
++				transport_attach_gateway_front_bio(transport);
++				return TRUE;
++			}
++
++			/* Not every gateway opens a second channel in the same tunnel: a new one then, as
++			 * without reuse (Distanto) - not after the user disconnected. */
++			if (freerdp_shall_disconnect_context(context))
+ 			{
+ 				gateway_free(transport->gateway);
+ 				transport->gateway = nullptr;
+ 				return FALSE;
+ 			}
+-
+-			transport_attach_gateway_front_bio(transport);
+-			return TRUE;
++			WLog_Print(transport->log, WLOG_WARN,
++			           "the gateway tunnel cannot be used again for the redirected connection, "
++			           "opening a new one");
++			freerdp_set_last_error(context, FREERDP_ERROR_SUCCESS);
+ 		}
+ 
+ 		gateway_free(transport->gateway);

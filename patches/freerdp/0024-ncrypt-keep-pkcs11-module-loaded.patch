@@ -1,6 +1,6 @@
 --- a/winpr/libwinpr/ncrypt/ncrypt_pkcs11.c
 +++ b/winpr/libwinpr/ncrypt/ncrypt_pkcs11.c
-@@ -1533,10 +1533,56 @@
+@@ -1644,10 +1644,56 @@
  
  fail:
  	if (status != ERROR_SUCCESS)
@@ -57,7 +57,7 @@
  SECURITY_STATUS NCryptOpenP11StorageProviderEx(NCRYPT_PROV_HANDLE* phProvider,
                                                 WINPR_ATTR_UNUSED LPCWSTR pszProviderName,
                                                 WINPR_ATTR_UNUSED DWORD dwFlags, LPCSTR* modulePaths)
-@@ -1581,11 +1627,19 @@
+@@ -1692,6 +1738,10 @@
  			status = NTE_PROVIDER_DLL_FAIL;
  			goto out_load_library;
  		}
@@ -68,12 +68,3 @@
  
  		provider = (NCryptP11ProviderHandle*)*phProvider;
  		provider->modulePath = _strdup(modulePath);
- 		if (!provider->modulePath)
- 		{
-+			/* Released here, not returned half done; the module is unloaded once, below. */
-+			provider->library = nullptr;
-+			provider->baseProvider.baseHandle.releaseFn((NCRYPT_HANDLE)provider);
-+			*phProvider = 0;
- 			status = NTE_NO_MEMORY;
- 			goto out_load_library;
- 		}

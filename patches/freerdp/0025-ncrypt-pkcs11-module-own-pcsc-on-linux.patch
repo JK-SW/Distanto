@@ -11,7 +11,7 @@
  #include <winpr/library.h>
  #include <winpr/assert.h>
  #include <winpr/spec.h>
-@@ -1583,6 +1587,29 @@
+@@ -1694,6 +1698,29 @@
  }
  #endif
  
@@ -41,7 +41,7 @@
  SECURITY_STATUS NCryptOpenP11StorageProviderEx(NCRYPT_PROV_HANDLE* phProvider,
                                                 WINPR_ATTR_UNUSED LPCWSTR pszProviderName,
                                                 WINPR_ATTR_UNUSED DWORD dwFlags, LPCSTR* modulePaths)
-@@ -1599,7 +1626,7 @@
+@@ -1710,7 +1737,7 @@
  	while (*modulePaths)
  	{
  		const char* modulePath = *modulePaths++;

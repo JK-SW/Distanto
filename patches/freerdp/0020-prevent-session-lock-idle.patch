@@ -107,7 +107,7 @@
  
  #define TAG FREERDP_TAG("core.info")
  
-@@ -1493,6 +1494,10 @@
+@@ -1505,6 +1506,10 @@
  
  			if (status && update->SaveSessionInfo)
  				status = update->SaveSessionInfo(context, infoType, &logonInfoEx);
@@ -118,7 +118,7 @@
  		}
  		break;
  
-@@ -1502,6 +1507,12 @@
+@@ -1514,6 +1519,12 @@
  			break;
  	}
  
@@ -145,5 +145,5 @@
 +	BOOL idleCounting;
 +	UINT64 idleKeyTaps;
  	wLog* log;
- } rdp_input_internal;
  
+ 	/* The dynamic channel that carries the input, see freerdp_input_set_channel. Set under

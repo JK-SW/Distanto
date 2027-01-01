@@ -1,6 +1,20 @@
 --- a/libfreerdp/crypto/tls.c
 +++ b/libfreerdp/crypto/tls.c
-@@ -1946,6 +1946,12 @@
+@@ -1523,6 +1523,13 @@
+ 	if (tls->isHttpRequest)
+ 		return FALSE;
+ 
++	/* Trust on first use (Distanto): every connection checks the certificate again, against the
++	 * system (gateway) or the stored one (computer). One accepted before by this process may not
++	 * have been verified: a changed certificate is accepted only until Kerberos verifies the
++	 * computer, and that may have failed. */
++	if (freerdp_settings_get_bool(settings, FreeRDP_AutoAcceptCertificate))
++		return FALSE;
++
+ 	if (tls->isGatewayTransport)
+ 	{
+ 		keyAccepted = FreeRDP_GatewayAcceptedCert;
+@@ -1975,6 +1982,12 @@
  			match =
  			    freerdp_certificate_store_contains_data(tls->certificate_store, certificate_data);
  
@@ -13,7 +27,7 @@
  			if (match == 1)
  			{
  				/* no entry was found in known_hosts file, prompt user for manual verification
-@@ -1975,8 +1981,14 @@
+@@ -1994,8 +2007,14 @@
  				WINPR_PRAGMA_DIAG_IGNORED_DEPRECATED_DECL
  #endif
  
@@ -30,7 +44,7 @@
  				{
  					WLog_INFO(TAG, "No certificate stored, automatically accepting.");
  					accept_certificate = 1;
-@@ -2051,6 +2063,31 @@
+@@ -2071,6 +2090,31 @@
  					WLog_INFO(TAG, "No certificate stored, automatically denying.");
  					accept_certificate = 0;
  				}

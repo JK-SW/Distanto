@@ -1,6 +1,6 @@
 --- a/libfreerdp/utils/smartcard_call.c
 +++ b/libfreerdp/utils/smartcard_call.c
-@@ -2852,11 +2852,67 @@
+@@ -2857,11 +2857,67 @@
  	return TRUE;
  }
  

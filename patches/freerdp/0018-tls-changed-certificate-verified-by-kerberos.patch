@@ -60,7 +60,7 @@
  
  #include <freerdp/codec/bulk.h>
  #include <freerdp/crypto/per.h>
-@@ -2112,7 +2113,16 @@
+@@ -2163,7 +2164,16 @@
  			break;
  
  		case CONNECTION_STATE_MCS_CREATE_REQUEST:
@@ -88,7 +88,7 @@
  
  #include "opensslcompat.h"
  #include "certificate.h"
-@@ -899,6 +900,8 @@
+@@ -919,6 +920,8 @@
  	free_tls_public_key(tls);
  	free_tls_bindings(tls->Bindings);
  	tls->Bindings = nullptr;
@@ -97,7 +97,7 @@
  }
  
  #if OPENSSL_VERSION_NUMBER >= 0x010000000L
-@@ -2078,6 +2081,24 @@
+@@ -2105,6 +2108,24 @@
  						          hostname, port);
  						accept_certificate = 1;
  					}
@@ -122,7 +122,7 @@
  					else
  					{
  						WLog_ERR(TAG,
-@@ -2317,6 +2338,34 @@
+@@ -2344,6 +2365,34 @@
  	return nullptr;
  }
  

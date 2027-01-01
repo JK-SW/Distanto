@@ -1,6 +1,6 @@
 --- a/client/SDL/SDL3/CMakeLists.txt
 +++ b/client/SDL/SDL3/CMakeLists.txt
-@@ -72,6 +72,8 @@
+@@ -74,6 +74,8 @@
      sdl_x11.cpp
      sdl_titlebar.hpp
      sdl_titlebar.cpp
@@ -1317,15 +1317,15 @@
 --- a/client/SDL/SDL3/sdl_context.cpp
 +++ b/client/SDL/SDL3/sdl_context.cpp
 @@ -193,6 +193,8 @@
- void SdlContext::cleanup()
  {
+ 	_rail.cleanup();
  	std::unique_lock lock(_critical);
 +	/* Distanto: the connection bar's textures and font before their renderers, SDL_ttf and SDL. */
 +	_bar.release();
  	_windows.clear();
  	_dialog.destroy();
  	_primary.reset();
-@@ -1406,6 +1408,10 @@
+@@ -1473,6 +1475,10 @@
  			_rail.completeLocalMoveIfPending();
  		return true;
  	}
@@ -1336,7 +1336,7 @@
  	SDL_FPoint pos{};
  	SDL_FPoint delta{ ev.xrel, ev.yrel };
  	if (!screenToRdp(ev.windowID, { ev.x, ev.y }, pos, &delta))
-@@ -1427,6 +1433,9 @@
+@@ -1494,6 +1500,9 @@
  {
  	SDL_Event copy{};
  	copy.wheel = ev;
@@ -1346,7 +1346,7 @@
  	SDL_FPoint pos{};
  	if (!screenToRdp(ev.windowID, { ev.mouse_x, ev.mouse_y }, pos))
  		return true;
-@@ -1615,6 +1624,9 @@
+@@ -1704,6 +1713,9 @@
  {
  	SDL_Event copy = {};
  	copy.button = ev;
@@ -1356,7 +1356,7 @@
  	if (_rail.enabled())
  	{
  		/* Suppress X11 raw button during WM op. */
-@@ -2576,6 +2588,13 @@
+@@ -2754,6 +2766,13 @@
  	return setFullscreen(!fullscreen());
  }
  
@@ -1372,7 +1372,7 @@
  static bool window_info_equal(const WTS_WINDOW_INFO& a, const WTS_WINDOW_INFO& b)
 --- a/client/SDL/SDL3/sdl_context.hpp
 +++ b/client/SDL/SDL3/sdl_context.hpp
-@@ -46,6 +46,7 @@
+@@ -47,6 +47,7 @@
  #include "sdl_wheel.hpp"
  
  #include "dialogs/sdl_connection_dialog_wrapper.hpp"
@@ -1380,7 +1380,7 @@
  
  #if defined(__APPLE__)
  /* Cmd+Q no longer quits through the app menu, where it cannot be told from a quit request of the
-@@ -93,6 +94,8 @@
+@@ -95,6 +96,8 @@
  
  	[[nodiscard]] bool fullscreen() const;
  	[[nodiscard]] bool toggleFullscreen();
@@ -1389,7 +1389,7 @@
  	[[nodiscard]] bool setFullscreen(bool enter, bool forceOriginalDisplay = false);
  
  	[[nodiscard]] bool setMinimized();
-@@ -382,4 +385,6 @@
+@@ -390,4 +393,6 @@
  	bool _credentialsRead = false;
  	SdlWheelAxis _wheelX;
  	SdlWheelAxis _wheelY;
@@ -1398,7 +1398,7 @@
  };
 --- a/client/SDL/SDL3/sdl_disp.cpp
 +++ b/client/SDL/SDL3/sdl_disp.cpp
-@@ -507,8 +507,13 @@
+@@ -538,8 +538,13 @@
  				return true;
  			return _sdl->redraw(true);
  		case SDL_EVENT_WINDOW_ENTER_FULLSCREEN:
@@ -1412,7 +1412,7 @@
  			return updateMonitor(ev.windowID);
  
  		case SDL_EVENT_WINDOW_EXPOSED:
-@@ -526,6 +531,8 @@
+@@ -557,6 +562,8 @@
  			return updateMonitor(ev.windowID);
  		case SDL_EVENT_WINDOW_MOUSE_LEAVE:
  			WINPR_ASSERT(_sdl);
@@ -1431,7 +1431,7 @@
  
  #if defined(_WIN32)
  #define SDL_TAG CLIENT_TAG("SDL")
-@@ -374,6 +375,10 @@
+@@ -382,6 +383,10 @@
  						/* The app which started the client reads its log and shows its own. */
  						WLog_Print(sdl->getWLog(), WLOG_INFO, "%s", sdl::titlebar::showLogRequest);
  						break;
@@ -1507,7 +1507,7 @@
  		case SDL_EVENT_USER_WINDOW_MINIMIZE:
  		case SDL_EVENT_USER_OVERLAY:
  		case SDL_EVENT_USER_WINDOW_RESTORE:
-@@ -429,6 +430,7 @@
+@@ -431,6 +432,7 @@
  			EV_CASE_STR(SDL_EVENT_USER_OVERLAY);
  			EV_CASE_STR(SDL_EVENT_USER_DESKTOP_SCALE);
  			EV_CASE_STR(SDL_EVENT_USER_SHOW_LOG);
@@ -1534,8 +1534,8 @@
 +#include "sdl_connection_bar.hpp"
  #include "sdl_utils.hpp"
  #include "sdl_overlay.hpp"
- 
-@@ -104,6 +105,9 @@
+ #include "sdl_probe_events.hpp"
+@@ -110,6 +111,9 @@
  		SDL_DestroyTexture(_gdiTexture);
  	if (_renderTarget)
  		SDL_DestroyTexture(_renderTarget);
@@ -1545,9 +1545,9 @@
  	if (_renderer)
  		SDL_DestroyRenderer(_renderer);
  	if (_window)
-@@ -805,6 +809,9 @@
+@@ -813,6 +817,9 @@
  	/* over the picture, never into it */
- 	if (overlay && overlay->visible())
+ 	if (overlay && overlay->drawn())
  		drawOverlay(*overlay);
 +	/* Distanto: the connection bar over the desktop (not in the render target). */
 +	if (auto bar = SdlConnectionBar::current())

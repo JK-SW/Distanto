@@ -1,3 +1,99 @@
+--- a/channels/smartcard/client/smartcard_main.c
++++ b/channels/smartcard/client/smartcard_main.c
+@@ -174,6 +174,14 @@
+ 	return error;
+ }
+ 
++static DWORD WINAPI smartcard_context_wait_thread(LPVOID arg)
++{
++	SMARTCARD_CONTEXT* pContext = (SMARTCARD_CONTEXT*)arg;
++	const DWORD error = smartcard_context_queue_loop(pContext, pContext->WaitQueue);
++	ExitThread(error);
++	return error;
++}
++
+ static void smartcard_operation_queue_free(void* obj)
+ {
+ 	wMessage* msg = obj;
+@@ -249,6 +257,29 @@
+ 		goto fail;
+ 	}
+ 
++	pContext->WaitQueue = MessageQueue_New(nullptr);
++
++	if (!pContext->WaitQueue)
++	{
++		WLog_ERR(TAG, "MessageQueue_New failed!");
++		goto fail;
++	}
++
++	{
++		wObject* obj = MessageQueue_Object(pContext->WaitQueue);
++		WINPR_ASSERT(obj);
++		obj->fnObjectFree = smartcard_operation_queue_free;
++	}
++
++	pContext->waitThread =
++	    CreateThread(nullptr, 0, smartcard_context_wait_thread, pContext, 0, nullptr);
++
++	if (!pContext->waitThread)
++	{
++		WLog_ERR(TAG, "CreateThread failed!");
++		goto fail;
++	}
++
+ 	return pContext;
+ fail:
+ 	smartcard_context_free(pContext);
+@@ -267,6 +298,19 @@
+ 	WINPR_ASSERT(pContext->smartcard);
+ 	smartcard_call_cancel_context(pContext->smartcard->callctx, pContext->hContext);
+ 
++	if (pContext->WaitQueue)
++	{
++		if (pContext->waitThread && MessageQueue_PostQuit(pContext->WaitQueue, 0))
++		{
++			/* each call still queued is answered too: it starts and is cancelled; one that was
++			 * just starting may have missed that */
++			while (WaitForSingleObject(pContext->waitThread, 100) == WAIT_TIMEOUT)
++				smartcard_call_cancel_context(pContext->smartcard->callctx, pContext->hContext);
++
++			(void)CloseHandle(pContext->waitThread);
++		}
++		MessageQueue_Free(pContext->WaitQueue);
++	}
+ 	if (pContext->IrpQueue)
+ 	{
+ 		if (MessageQueue_PostQuit(pContext->IrpQueue, 0))
+@@ -565,6 +609,16 @@
+ 					case SCARD_IOCTL_RECONNECT:
+ 						queue = pContext->TxQueue;
+ 						break;
++					/* waits for a change, maybe forever: the server may meanwhile use the
++					 * context in other calls, even while it holds a transaction */
++					case SCARD_IOCTL_GETSTATUSCHANGEA:
++						if (element->operation.call.getStatusChangeA.dwTimeOut != 0)
++							queue = pContext->WaitQueue;
++						break;
++					case SCARD_IOCTL_GETSTATUSCHANGEW:
++						if (element->operation.call.getStatusChangeW.dwTimeOut != 0)
++							queue = pContext->WaitQueue;
++						break;
+ 					default:
+ 						break;
+ 				}
+--- a/channels/smartcard/client/smartcard_main.h
++++ b/channels/smartcard/client/smartcard_main.h
+@@ -59,6 +59,9 @@
+ 	/* calls that may block, must not hold up IrpQueue */
+ 	HANDLE txThread;
+ 	wMessageQueue* TxQueue;
++	/* SCardGetStatusChange with a timeout: waits for as long as nothing happens */
++	HANDLE waitThread;
++	wMessageQueue* WaitQueue;
+ 	SMARTCARD_DEVICE* smartcard;
+ } SMARTCARD_CONTEXT;
+ 
 --- a/libfreerdp/utils/smartcard_call.c
 +++ b/libfreerdp/utils/smartcard_call.c
 @@ -39,6 +39,7 @@
@@ -184,7 +280,7 @@
  
  		if (!HashTable_Foreach(ctx->handleStates, smartcard_collect_expired_transaction, &expired))
  			WLog_Print(ctx->log, WLOG_DEBUG,
-@@ -776,6 +878,34 @@
+@@ -779,6 +881,34 @@
  	return rc;
  }
  
@@ -219,7 +315,7 @@
  WINPR_ATTR_NODISCARD static LONG smartcard_ListReadersA_Call(scard_call_context* smartcard,
                                                               wStream* out,
                                                               SMARTCARD_OPERATION* operation)
-@@ -789,8 +919,10 @@
+@@ -792,8 +922,10 @@
  
  	ListReaders_Call* call = &operation->call.listReaders;
  	DWORD cchReaders = SCARD_AUTOALLOCATE;
@@ -231,9 +327,9 @@
  	if (status == SCARD_S_SUCCESS)
  	{
  		if (cchReaders == SCARD_AUTOALLOCATE)
-@@ -850,8 +982,10 @@
+@@ -855,8 +987,10 @@
+ 		return SCARD_E_INVALID_VALUE;
  
- 	string.bp = call->mszGroups;
  	cchReaders = SCARD_AUTOALLOCATE;
 -	status = ret.ReturnCode = wrap(smartcard, SCardListReadersW, operation->hContext, string.wz,
 +	const SCARDCONTEXT hContext = smartcard_short_call_context(smartcard, operation->hContext);
@@ -243,7 +339,7 @@
  	if (status == SCARD_S_SUCCESS)
  	{
  		if (cchReaders == SCARD_AUTOALLOCATE)
-@@ -1482,6 +1616,10 @@
+@@ -1487,6 +1621,10 @@
  		ret.cReaders = call->cReaders;
  	}
  
@@ -254,7 +350,7 @@
  	const UINT64 start = GetTickCount64();
  	for (DWORD waited = 0;;)
  	{
-@@ -1490,8 +1628,8 @@
+@@ -1495,8 +1633,8 @@
  			memcpy(rgReaderStates, call->rgReaderStates,
  			       call->cReaders * sizeof(SCARD_READERSTATEA));
  		/* not wrap(), do not log every step */
@@ -265,7 +361,7 @@
  		if (ret.ReturnCode != SCARD_E_TIMEOUT)
  			break;
  		if (dwTimeOut != INFINITE)
-@@ -1504,6 +1642,7 @@
+@@ -1509,6 +1647,7 @@
  		if (smartcard_context_was_aborted(smartcard))
  			break;
  	}
@@ -273,7 +369,7 @@
  	scard_log_status_error_wlog(smartcard->log, "SCardGetStatusChangeA", ret.ReturnCode);
  
  	status = SCARD_E_INVALID_ATR;
-@@ -1556,6 +1695,10 @@
+@@ -1561,6 +1700,10 @@
  		ret.cReaders = call->cReaders;
  	}
  
@@ -284,7 +380,7 @@
  	const UINT64 start = GetTickCount64();
  	for (DWORD waited = 0;;)
  	{
-@@ -1564,8 +1707,8 @@
+@@ -1569,8 +1712,8 @@
  			memcpy(rgReaderStates, call->rgReaderStates,
  			       call->cReaders * sizeof(SCARD_READERSTATEW));
  		/* not wrap(), do not log every step */
@@ -295,7 +391,7 @@
  		if (ret.ReturnCode != SCARD_E_TIMEOUT)
  			break;
  		if (dwTimeOut != INFINITE)
-@@ -1578,6 +1721,7 @@
+@@ -1583,6 +1726,7 @@
  		if (smartcard_context_was_aborted(smartcard))
  			break;
  	}
@@ -303,7 +399,7 @@
  	scard_log_status_error_wlog(smartcard->log, "SCardGetStatusChangeW", ret.ReturnCode);
  
  	status = SCARD_E_INVALID_ATR;
-@@ -1967,6 +2111,195 @@
+@@ -1972,6 +2116,195 @@
  	return ret.ReturnCode;
  }
  
@@ -499,7 +595,7 @@
  WINPR_ATTR_NODISCARD static LONG
  smartcard_Transmit_Call(scard_call_context* smartcard, wStream* out, SMARTCARD_OPERATION* operation)
  {
-@@ -1998,9 +2331,7 @@
+@@ -2003,9 +2336,7 @@
  	}
  
  	ret.pioRecvPci = call->pioRecvPci;
@@ -510,7 +606,7 @@
  
  	scard_log_status_error_wlog(smartcard->log, "SCardTransmit", ret.ReturnCode);
  
-@@ -2373,6 +2704,7 @@
+@@ -2378,6 +2709,7 @@
  	Stream_Zero(out, SMARTCARD_PRIVATE_TYPE_HEADER_LENGTH); /* PrivateTypeHeader (8 bytes) */
  	Stream_Write_UINT32(out, 0);                            /* Result (4 bytes) */
  
@@ -518,7 +614,7 @@
  	smartcard_handle_activity_begin(ctx, ioControlCode, operation->hCard);
  
  	/* Call */
-@@ -2698,6 +3030,8 @@
+@@ -2703,6 +3035,8 @@
  	scard_call_context* ctx = calloc(1, sizeof(scard_call_context));
  	if (!ctx)
  		goto fail;
@@ -527,109 +623,13 @@
  
  	ctx->context = context;
  
-@@ -2825,6 +3159,7 @@
+@@ -2830,6 +3164,7 @@
  	ctx->pWinSCardApi = nullptr;
  
  	(void)CloseHandle(ctx->stopEvent);
 +	DeleteCriticalSection(&ctx->wakeLock);
  	free(ctx);
  }
- 
---- a/channels/smartcard/client/smartcard_main.c
-+++ b/channels/smartcard/client/smartcard_main.c
-@@ -174,6 +174,14 @@
- 	return error;
- }
- 
-+static DWORD WINAPI smartcard_context_wait_thread(LPVOID arg)
-+{
-+	SMARTCARD_CONTEXT* pContext = (SMARTCARD_CONTEXT*)arg;
-+	const DWORD error = smartcard_context_queue_loop(pContext, pContext->WaitQueue);
-+	ExitThread(error);
-+	return error;
-+}
-+
- static void smartcard_operation_queue_free(void* obj)
- {
- 	wMessage* msg = obj;
-@@ -249,6 +257,29 @@
- 		goto fail;
- 	}
- 
-+	pContext->WaitQueue = MessageQueue_New(nullptr);
-+
-+	if (!pContext->WaitQueue)
-+	{
-+		WLog_ERR(TAG, "MessageQueue_New failed!");
-+		goto fail;
-+	}
-+
-+	{
-+		wObject* obj = MessageQueue_Object(pContext->WaitQueue);
-+		WINPR_ASSERT(obj);
-+		obj->fnObjectFree = smartcard_operation_queue_free;
-+	}
-+
-+	pContext->waitThread =
-+	    CreateThread(nullptr, 0, smartcard_context_wait_thread, pContext, 0, nullptr);
-+
-+	if (!pContext->waitThread)
-+	{
-+		WLog_ERR(TAG, "CreateThread failed!");
-+		goto fail;
-+	}
-+
- 	return pContext;
- fail:
- 	smartcard_context_free(pContext);
-@@ -267,6 +298,19 @@
- 	WINPR_ASSERT(pContext->smartcard);
- 	smartcard_call_cancel_context(pContext->smartcard->callctx, pContext->hContext);
- 
-+	if (pContext->WaitQueue)
-+	{
-+		if (pContext->waitThread && MessageQueue_PostQuit(pContext->WaitQueue, 0))
-+		{
-+			/* each call still queued is answered too: it starts and is cancelled; one that was
-+			 * just starting may have missed that */
-+			while (WaitForSingleObject(pContext->waitThread, 100) == WAIT_TIMEOUT)
-+				smartcard_call_cancel_context(pContext->smartcard->callctx, pContext->hContext);
-+
-+			(void)CloseHandle(pContext->waitThread);
-+		}
-+		MessageQueue_Free(pContext->WaitQueue);
-+	}
- 	if (pContext->IrpQueue)
- 	{
- 		if (MessageQueue_PostQuit(pContext->IrpQueue, 0))
-@@ -564,6 +608,16 @@
- 					case SCARD_IOCTL_RECONNECT:
- 						queue = pContext->TxQueue;
- 						break;
-+					/* waits for a change, maybe forever: the server may meanwhile use the
-+					 * context in other calls, even while it holds a transaction */
-+					case SCARD_IOCTL_GETSTATUSCHANGEA:
-+						if (element->operation.call.getStatusChangeA.dwTimeOut != 0)
-+							queue = pContext->WaitQueue;
-+						break;
-+					case SCARD_IOCTL_GETSTATUSCHANGEW:
-+						if (element->operation.call.getStatusChangeW.dwTimeOut != 0)
-+							queue = pContext->WaitQueue;
-+						break;
- 					default:
- 						break;
- 				}
---- a/channels/smartcard/client/smartcard_main.h
-+++ b/channels/smartcard/client/smartcard_main.h
-@@ -58,6 +58,9 @@
- 	/* calls that may block, must not hold up IrpQueue */
- 	HANDLE txThread;
- 	wMessageQueue* TxQueue;
-+	/* SCardGetStatusChange with a timeout: waits for as long as nothing happens */
-+	HANDLE waitThread;
-+	wMessageQueue* WaitQueue;
- 	SMARTCARD_DEVICE* smartcard;
- } SMARTCARD_CONTEXT;
  
 --- a/winpr/libwinpr/smartcard/smartcard_pcsc.c
 +++ b/winpr/libwinpr/smartcard/smartcard_pcsc.c

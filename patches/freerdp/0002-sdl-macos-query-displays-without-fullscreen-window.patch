@@ -1,6 +1,6 @@
 --- a/client/SDL/SDL3/sdl_window.cpp
 +++ b/client/SDL/SDL3/sdl_window.cpp
-@@ -997,9 +997,21 @@
+@@ -1006,9 +1006,22 @@
  	return window;
  }
  
@@ -12,18 +12,19 @@
 +#if defined(__APPLE__)
 +	return true;
 +#else
-+	return sdl::utils::isWaylandDriver() || sdl::utils::isX11Driver();
++	return sdl::utils::isWaylandDriver() || sdl::utils::isX11Driver() ||
++	       sdl::utils::isWindowsDriver();
 +#endif
 +}
 +
  rdpMonitor SdlWindow::query(SDL_DisplayID id, bool forceAsPrimary)
  {
--	if (sdl::utils::isWaylandDriver() || sdl::utils::isX11Driver())
+-	if (sdl::utils::isWaylandDriver() || sdl::utils::isX11Driver() || sdl::utils::isWindowsDriver())
 +	if (queryWithoutDummyWindow())
  		return queryDisplay(id, forceAsPrimary);
  
- 	std::unique_ptr<SDL_Window, void (*)(SDL_Window*)> window(createDummy(id), SDL_DestroyWindow);
-@@ -1021,6 +1033,10 @@
+ 	const auto start = SDL_GetTicks();
+@@ -1050,6 +1063,10 @@
  
  SDL_Rect SdlWindow::rect(SDL_DisplayID id, bool forceAsPrimary)
  {

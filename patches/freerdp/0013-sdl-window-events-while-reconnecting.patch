@@ -1,28 +1,137 @@
 --- a/client/SDL/SDL3/sdl_context.cpp
 +++ b/client/SDL/SDL3/sdl_context.cpp
-@@ -2159,9 +2159,18 @@
- 	if (suppress && freerdp_settings_get_bool(context()->settings, FreeRDP_RemoteApplicationMode))
+@@ -2295,15 +2295,21 @@
  		return true;
  
-+	/* While reconnecting there is no session to tell (input is skipped then, too); a session
-+	 * restored later sends its output anyway. */
-+	if (!freerdp_is_active_state(context()))
-+		return true;
-+
  	auto gdi = context()->gdi;
- 	WINPR_ASSERT(gdi);
--	return gdi_send_suppress_output(gdi, suppress);
-+	/* Only spares the server drawing: a session that broke meanwhile is noticed by the RDP thread,
-+	 * a window event must not end the client for it. */
-+	if (!gdi_send_suppress_output(gdi, suppress))
-+		WLog_Print(_log, WLOG_WARN, "Could not send suppress output (%d)", suppress);
-+	return true;
+-	WINPR_ASSERT(gdi);
++	if (!gdi) /* the session is over */
++		return true;
+ 	/* the connection being made again (an iPhone app back from the background, its connection
+ 	 * gone meanwhile): nothing to tell, the new connection starts with the screen on; the
+ 	 * drawing goes by the window's state */
+ 	if (freerdp_get_state(context()) < CONNECTION_STATE_ACTIVE)
+ 	{
++		/* Windows also reactivates a running session (sign-in, a new size), which was perhaps told
++		 * to stop: told once it is active again, sendOutputState() (Distanto). */
++		if (gdi->suppressOutput != suppress)
++			_outputStateUnsent = true;
+ 		gdi->suppressOutput = suppress;
+ 		return true;
+ 	}
++	_outputStateUnsent = false;
+ 	/* only a hint to save the link: a connection that cannot take it is the connection loop's
+ 	 * to reconnect or end, never this window event's */
+ 	if (!gdi_send_suppress_output(gdi, suppress))
+@@ -2312,6 +2318,31 @@
+ 	return true;
  }
  
++/* Main thread, as redraw(): the session is active (SDL_EVENT_USER_SESSION_ACTIVE). Tells the server
++ * what redraw() could not while it was not. */
++void SdlContext::sendOutputState() const
++{
++	auto gdi = context()->gdi;
++	/* Not active (any more): comes again when it is. */
++	if (!_outputStateUnsent || !_connected || !gdi ||
++	    (freerdp_get_state(context()) < CONNECTION_STATE_ACTIVE))
++		return;
++	_outputStateUnsent = false;
++
++	/* Not gdi_send_suppress_output: it sends nothing when the flag is set already. */
++	const auto settings = context()->settings;
++	const RECTANGLE_16 rect = {
++		0, 0, static_cast<UINT16>(freerdp_settings_get_uint32(settings, FreeRDP_DesktopWidth)),
++		static_cast<UINT16>(freerdp_settings_get_uint32(settings, FreeRDP_DesktopHeight))
++	};
++	const BOOL allow = !gdi->suppressOutput;
++	WLog_Print(_log, WLOG_DEBUG, "session active again: telling the server to %s the updates",
++	           allow ? "resume" : "stop");
++	if (!context()->update->SuppressOutput(context(), allow ? 1 : 0, &rect))
++		WLog_Print(_log, WLOG_WARN, "the server could not be told to %s the screen's updates",
++		           allow ? "resume" : "stop");
++}
++
  void SdlContext::setConnected(bool val)
+ {
+ 	_connected = val;
+--- a/client/SDL/SDL3/sdl_context.hpp
++++ b/client/SDL/SDL3/sdl_context.hpp
+@@ -73,6 +73,7 @@
+ 	SdlContext& operator=(SdlContext&& other) = delete;
+ 
+ 	[[nodiscard]] bool redraw(bool suppress = false) const;
++	void sendOutputState() const;
+ 
+ 	void setConnected(bool val);
+ 	[[nodiscard]] bool isConnected() const;
+@@ -287,6 +288,8 @@
+ 	wLog* _log = nullptr;
+ 
+ 	std::atomic<bool> _connected = false;
++	/* redraw() changed what the server is to send while it could not be told (main thread) */
++	mutable bool _outputStateUnsent = false;
+ 	std::atomic<bool> _quitBySignal = false;
+ 	mutable std::atomic<bool> _disconnectRequested = false; /* set by abortConnect() */
+ 	std::atomic<bool> _confirmingDisconnect = false;
+--- a/client/SDL/SDL3/sdl_disp.cpp
++++ b/client/SDL/SDL3/sdl_disp.cpp
+@@ -162,6 +162,15 @@
+ 	std::ignore = sdlDisp->addTimer();
+ }
+ 
++/* RDP thread. Activated comes before the session takes input again, this once it does. */
++void sdlDispContext::OnConnectionStateChange(WINPR_ATTR_UNUSED void* context,
++                                             const ConnectionStateChangeEventArgs* e)
++{
++	WINPR_ASSERT(e);
++	if (e->active)
++		std::ignore = sdl_push_user_event(SDL_EVENT_USER_SESSION_ACTIVE);
++}
++
+ void sdlDispContext::OnGraphicsReset(void* context, const GraphicsResetEventArgs* e)
+ {
+ 	SdlContext* sdl = nullptr;
+@@ -552,6 +561,8 @@
+ 		throw std::exception();
+ 	if (PubSub_SubscribeGraphicsReset(pubSub, sdlDispContext::OnGraphicsReset) < 0)
+ 		throw std::exception();
++	if (PubSub_SubscribeConnectionStateChange(pubSub, sdlDispContext::OnConnectionStateChange) < 0)
++		throw std::exception();
+ 	std::ignore = addTimer();
+ }
+ 
+@@ -561,6 +572,7 @@
+ 	WINPR_ASSERT(pubSub);
+ 
+ 	PubSub_UnsubscribeActivated(pubSub, sdlDispContext::OnActivated);
++	PubSub_UnsubscribeConnectionStateChange(pubSub, sdlDispContext::OnConnectionStateChange);
+ 	PubSub_UnsubscribeGraphicsReset(pubSub, sdlDispContext::OnGraphicsReset);
+ 	SDL_RemoveTimer(_timer);
+ }
+--- a/client/SDL/SDL3/sdl_disp.hpp
++++ b/client/SDL/SDL3/sdl_disp.hpp
+@@ -66,6 +66,7 @@
+ 	                                             UINT32 maxMonitorAreaFactorA,
+ 	                                             UINT32 maxMonitorAreaFactorB);
+ 	static void OnActivated(void* context, const ActivatedEventArgs* e);
++	static void OnConnectionStateChange(void* context, const ConnectionStateChangeEventArgs* e);
+ 	static void OnGraphicsReset(void* context, const GraphicsResetEventArgs* e);
+ 	[[nodiscard]] static Uint32 SDLCALL OnTimer(void* param, SDL_TimerID timerID, Uint32 interval);
+ 
 --- a/client/SDL/SDL3/sdl_freerdp.cpp
 +++ b/client/SDL/SDL3/sdl_freerdp.cpp
-@@ -366,6 +366,10 @@
+@@ -281,6 +281,9 @@
+ 					case SDL_EVENT_USER_WINDOW_INFO:
+ 						sdl->flushWindowInfo();
+ 						break;
++					case SDL_EVENT_USER_SESSION_ACTIVE:
++						sdl->sendOutputState();
++						break;
+ 					case SDL_EVENT_USER_RENDERER:
+ 						if (!sdl->presentRenderers())
+ 							throw ErrorMsg{ -1, windowEvent.type, "sdl->presentRenderers" };
+@@ -371,6 +374,10 @@
  	{
  		WLog_Print(sdl->getWLog(), WLOG_ERROR, "[exception] %s", msg.what());
  		rc = msg.rc();
@@ -33,3 +142,43 @@
  	}
  
  	return rc;
+--- a/client/SDL/SDL3/sdl_utils.cpp
++++ b/client/SDL/SDL3/sdl_utils.cpp
+@@ -163,6 +163,7 @@
+ 		case SDL_EVENT_CLIPBOARD_UPDATE:
+ 		case SDL_EVENT_USER_RENDERER:
+ 		case SDL_EVENT_USER_WINDOW_INFO:
++		case SDL_EVENT_USER_SESSION_ACTIVE:
+ 			break;
+ 		default:
+ 			va_end(ap);
+@@ -409,6 +410,7 @@
+ 			EV_CASE_STR(SDL_EVENT_USER_SCARD_RESULT);
+ 			EV_CASE_STR(SDL_EVENT_USER_RENDERER);
+ 			EV_CASE_STR(SDL_EVENT_USER_WINDOW_INFO);
++			EV_CASE_STR(SDL_EVENT_USER_SESSION_ACTIVE);
+ 			EV_CASE_STR(SDL_EVENT_USER_UPDATE);
+ 			EV_CASE_STR(SDL_EVENT_USER_CREATE_WINDOWS);
+ 			EV_CASE_STR(SDL_EVENT_USER_WINDOW_RESIZEABLE);
+--- a/client/SDL/SDL3/sdl_utils.hpp
++++ b/client/SDL/SDL3/sdl_utils.hpp
+@@ -55,6 +55,8 @@
+ 	SDL_EVENT_USER_RENDERER,
+ 	/* RemoteApp windows' info (rdpContext::windowInfoService) to refresh */
+ 	SDL_EVENT_USER_WINDOW_INFO,
++	/* the session is active, for the first time or again (SdlContext::sendOutputState) */
++	SDL_EVENT_USER_SESSION_ACTIVE,
+ 	SDL_EVENT_USER_CERT_DIALOG,
+ 	SDL_EVENT_USER_SHOW_DIALOG,
+ 	SDL_EVENT_USER_AUTH_DIALOG,
+--- a/libfreerdp/core/freerdp.c
++++ b/libfreerdp/core/freerdp.c
+@@ -806,7 +806,7 @@
+ 	DEFINE_EVENT_ENTRY(Activated),           DEFINE_EVENT_ENTRY(Timer),
+ 	DEFINE_EVENT_ENTRY(GraphicsReset),       DEFINE_EVENT_ENTRY(UserNotification),
+ 	DEFINE_EVENT_ENTRY(ChannelInitialized),  DEFINE_EVENT_ENTRY(ChannelTerminated),
+-	DEFINE_EVENT_ENTRY(StateChanged)
++	DEFINE_EVENT_ENTRY(StateChanged),        DEFINE_EVENT_ENTRY(ConnectionStateChange)
+ };
+ 
+ /** Allocator function for a rdp context.

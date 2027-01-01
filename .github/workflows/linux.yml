@@ -54,13 +54,13 @@ jobs:
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.local/share/swiftly
-          key: swift-${{ runner.os }}-${{ runner.arch }}-6.4.3-swiftly-1.2.0
+          key: swift-${{ runner.os }}-${{ runner.arch }}-6.4.4-swiftly-1.2.0
 
       - name: Install Swift
         # swiftly (pinned, SHA-256 checked here) checks the toolchain's signature itself. The
         # toolchain is the one the Linux port is tested with; change it together with the cache key.
         env:
-          SWIFT_VERSION: 6.4.3
+          SWIFT_VERSION: 6.4.4
           SWIFTLY_VERSION: 1.2.0
           SWIFTLY_SHA256: 0b26b568811404374c7d7f07276b6aad4145db5d1893a45f307de6a94ca8d9c3
           CACHED: ${{ steps.swift-cache.outputs.cache-hit }}
