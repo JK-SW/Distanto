@@ -1,3 +1,63 @@
+--- a/libfreerdp/core/gateway/rdg.c
++++ b/libfreerdp/core/gateway/rdg.c
+@@ -1866,6 +1866,8 @@
+ 	                         tls->port, TRUE, timeout);
+ }
+ 
++#define RDG_MAX_IDLE_BEFORE_REQUEST_MS 30000
++
+ WINPR_ATTR_NODISCARD
+ static BOOL rdg_establish_data_connection(rdpRdg* rdg, rdpTls* tls, const char* method,
+                                           const char* peerAddress, UINT32 timeout,
+@@ -1885,8 +1887,21 @@
+ 	{
+ 		/* mstsc sends the marshaled certificate credential of the card certificate; the gateway
+ 		 * checks it against the client certificate of the inner TLS handshake. */
++		const UINT64 start = GetTickCount64();
+ 		if (!rdg->smartcard && !smartcard_getCert(rdg->context, &rdg->smartcard, TRUE))
+ 			return FALSE;
++		/* Nothing was sent meanwhile (e.g. another program held the card): the gateway may have
++		 * closed the connection. */
++		const UINT64 idle = GetTickCount64() - start;
++		if (idle > RDG_MAX_IDLE_BEFORE_REQUEST_MS)
++		{
++			WLog_Print(rdg->log, WLOG_INFO,
++			           "reading the smart card took %" PRIu64
++			           " ms, connecting to the gateway again",
++			           idle);
++			if (!rdg_tls_connect(rdg, tls, peerAddress, timeout))
++				return FALSE;
++		}
+ 		char* userId = rdg_sc_user_id_from_sha1(rdg->smartcard->sha1Hash);
+ 		if (!userId)
+ 			return FALSE;
+--- a/libfreerdp/core/gateway/rdg_sc.c
++++ b/libfreerdp/core/gateway/rdg_sc.c
+@@ -27,6 +27,7 @@
+ #include <openssl/evp.h>
+ 
+ #include <winpr/crt.h>
++#include <winpr/synch.h>
+ #include <freerdp/log.h>
+ 
+ #include "rdg_sc.h"
+@@ -229,6 +230,16 @@
+ 	}
+ 
+ 	rv = sc->p11->C_OpenSession((CK_SLOT_ID)slotId, CKF_SERIAL_SESSION, NULL, NULL, &sc->session);
++	if (rv == CKR_DEVICE_ERROR)
++	{
++		/* The card or the reader answered garbage: it does again in a moment. The PIN was not used
++		 * yet; the login below is never repeated. */
++		WLog_INFO(TAG, "C_OpenSession(slot %" PRIu32 ") failed 0x%08lx, trying once more", slotId,
++		          (unsigned long)rv);
++		Sleep(1000);
++		rv = sc->p11->C_OpenSession((CK_SLOT_ID)slotId, CKF_SERIAL_SESSION, NULL, NULL,
++		                            &sc->session);
++	}
+ 	if (rv != CKR_OK)
+ 	{
+ 		WLog_ERR(TAG, "C_OpenSession(slot %" PRIu32 ") failed 0x%08lx", slotId, (unsigned long)rv);
 --- a/libfreerdp/core/smartcardlogon.c
 +++ b/libfreerdp/core/smartcardlogon.c
 @@ -28,8 +28,14 @@
@@ -566,69 +626,9 @@
  	}
  #endif
  
---- a/libfreerdp/core/gateway/rdg_sc.c
-+++ b/libfreerdp/core/gateway/rdg_sc.c
-@@ -27,6 +27,7 @@
- #include <openssl/evp.h>
- 
- #include <winpr/crt.h>
-+#include <winpr/synch.h>
- #include <freerdp/log.h>
- 
- #include "rdg_sc.h"
-@@ -229,6 +230,16 @@
- 	}
- 
- 	rv = sc->p11->C_OpenSession((CK_SLOT_ID)slotId, CKF_SERIAL_SESSION, NULL, NULL, &sc->session);
-+	if (rv == CKR_DEVICE_ERROR)
-+	{
-+		/* The card or the reader answered garbage: it does again in a moment. The PIN was not used
-+		 * yet; the login below is never repeated. */
-+		WLog_INFO(TAG, "C_OpenSession(slot %" PRIu32 ") failed 0x%08lx, trying once more", slotId,
-+		          (unsigned long)rv);
-+		Sleep(1000);
-+		rv = sc->p11->C_OpenSession((CK_SLOT_ID)slotId, CKF_SERIAL_SESSION, NULL, NULL,
-+		                            &sc->session);
-+	}
- 	if (rv != CKR_OK)
- 	{
- 		WLog_ERR(TAG, "C_OpenSession(slot %" PRIu32 ") failed 0x%08lx", slotId, (unsigned long)rv);
---- a/libfreerdp/core/gateway/rdg.c
-+++ b/libfreerdp/core/gateway/rdg.c
-@@ -1747,6 +1747,8 @@
- 	                         tls->port, TRUE, timeout);
- }
- 
-+#define RDG_MAX_IDLE_BEFORE_REQUEST_MS 30000
-+
- WINPR_ATTR_NODISCARD
- static BOOL rdg_establish_data_connection(rdpRdg* rdg, rdpTls* tls, const char* method,
-                                           const char* peerAddress, UINT32 timeout,
-@@ -1766,8 +1768,21 @@
- 	{
- 		/* mstsc sends the marshaled certificate credential of the card certificate; the gateway
- 		 * checks it against the client certificate of the inner TLS handshake. */
-+		const UINT64 start = GetTickCount64();
- 		if (!rdg->smartcard && !smartcard_getCert(rdg->context, &rdg->smartcard, TRUE))
- 			return FALSE;
-+		/* Nothing was sent meanwhile (e.g. another program held the card): the gateway may have
-+		 * closed the connection. */
-+		const UINT64 idle = GetTickCount64() - start;
-+		if (idle > RDG_MAX_IDLE_BEFORE_REQUEST_MS)
-+		{
-+			WLog_Print(rdg->log, WLOG_INFO,
-+			           "reading the smart card took %" PRIu64
-+			           " ms, connecting to the gateway again",
-+			           idle);
-+			if (!rdg_tls_connect(rdg, tls, peerAddress, timeout))
-+				return FALSE;
-+		}
- 		char* userId = rdg_sc_user_id_from_sha1(rdg->smartcard->sha1Hash);
- 		if (!userId)
- 			return FALSE;
 --- a/winpr/libwinpr/ncrypt/ncrypt_pkcs11.c
 +++ b/winpr/libwinpr/ncrypt/ncrypt_pkcs11.c
-@@ -79,6 +79,7 @@
+@@ -80,6 +80,7 @@
  	CK_ULONG nKeys;
  	NCryptKeyEnum keys[MAX_KEYS];
  	CK_ULONG keyIndex;
@@ -636,7 +636,7 @@
  } P11EnumKeysState;
  
  typedef struct
-@@ -449,7 +450,8 @@
+@@ -554,7 +555,8 @@
  }
  
  WINPR_ATTR_NODISCARD
@@ -646,7 +646,7 @@
  {
  	CK_OBJECT_HANDLE slotObjects[MAX_KEYS_PER_SLOT] = WINPR_C_ARRAY_INIT;
  
-@@ -470,6 +472,7 @@
+@@ -575,6 +577,7 @@
  		CK_RV rv = p11->C_GetSlotInfo(state->slots[i], &slotInfo);
  		if (rv != CKR_OK)
  		{
@@ -654,7 +654,7 @@
  			loge(TAG, "unable to retrieve information", rv, i, state->slots[i]);
  			continue;
  		}
-@@ -496,10 +499,13 @@
+@@ -601,10 +604,13 @@
  			WLog_DBG(TAG, "token, label='%s' flags=0x%lx", tokenInfo.label, tokenInfo.flags);
  		}
  
@@ -668,7 +668,7 @@
  			WLog_ERR(TAG, "unable to openSession for slot #%lu(%lu), session=%p rv=%s", i,
  			         state->slots[i], WINPR_CXX_COMPAT_CAST(const void*, session),
  			         CK_RV_error_string(rv));
-@@ -511,6 +517,7 @@
+@@ -616,6 +622,7 @@
  		if (rv != CKR_OK)
  		{
  			// TODO: shall it be fatal ?
@@ -676,7 +676,7 @@
  			loge(TAG, "unable to initiate search", rv, i, state->slots[i]);
  			goto cleanup_FindObjectsInit;
  		}
-@@ -522,6 +529,7 @@
+@@ -627,6 +634,7 @@
  			    p11->C_FindObjects(session, &slotObjects[0], ARRAYSIZE(slotObjects), &nslotObjects);
  			if (rv != CKR_OK)
  			{
@@ -684,7 +684,7 @@
  				loge(TAG, "unable to findObjects", rv, i, state->slots[i]);
  				goto cleanup_FindObjects;
  			}
-@@ -542,6 +550,7 @@
+@@ -647,6 +655,7 @@
  				                            ARRAYSIZE(key_or_certAttrs));
  				if (rv != CKR_OK)
  				{
@@ -692,7 +692,7 @@
  					WLog_ERR(TAG, "error getting attributes, rv=%s", CK_RV_error_string(rv));
  					continue;
  				}
-@@ -858,7 +867,7 @@
+@@ -963,7 +972,7 @@
  			return NTE_FAIL;
  		}
  
@@ -701,7 +701,7 @@
  		if (ret != ERROR_SUCCESS)
  		{
  			free(state);
-@@ -910,6 +919,7 @@
+@@ -1015,6 +1024,7 @@
  			                                  &currentSession);
  			if (rv != CKR_OK)
  			{
@@ -709,7 +709,7 @@
  				WLog_ERR(TAG, "C_OpenSession failed with %s [0x%08lx] for slot %lu",
  				         CK_RV_error_string(rv), rv, key->slotId);
  				continue;
-@@ -923,6 +933,7 @@
+@@ -1028,6 +1038,7 @@
  		                                      ARRAYSIZE(certificateFilter));
  		if (rv != CKR_OK)
  		{
@@ -717,7 +717,7 @@
  			WLog_ERR(TAG, "C_FindObjectsInit failed with %s [0x%08lx] for slot %lu",
  			         CK_RV_error_string(rv), rv, key->slotId);
  			continue;
-@@ -932,6 +943,7 @@
+@@ -1037,6 +1048,7 @@
  		rv = provider->p11->C_FindObjects(currentSession, &certObject, 1, &ncertObjects);
  		if (rv != CKR_OK)
  		{
@@ -725,7 +725,7 @@
  			WLog_ERR(TAG, "C_FindObjects failed with %s [0x%08lx] for slot %lu",
  			         CK_RV_error_string(rv), rv, currentSlot);
  			goto cleanup_FindObjects;
-@@ -982,7 +994,8 @@
+@@ -1087,7 +1099,8 @@
  		}
  	}
  

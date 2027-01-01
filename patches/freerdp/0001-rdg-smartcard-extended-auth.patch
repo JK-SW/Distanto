@@ -1,6 +1,6 @@
 --- a/client/common/cmdline.c
 +++ b/client/common/cmdline.c
-@@ -4841,6 +4841,22 @@
+@@ -4893,6 +4893,22 @@
  				allowHttpOpts = FALSE;
  			}
  
@@ -25,22 +25,21 @@
  			{
 --- a/client/common/cmdline.h
 +++ b/client/common/cmdline.h
-@@ -198,7 +198,8 @@
- 	  "g:<gateway>[:<port>],u:<user>,d:<domain>,p:<password>,usage-method:["
+@@ -201,7 +201,7 @@
  	  "direct|detect],access-token:<"
  	  "token>,type:[rpc|http[,no-websockets][,extauth-sspi-ntlm]|auto[,no-websockets][,extauth-"
--	  "sspi-ntlm]]|arm,url:<wss://url>,bearer:<oauth2-bearer-token>,timeout:<1-600000 ms>",
-+	  "sspi-ntlm]]|arm,url:<wss://url>,bearer:<oauth2-bearer-token>,timeout:<1-600000 ms>,"
-+	  "auth:[password|smartcard]",
+ 	  "sspi-ntlm]]|arm,url:<wss://url>,bearer:<oauth2-bearer-token>,timeout:<1-600000 ms>,udp[:on|"
+-	  "off]",
++	  "off],auth:[password|smartcard]",
  	  nullptr, nullptr, -1, "gw", "Gateway Hostname" },
  #if defined(WITH_FREERDP_DEPRECATED_COMMANDLINE)
  	{ "g", COMMAND_LINE_VALUE_REQUIRED, "<gateway>[:<port>]", nullptr, nullptr, -1, nullptr,
 --- a/libfreerdp/core/CMakeLists.txt
 +++ b/libfreerdp/core/CMakeLists.txt
-@@ -32,6 +32,8 @@
-     ${${MODULE_PREFIX}_GATEWAY_DIR}/tsg.h
+@@ -35,6 +35,8 @@
      ${${MODULE_PREFIX}_GATEWAY_DIR}/rdg.c
      ${${MODULE_PREFIX}_GATEWAY_DIR}/rdg.h
+     ${${MODULE_PREFIX}_GATEWAY_DIR}/rdg_private.h
 +    ${${MODULE_PREFIX}_GATEWAY_DIR}/rdg_sc.c
 +    ${${MODULE_PREFIX}_GATEWAY_DIR}/rdg_sc.h
      ${${MODULE_PREFIX}_GATEWAY_DIR}/rpc.c
@@ -48,7 +47,7 @@
      ${${MODULE_PREFIX}_GATEWAY_DIR}/rpc_bind.c
 --- a/libfreerdp/core/gateway/http.c
 +++ b/libfreerdp/core/gateway/http.c
-@@ -319,6 +319,13 @@
+@@ -327,6 +327,13 @@
  	                               freerdp_guid2str(&RdgConnectionId, buffer, sizeof(buffer)));
  }
  
@@ -83,7 +82,7 @@
  #include <stdint.h>
  
  #include <freerdp/config.h>
-@@ -35,10 +37,13 @@
+@@ -42,10 +44,13 @@
  
  #include <freerdp/log.h>
  #include <freerdp/error.h>
@@ -91,46 +90,24 @@
  #include <freerdp/utils/ringbuffer.h>
  #include <freerdp/utils/smartcardlogon.h>
  
- #include "rdg.h"
+ #include "rdg_private.h"
 +#include "rdg_sc.h"
 +#include <openssl/ssl.h>
  #include "websocket.h"
  #include "../credssp_auth.h"
  #include "../proxy.h"
-@@ -137,6 +142,8 @@
- 	rdg_http_encoding_context transferEncoding;
- 
- 	SmartcardCertInfo* smartcard;
-+	rdgSc* sc;     /* HTTP_EXTENDED_AUTH_SC inner TLS context */
-+	BOOL scCbSent; /* channel binding token sent, waiting for the gateway ack */
- 	wLog* log;
- 
- 	/* The header of the next packet, as much of it as has arrived: a read that would block returns
-@@ -148,6 +155,11 @@
- 	wStream* nextControlPayload;
- 	BYTE nextDataLength[2];
- 	size_t nextDataLengthRead;
-+
-+	/* Keep-alive packets while nothing is sent (rdg_keep_alive_interval) */
-+	atomic_uint_least64_t lastWriteMs; /* written by any thread that sends */
-+	UINT32 keepAliveSeconds;
-+	FreeRDP_TimerID keepAliveTimer;
- };
- 
- static const char RDG_METHOD_OUT_DATA[] = "RDG_OUT_DATA";
-@@ -377,6 +389,7 @@
+@@ -446,6 +451,7 @@
  WINPR_ATTR_NODISCARD
  static BOOL rdg_write_packet(rdpRdg* rdg, wStream* sPacket)
  {
 +	atomic_store_explicit(&rdg->lastWriteMs, GetTickCount64(), memory_order_relaxed);
  	if (rdg->transferEncoding.isWebsocketTransport)
- 		return websocket_context_write_wstream(rdg->transferEncoding.websocket, rdg->tlsOut->bio,
- 		                                       sPacket, WebsocketBinaryOpcode);
-@@ -557,6 +570,236 @@
- 	return status;
+ 		return rdg_write_websocket(rdg, sPacket);
+ 
+@@ -644,6 +650,236 @@
  }
  
-+WINPR_ATTR_NODISCARD
+ WINPR_ATTR_NODISCARD
 +static BOOL rdg_send_extauth_blob(rdpRdg* rdg, const BYTE* blob, size_t blobLen)
 +{
 +	WINPR_ASSERT(rdg);
@@ -360,10 +337,11 @@
 +	return rdg_sc_continue(rdg, blob, blobLen);
 +}
 +
- WINPR_ATTR_NODISCARD
++WINPR_ATTR_NODISCARD
  static BOOL rdg_send_tunnel_request(rdpRdg* rdg)
  {
-@@ -894,6 +1137,18 @@
+ 	wStream* s = nullptr;
+@@ -991,6 +1227,18 @@
  	if (rdg->extAuth == HTTP_EXTENDED_AUTH_SSPI_NTLM)
  		return rdg_send_extauth_sspi(rdg);
  
@@ -382,7 +360,7 @@
  	return rdg_send_tunnel_request(rdg);
  }
  
-@@ -1170,6 +1425,72 @@
+@@ -1292,6 +1540,72 @@
  	return TRUE;
  }
  
@@ -455,15 +433,15 @@
  WINPR_ATTR_NODISCARD
  static BOOL rdg_process_channel_response(rdpRdg* rdg, wStream* s)
  {
-@@ -1205,6 +1526,7 @@
- 		return FALSE;
- 
+@@ -1331,6 +1645,7 @@
+ 	rdg->channelClosed = FALSE;
+ 	rdg->closeResponsePending = FALSE;
  	rdg->state = RDG_CLIENT_STATE_OPENED;
 +	rdg_start_keep_alive(rdg);
  	return TRUE;
  }
  
-@@ -1254,7 +1576,10 @@
+@@ -1380,7 +1695,10 @@
  			break;
  
  		case PKT_TYPE_EXTENDED_AUTH_MSG:
@@ -475,7 +453,7 @@
  			break;
  
  		default:
-@@ -1437,6 +1762,20 @@
+@@ -1563,6 +1881,20 @@
  		return FALSE;
  
  	WINPR_ASSERT(rpcFallback);
@@ -496,7 +474,7 @@
  	if (rdg->context->settings->GatewayHttpExtAuthBearer && rdg->extAuth == HTTP_EXTENDED_AUTH_NONE)
  		rdg->extAuth = HTTP_EXTENDED_AUTH_BEARER;
  	if (rdg->extAuth == HTTP_EXTENDED_AUTH_NONE)
-@@ -1876,6 +2215,7 @@
+@@ -2003,6 +2335,7 @@
  static int rdg_write_data_packet(rdpRdg* rdg, const BYTE* buf, int isize)
  {
  	WINPR_ASSERT(rdg);
@@ -504,16 +482,7 @@
  	if (rdg->transferEncoding.isWebsocketTransport)
  		return rdg_write_websocket_data_packet(rdg, buf, isize);
  	else
-@@ -1939,7 +2279,7 @@
- 	status = rdg_write_packet(rdg, sKeepAlive);
- 	Stream_Free(sKeepAlive, TRUE);
- 
--	return ((status >= 0));
-+	return status != 0; /* rdg_write_packet returns a BOOL */
- }
- 
- WINPR_ATTR_NODISCARD
-@@ -2384,6 +2724,13 @@
+@@ -2603,6 +2936,13 @@
  	if (settings->GatewayAccessToken)
  		rdg->extAuth = HTTP_EXTENDED_AUTH_PAA;
  
@@ -527,7 +496,7 @@
  	rdg->tlsOut = freerdp_tls_new(rdg->context);
  
  	if (!rdg->tlsOut)
-@@ -2435,6 +2782,12 @@
+@@ -2666,6 +3006,12 @@
  
  				break;
  
@@ -540,7 +509,7 @@
  			default:
  				WLog_Print(rdg->log, WLOG_DEBUG,
  				           "RDG extended authentication method %d not supported", rdg->extAuth);
-@@ -2470,6 +2823,10 @@
+@@ -2701,6 +3047,10 @@
  	if (!rdg)
  		return;
  
@@ -551,7 +520,7 @@
  	freerdp_tls_free(rdg->tlsOut);
  	freerdp_tls_free(rdg->tlsIn);
  	http_context_free(rdg->http);
-@@ -2481,6 +2838,7 @@
+@@ -2712,6 +3062,7 @@
  	DeleteCriticalSection(&rdg->writeSection);
  
  	smartcardCertInfo_Free(rdg->smartcard);
@@ -559,6 +528,42 @@
  
  	websocket_context_free(rdg->transferEncoding.websocket);
  	Stream_Free(rdg->nextControlPayload, TRUE);
+--- a/libfreerdp/core/gateway/rdg_private.h
++++ b/libfreerdp/core/gateway/rdg_private.h
+@@ -17,8 +17,12 @@
+ 
+ #pragma once
+ 
++#include <stdatomic.h>
++
++#include <freerdp/timer.h>
+ #include <freerdp/utils/smartcardlogon.h>
+ #include "rdg.h"
++#include "rdg_sc.h"
+ #include "http.h"
+ #include "websocket.h"
+ #include "../credssp_auth.h"
+@@ -54,6 +58,8 @@
+ 	rdg_http_encoding_context transferEncoding;
+ 
+ 	SmartcardCertInfo* smartcard;
++	rdgSc* sc;     /* HTTP_EXTENDED_AUTH_SC inner TLS context */
++	BOOL scCbSent; /* channel binding token sent, waiting for the gateway ack */
+ 	wLog* log;
+ 
+ 	/* The header of the next packet, as much of it as has arrived: a read that would block returns
+@@ -75,6 +81,11 @@
+ 	size_t udpAuthnCookieLength;
+ 	BOOL hasCorrelationId;
+ 	BYTE correlationId[16];
++
++	/* Keep-alive packets while nothing is sent (rdg_keep_alive_interval) */
++	atomic_uint_least64_t lastWriteMs; /* written by any thread that sends */
++	UINT32 keepAliveSeconds;
++	FreeRDP_TimerID keepAliveTimer;
+ };
+ 
+ enum
 --- /dev/null
 +++ b/libfreerdp/core/gateway/rdg_sc.c
 @@ -0,0 +1,532 @@
@@ -1144,7 +1149,7 @@
 +#endif /* FREERDP_LIB_CORE_GATEWAY_RDG_SC_H */
 --- a/libfreerdp/core/rdp.c
 +++ b/libfreerdp/core/rdp.c
-@@ -2685,6 +2685,7 @@
+@@ -2802,6 +2802,7 @@
  	if (rdp)
  	{
  		freerdp_timer_free(rdp->timer);

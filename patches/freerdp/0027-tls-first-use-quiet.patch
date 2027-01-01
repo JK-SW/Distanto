@@ -21,12 +21,12 @@
  
  #include <winpr/stream.h>
  #include <freerdp/utils/ringbuffer.h>
-@@ -1974,8 +1975,35 @@
- 						type = "ignore (no check)";
+@@ -2000,8 +2001,35 @@
  
+ 				{
  					char* efp = freerdp_certificate_get_fingerprint(cert);
--					tls_print_new_certificate_warn(tls->certificate_store, hostname, port, type,
--					                               efp);
+-					tls_print_certificate_error(tls->certificate_store, certificate_data, hostname,
+-					                            port, efp);
 +					/* Trust on first use (Distanto): a computer seen for the first time is the
 +					 * normal case, not a changed host key; the gateway's certificate is only
 +					 * not trusted by the system. */
@@ -54,12 +54,12 @@
 +						free(stored);
 +					}
 +					else
-+						tls_print_new_certificate_warn(tls->certificate_store, hostname, port, type,
-+						                               efp);
++						tls_print_certificate_error(tls->certificate_store, certificate_data,
++						                            hostname, port, efp);
  					free(efp);
  				}
  
-@@ -1988,12 +2016,12 @@
+@@ -2014,12 +2042,12 @@
  				 * trusted (Distanto), as with /cert:deny. */
  				if (settings->AutoAcceptCertificate && tls->isGatewayTransport)
  				{
@@ -74,7 +74,17 @@
  					accept_certificate = 1;
  				}
  				else if (settings->AutoDenyCertificate)
-@@ -2186,6 +2214,9 @@
+@@ -2076,6 +2104,9 @@
+ 				    freerdp_certificate_store_load_data(tls->certificate_store, hostname, port);
+ 				/* entry was found in known_hosts file, but fingerprint does not match. ask user
+ 				 * to use it */
++				/* With trust on first use (Distanto) what is decided below is logged there: a
++				 * certificate Windows renewed is no attack once Kerberos verified the computer. */
++				if (!freerdp_settings_get_bool(settings, FreeRDP_AutoAcceptCertificate))
+ 				{
+ 					char* efp = freerdp_certificate_get_fingerprint(cert);
+ 					const char* type = tls_cert_policy_type(settings);
+@@ -2213,6 +2244,9 @@
  					                          tls->certificate_store, certificate_data)
  					                          ? 1
  					                          : -1;

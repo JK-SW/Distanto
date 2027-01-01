@@ -489,7 +489,7 @@ public struct SessionLogParser: Sendable {
         // Signed out or disconnected in Windows (Start menu, logoff, tsdiscon).
         case "ERRINFO_LOGOFF_BY_USER", "ERRINFO_RPC_INITIATED_DISCONNECT_BY_USER": .closedByUser
         case "ERRINFO_DISCONNECTED_BY_OTHER_CONNECTION": .failed(.sessionTakenOver)
-        case "ERRINFO_IDLE_TIMEOUT": .failed(.idleTimeout)
+        case "ERRINFO_IDLE_TIMEOUT", "ERRINFO_IDLE_SESSION_LIMIT": .failed(.idleTimeout)
         // LOGON_TIMEOUT: the limit for an active session elapsed, not inactivity.
         case "ERRINFO_RPC_INITIATED_DISCONNECT", "ERRINFO_RPC_INITIATED_LOGOFF", "ERRINFO_LOGON_TIMEOUT":
             .failed(.disconnectedByServer)

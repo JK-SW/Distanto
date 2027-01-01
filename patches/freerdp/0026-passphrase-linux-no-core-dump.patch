@@ -1,6 +1,6 @@
 --- a/libfreerdp/utils/passphrase.c
 +++ b/libfreerdp/utils/passphrase.c
-@@ -148,6 +148,21 @@
+@@ -155,6 +155,21 @@
  #include <time.h>
  #include <sys/select.h>
  #endif
@@ -22,7 +22,7 @@
  
  #define TAG FREERDP_TAG("utils.passphrase")
  
-@@ -200,6 +215,7 @@
+@@ -207,6 +222,7 @@
  const char* freerdp_passphrase_read_tty(rdpContext* context, const char* prompt, char* buf,
                                          size_t bufsiz, int from_stdin)
  {
@@ -30,7 +30,7 @@
  	BOOL terminal_needs_reset = FALSE;
  	char term_name[L_ctermid] = WINPR_C_ARRAY_INIT;
  
-@@ -358,6 +374,7 @@
+@@ -365,6 +381,7 @@
  	if (!command)
  		return nullptr;
  

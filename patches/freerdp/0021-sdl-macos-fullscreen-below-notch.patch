@@ -1,6 +1,6 @@
 --- a/client/SDL/SDL3/CMakeLists.txt
 +++ b/client/SDL/SDL3/CMakeLists.txt
-@@ -170,6 +170,9 @@
+@@ -172,6 +172,9 @@
    # Restores minimized windows when the app is activated (sdl_freerdp.cpp).
    find_library(COREFOUNDATION_FRAMEWORK CoreFoundation REQUIRED)
    list(APPEND LIBS ${COREFOUNDATION_FRAMEWORK})
@@ -12,7 +12,7 @@
  endif()
 --- a/client/SDL/SDL3/sdl_context.cpp
 +++ b/client/SDL/SDL3/sdl_context.cpp
-@@ -1727,7 +1727,16 @@
+@@ -1830,7 +1830,16 @@
  
  	if (_offsets.empty())
  		return;
@@ -172,7 +172,7 @@
  } // namespace sdl_display_offsets
 --- a/client/SDL/SDL3/sdl_window.cpp
 +++ b/client/SDL/SDL3/sdl_window.cpp
-@@ -21,10 +21,15 @@
+@@ -21,11 +21,16 @@
  #include <sstream>
  #include <cmath>
  
@@ -183,12 +183,13 @@
  #include "sdl_window.hpp"
  #include "sdl_utils.hpp"
  #include "sdl_overlay.hpp"
+ #include "sdl_probe_events.hpp"
  
 +#include <freerdp/log.h>
  #include <freerdp/utils/string.h>
  
  SdlWindow::SdlWindow(SDL_DisplayID id, const std::string& title, const SDL_Rect& rect,
-@@ -499,6 +504,87 @@
+@@ -506,6 +511,87 @@
  	                   forceAsPrimary);
  }
  
@@ -273,10 +274,10 @@
 +#endif
 +}
 +
- /* Dummy windows report wrong sizes on Wayland and X11, use the display. */
+ /* Dummy windows report wrong sizes on Wayland and X11. Windows display data does not
+  * depend on a placed window either, so use the display for these drivers. */
  static rdpMonitor queryDisplay(SDL_DisplayID id, bool forceAsPrimary)
- {
-@@ -514,8 +600,16 @@
+@@ -522,8 +608,16 @@
  		r.x = 0;
  		r.y = 0;
  	}

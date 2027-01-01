@@ -1,6 +1,6 @@
 --- a/client/SDL/SDL3/CMakeLists.txt
 +++ b/client/SDL/SDL3/CMakeLists.txt
-@@ -170,6 +170,8 @@
+@@ -172,6 +172,8 @@
    # Restores minimized windows when the app is activated (sdl_freerdp.cpp).
    find_library(COREFOUNDATION_FRAMEWORK CoreFoundation REQUIRED)
    list(APPEND LIBS ${COREFOUNDATION_FRAMEWORK})
@@ -47,7 +47,7 @@
  
  static constexpr auto sdl_allow_screensaver = "sdl-allow-screensaver";
  static constexpr auto sdl_connection_dialog = "sdl-connection-dialog";
-@@ -919,6 +932,9 @@
+@@ -934,6 +947,9 @@
  		{
  			if (client_auto_reconnect(instance))
  			{
@@ -57,7 +57,7 @@
  				// Retry was successful, discard dialog
  				getDialog().show(false);
  				continue;
-@@ -1518,8 +1534,10 @@
+@@ -1604,8 +1620,10 @@
  		break;
  		case SDL_EVENT_WINDOW_CLOSE_REQUESTED:
  		{
@@ -69,7 +69,7 @@
  		}
  		break;
  		default:
-@@ -1890,6 +1908,32 @@
+@@ -2025,6 +2043,32 @@
  		case SDL_EVENT_KEY_UP:
  		{
  			const auto& cev = ev.key;
@@ -102,7 +102,7 @@
  			return getInputChannelContext().handleEvent(cev);
  		}
  		default:
-@@ -2134,10 +2178,151 @@
+@@ -2282,10 +2326,151 @@
   * otherwise an auto reconnect ignores the stop. */
  bool SdlContext::abortConnect() const
  {
@@ -256,7 +256,7 @@
  	WINPR_ASSERT(_context);
 --- a/client/SDL/SDL3/sdl_context.hpp
 +++ b/client/SDL/SDL3/sdl_context.hpp
-@@ -47,6 +47,12 @@
+@@ -48,6 +48,12 @@
  
  #include "dialogs/sdl_connection_dialog_wrapper.hpp"
  
@@ -269,7 +269,7 @@
  class SdlContext
  {
    public:
-@@ -70,6 +76,15 @@
+@@ -71,6 +77,15 @@
  	void setConnected(bool val);
  	[[nodiscard]] bool isConnected() const;
  	[[nodiscard]] bool abortConnect() const;
@@ -285,7 +285,7 @@
  	void cleanup();
  
  	[[nodiscard]] bool resizeable() const;
-@@ -268,6 +283,10 @@
+@@ -272,6 +287,10 @@
  	wLog* _log = nullptr;
  
  	std::atomic<bool> _connected = false;
@@ -322,7 +322,7 @@
  						break;
  					case SDL_EVENT_USER_CERT_DIALOG:
  					{
-@@ -732,6 +737,10 @@
+@@ -737,6 +742,10 @@
  		return -1;
  	if (!SDL_SetHint(SDL_HINT_SCREENSAVER_INHIBIT_ACTIVITY_NAME, "RDP session running"))
  		return -1;
@@ -333,7 +333,7 @@
  #if SDL_VERSION_ATLEAST(3, 4, 0)
  	if (!SDL_SetHint(SDL_HINT_MOUSE_DPI_SCALE_CURSORS, "1"))
  		return -1;
-@@ -754,6 +763,9 @@
+@@ -765,6 +774,9 @@
  		WLog_Print(sdl->getWLog(), WLOG_ERROR, "SDL_Init failed: %s", SDL_GetError());
  		return -1;
  	}

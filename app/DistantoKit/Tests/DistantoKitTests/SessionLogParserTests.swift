@@ -100,6 +100,9 @@ struct SessionLogParserTests {
     @Test(arguments: [
         ("ERRINFO_DISCONNECTED_BY_OTHER_CONNECTION", SessionEnd.failed(.sessionTakenOver)),
         ("ERRINFO_IDLE_TIMEOUT", .failed(.idleTimeout)),
+        ("ERRINFO_IDLE_SESSION_LIMIT", .failed(.idleTimeout)),
+        ("ERRINFO_SERVER_SHUTDOWN", .failed(.disconnectedByServer)),
+        ("ERRINFO_SERVER_REBOOT", .failed(.disconnectedByServer)),
         ("ERRINFO_RPC_INITIATED_DISCONNECT", .failed(.disconnectedByServer)),
         ("ERRINFO_RPC_INITIATED_DISCONNECT_BY_USER", .closedByUser),
         ("ERRINFO_LOGON_TIMEOUT", .failed(.disconnectedByServer)),

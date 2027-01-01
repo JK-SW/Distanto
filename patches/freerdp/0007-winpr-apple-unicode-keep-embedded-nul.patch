@@ -1,6 +1,6 @@
 --- a/winpr/libwinpr/crt/unicode_apple.m
 +++ b/winpr/libwinpr/crt/unicode_apple.m
-@@ -73,15 +73,16 @@
+@@ -88,15 +88,16 @@
  		return -1;
  	}
  
@@ -23,11 +23,12 @@
  
  	if (cchWideChar == 0)
  		return WINPR_ASSERTING_INT_CAST(int, utf16CharLen);
-@@ -92,9 +93,9 @@
+@@ -107,10 +108,9 @@
  	}
  	else
  	{
--		const size_t mlen = MIN((size_t)utf16CharLen, cchWideChar);
+-		const size_t cchWide = (size_t)cchWideChar;
+-		const size_t mlen = (utf16CharLen < cchWide) ? utf16CharLen : cchWide;
 -		const size_t len = _wcsnlen(utf16, mlen);
 -		memcpy(lpWideCharStr, utf16, len * sizeof(WCHAR));
 +		const size_t len = utf16CharLen;
@@ -36,7 +37,7 @@
  		if ((len < (size_t)cchWideChar) &&
  		    ((len == 0) || ((len > 0) && (lpWideCharStr[len - 1] != '\0'))))
  			lpWideCharStr[len] = '\0';
-@@ -129,13 +130,15 @@
+@@ -165,13 +165,15 @@
  		return -1;
  	}
  
@@ -56,11 +57,12 @@
  
  	if (cbMultiByte == 0)
  		return WINPR_ASSERTING_INT_CAST(int, utf8Len);
-@@ -146,9 +149,9 @@
+@@ -182,10 +184,9 @@
  	}
  	else
  	{
--		const size_t mlen = MIN((size_t)cbMultiByte, utf8Len);
+-		const size_t cbMulti = (size_t)cbMultiByte;
+-		const size_t mlen = (cbMulti < utf8Len) ? cbMulti : utf8Len;
 -		const size_t len = strnlen(utf8, mlen);
 -		memcpy(lpMultiByteStr, utf8, len * sizeof(char));
 +		const size_t len = utf8Len;

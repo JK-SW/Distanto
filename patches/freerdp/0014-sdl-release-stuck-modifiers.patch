@@ -8,7 +8,7 @@
  
  #if defined(__APPLE__)
  #include <CoreFoundation/CoreFoundation.h>
-@@ -373,6 +374,23 @@
+@@ -374,6 +375,23 @@
  	return TRUE;
  }
  
@@ -32,7 +32,7 @@
  /* Called after a RDP connection was successfully established.
   * Settings might have changed during negotiation of client / server feature
   * support.
-@@ -428,6 +446,7 @@
+@@ -429,6 +447,7 @@
  	context->update->DesktopResize = desktopResize;
  	context->update->SetKeyboardIndicators = sdlInput::keyboard_set_indicators;
  	context->update->SetKeyboardImeStatus = sdlInput::keyboard_set_ime_status;
@@ -40,7 +40,7 @@
  
  	if (!sdl->setResizeable(false))
  		return FALSE;
-@@ -906,6 +925,10 @@
+@@ -921,6 +940,10 @@
  			WINPR_ASSERT(ctx);
  
  			auto& input = ctx->getInputChannelContext();
@@ -51,7 +51,7 @@
  			if (!input.keyboard_focus_in())
  				break;
  			if (!input.keyboard_focus_in())
-@@ -1537,6 +1560,8 @@
+@@ -1623,6 +1646,8 @@
  			if (!confirmDisconnect(ev.windowID))
  				break;
  			SDL_LogDebug(SDL_LOG_CATEGORY_APPLICATION, "Window closed, terminating RDP session...");
@@ -60,7 +60,7 @@
  			disconnectRequested();
  		}
  		break;
-@@ -1891,11 +1916,14 @@
+@@ -2026,11 +2051,14 @@
  		case SDL_EVENT_MOUSE_BUTTON_DOWN:
  		case SDL_EVENT_MOUSE_BUTTON_UP:
  		{
@@ -75,7 +75,7 @@
  			const auto& cev = ev.wheel;
  			return handleEvent(cev);
  		}
-@@ -1918,14 +1946,14 @@
+@@ -2053,14 +2081,14 @@
  				if (cev.repeat)
  					return true;
  				/* Cmd is the Windows key in the session; released alone it opens the Start
@@ -98,7 +98,7 @@
  			if ((cev.type == SDL_EVENT_KEY_UP) && (cev.key == SDLK_Q) && _swallowQuitKeyUp)
 --- a/client/SDL/SDL3/sdl_freerdp.cpp
 +++ b/client/SDL/SDL3/sdl_freerdp.cpp
-@@ -315,6 +315,12 @@
+@@ -323,6 +323,12 @@
  					case SDL_EVENT_USER_WINDOW_RESTORE:
  						sdl->restoreMinimizedWindows();
  						break;
@@ -121,7 +121,7 @@
  #include <array>
  #include <map>
  #include <tuple>
-@@ -331,6 +332,142 @@
+@@ -337,6 +338,142 @@
  	    "keyboard synchronize");
  }
  
@@ -264,7 +264,7 @@
  bool sdlInput::keyboard_focus_in()
  {
  	auto input = _sdl->context()->input;
-@@ -582,8 +719,99 @@
+@@ -588,8 +725,99 @@
  	return freerdp_extract_key_value(token.c_str(), &key, &value);
  }
  
@@ -364,7 +364,7 @@
  	UINT32 rdp_scancode = scancode_to_rdp(ev.scancode);
  #if defined(_WIN32)
  	/* CJK IMEs on Windows may set the extended bit for Right Shift, producing
-@@ -596,6 +824,9 @@
+@@ -602,6 +830,9 @@
  	 * event already queued, so a hotkey could be missed, or fire on a plain key typed just
  	 * before a modifier. */
  	const SDL_Keymod mods = ev.mod;
@@ -372,9 +372,9 @@
 +	if ((ev.type == SDL_EVENT_KEY_DOWN) && !releaseStuckModifiers(mods))
 +		return false;
  
+ 	const auto hotkeyScancode = static_cast<uint32_t>(ev.scancode);
  	if (_hotkeysEnabled && (mods & _hotkeyModmask) == _hotkeyModmask)
- 	{
-@@ -632,6 +863,7 @@
+@@ -639,6 +870,7 @@
  				           masktostr(_hotkeyModmask).c_str(), sdl_scancode_name(_hotkeyDisconnect));
  				if (!keyboard_sync_state())
  					return false;
@@ -382,7 +382,7 @@
  				std::ignore = _sdl->abortConnect();
  				return true;
  			}
-@@ -675,6 +907,24 @@
+@@ -682,6 +914,24 @@
  		           ev.scancode, scancode, sc, ex ? " extended" : "");
  	}
  #endif

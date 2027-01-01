@@ -36,6 +36,7 @@ extension SessionLogParser {
             "ERRINFO_DISCONNECTED_BY_OTHER_CONNECTION",
             "ERRINFO_RPC_INITIATED_DISCONNECT_BY_USER",
             "ERRINFO_IDLE_TIMEOUT",
+            "ERRINFO_IDLE_SESSION_LIMIT",
             "ERRINFO_RPC_INITIATED_DISCONNECT",
             "Negotiated %s security",
             "SSL_NOT_ALLOWED_BY_SERVER",
@@ -116,6 +117,8 @@ extension SessionLogParser {
         "ERRINFO_SERVER_WINLOGON_CRASH": .windowsFailed,
         "ERRINFO_SERVER_CSRSS_CRASH": .windowsFailed,
         "ERRINFO_OUT_OF_MEMORY": .windowsFailed,
+        "ERRINFO_SERVER_SHUTDOWN": .disconnectedByServer,
+        "ERRINFO_SERVER_REBOOT": .disconnectedByServer,
     ]
 
     /// Why Kerberos failed, from MIT krb5's messages (they may name the principal or realm, e.g.

@@ -1,6 +1,6 @@
 --- a/libfreerdp/utils/smartcard_call.c
 +++ b/libfreerdp/utils/smartcard_call.c
-@@ -655,6 +655,41 @@
+@@ -658,6 +658,41 @@
  	return ret.ReturnCode;
  }
  
@@ -42,7 +42,7 @@
  WINPR_ATTR_NODISCARD
  static DWORD filter_device_by_name_a(wLinkedList* list, LPSTR* mszReaders, DWORD cchReaders)
  {
-@@ -664,6 +699,11 @@
+@@ -667,6 +702,11 @@
  	if (*mszReaders == nullptr || LinkedList_Count(list) < 1)
  		return cchReaders;
  
@@ -54,7 +54,7 @@
  	const size_t count = LinkedList_Count(list);
  	do
  	{
-@@ -764,7 +804,9 @@
+@@ -767,7 +807,9 @@
  	}
  
  	void* original = mszReaders;
@@ -64,7 +64,7 @@
  	ret.msz = (BYTE*)mszReaders;
  	ret.cBytes = cchReaders;
  
-@@ -823,7 +865,22 @@
+@@ -828,7 +870,22 @@
  	}
  
  	void* original = mszReaders.pb;
@@ -87,7 +87,7 @@
  	ret.msz = mszReaders.pb;
  	ret.cBytes = cchReaders * sizeof(WCHAR);
  	status = smartcard_pack_list_readers_return(out, &ret, TRUE);
-@@ -1562,6 +1619,31 @@
+@@ -1567,6 +1624,31 @@
  	return ret.ReturnCode;
  }
  
@@ -119,7 +119,7 @@
  WINPR_ATTR_NODISCARD static LONG
  smartcard_ConnectA_Call(scard_call_context* smartcard, wStream* out, SMARTCARD_OPERATION* operation)
  {
-@@ -1575,11 +1657,8 @@
+@@ -1580,11 +1662,8 @@
  
  	ConnectA_Call* call = &operation->call.connectA;
  
@@ -133,7 +133,7 @@
  
  	if ((call->Common.dwPreferredProtocols == SCARD_PROTOCOL_UNDEFINED) &&
  	    (call->Common.dwShareMode != SCARD_SHARE_DIRECT))
-@@ -1625,7 +1704,7 @@
+@@ -1630,7 +1709,7 @@
  		char* reader = ConvertWCharToUtf8Alloc(call->szReader, nullptr);
  		if (!reader)
  			return SCARD_E_UNKNOWN_READER;

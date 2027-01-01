@@ -15,7 +15,7 @@
  #include <tuple>
  
  #include <freerdp/utils/string.h>
-@@ -802,6 +804,49 @@
+@@ -808,6 +810,49 @@
  #endif
  }
  
@@ -65,7 +65,7 @@
  bool sdlInput::handleEvent(const SDL_KeyboardEvent& ev)
  {
  	/* Any other key first sends a held back release of the Windows key. */
-@@ -883,6 +928,19 @@
+@@ -890,6 +935,19 @@
  					return false;
  				return _sdl->setMinimized();
  			}

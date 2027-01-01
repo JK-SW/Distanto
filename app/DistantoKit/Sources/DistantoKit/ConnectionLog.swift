@@ -239,8 +239,7 @@ public struct ConnectionLog: Equatable, Sendable {
         "This build does not support AAD security",
         // The client warns about every secret option; the PIN is never on the command line.
         "[warn_credential_args]",
-        // Missing optimizations and thread priorities of FreeRDP on macOS.
-        "Implement neon optimized version",
+        // Thread priorities of FreeRDP on macOS.
         "pthread_setschedprio",
         // The Kerberos library does not offer optional details; the sign-in works without them.
         "krb5_get_etype_info",
@@ -251,6 +250,8 @@ public struct ConnectionLog: Equatable, Sendable {
         "No synthesizer for format",
         // Windows started work with the card and left it unfinished; the client ends it as Windows does.
         "ending it and resetting the card like Windows does",
+        // The redirected card's contexts are released one by one; FreeRDP takes each for a failure.
+        "HashTable_Foreach(ctx->rgSCardContextList",
         // The user cancelled or disconnected, or signed out or disconnected in Windows.
         "ERRCONNECT_CONNECT_CANCELLED",
         "ERRINFO_LOGOFF_BY_USER",

@@ -24,6 +24,7 @@ verze se číslují podle [Semantic Versioning](https://semver.org/lang/cs/). Ak
 - Každé připojení má svůj log a uchovává se jich deset (dřív pět).
 - Dvě připojení, která se liší jen názvem, už nejde uložit. Distanto řekne, které připojení má stejné nastavení.
 - Linux: zavření okna Distanto se během připojení nejdřív zeptá a pak připojení ukončí.
+- Když Windows ukončí relaci kvůli vypnutí, restartu nebo limitu nečinnosti, Distanto to srozumitelně napíše.
 
 ### Opraveno
 - Mac: karta nebo token, které po probuzení počítače přestaly odpovídat, se samy obnoví. Už je není potřeba
@@ -45,7 +46,14 @@ verze se číslují podle [Semantic Versioning](https://semver.org/lang/cs/). Ak
 - Mac: po zasunutí karty nebo tokenu se hned ukáže „Načítám kartu…“, dřív to někdy chvíli trvalo.
 - Po vytažení karty během jejího načítání se kolečko hned zastaví a karta zasunutá znovu na nic nečeká.
 - Vytažení karty během její kontroly už nezpůsobí hlášení, že se Distanto neočekávaně ukončilo.
+- Linux: po skončení připojení se výsledek ukáže hned a v logu nechybí poslední řádky.
 - Mac: Distanto už neradí instalovat software karty, když nainstalovaný software kartu zná.
+
+### Zabezpečení
+- Aktualizovaný přibalený klient FreeRDP 3.35.1 a MIT Kerberos 1.22.5 s bezpečnostními opravami.
+- Mac: aktualizace aplikace používají Sparkle 2.11.2. Opravuje chybu, kvůli které mohl jiný program v počítači zneužít
+  aktualizaci schvalovanou správcem.
+- Linux: aktualizované knihovny pro práci s certifikáty.
 
 ### Odebráno
 - Mac: přechod ze starší aplikace CardGate (verze 0.7.4 a starší). Kdo ji ještě má, stáhne si Distanto ručně a připojení

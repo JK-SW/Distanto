@@ -1,6 +1,6 @@
 --- a/client/SDL/SDL3/sdl_context.cpp
 +++ b/client/SDL/SDL3/sdl_context.cpp
-@@ -277,6 +277,9 @@
+@@ -278,6 +278,9 @@
  			    !freerdp_settings_set_bool(settings, FreeRDP_HasMonitorAttributes, TRUE))
  				return FALSE;
  		}
